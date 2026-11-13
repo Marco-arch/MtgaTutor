@@ -1,4 +1,4 @@
-package com.mtgadeckhub.app;
+package com.mtgatutor.app;
 
 import com.getcapacitor.BridgeActivity;
 
