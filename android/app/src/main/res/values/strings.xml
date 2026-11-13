@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MtgaTutor</string>
+    <string name="title_activity_main">MtgaTutor</string>
+    <string name="package_name">com.mtgatutor.app</string>
+    <string name="custom_url_scheme">com.mtgatutor.app</string>
+</resources>

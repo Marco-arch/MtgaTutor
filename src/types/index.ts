@@ -1,0 +1,90 @@
+export type MTGARarity = 'common' | 'uncommon' | 'rare' | 'mythic';
+
+export type MTGAFormat =
+  | 'brawl'           // Historic / Competitive Brawl (100 cards, 1 commander)
+  | 'standard_brawl'  // Standard Brawl (60 cards)
+  | 'timeless'        // Timeless (MTGA non-rotating digital + paper)
+  | 'historic'        // Historic
+  | 'standard'        // Standard
+  | 'explorer'        // Explorer / Pioneer
+  | 'alchemy';        // Alchemy
+
+export interface CardImageUris {
+  small: string;
+  normal: string;
+  large: string;
+  art_crop: string;
+}
+
+export interface CardFace {
+  name: string;
+  mana_cost?: string;
+  type_line: string;
+  oracle_text?: string;
+  colors?: string[];
+  image_uris?: CardImageUris;
+}
+
+export interface Card {
+  id: string;
+  arena_id?: number;
+  name: string;
+  mana_cost?: string;
+  cmc: number;
+  type_line: string;
+  oracle_text?: string;
+  colors: string[];
+  color_identity: string[];
+  rarity: MTGARarity;
+  set: string;
+  collector_number: string;
+  image_uris?: CardImageUris;
+  card_faces?: CardFace[];
+  legalities?: Record<string, string>;
+  is_alchemy?: boolean;
+  power?: string;
+  toughness?: string;
+  loyalty?: string;
+}
+
+export type DeckSection = 'commander' | 'companion' | 'main' | 'sideboard';
+
+export interface DeckCard {
+  count: number;
+  card: Card;
+  section: DeckSection;
+}
+
+export interface Deck {
+  id: string;
+  name: string;
+  format: MTGAFormat;
+  commander?: Card;
+  companion?: Card;
+  cards: DeckCard[];
+  description?: string;
+  tags?: string[];
+  updatedAt: number;
+  createdAt: number;
+  sourceUrl?: string;
+}
+
+export interface DeckAnalysisData {
+  totalCards: number;
+  manaCurve: { cmc: number; count: number }[];
+  averageCmc: number;
+  averageCmcWithoutLands: number;
+  colorPips: Record<string, number>; // W, U, B, R, G, C
+  manaSources: Record<string, number>; // lands/rocks producing W, U, B, R, G, C
+  typeBreakdown: { type: string; count: number; percentage: number }[];
+  wildcards: {
+    common: number;
+    uncommon: number;
+    rare: number;
+    mythic: number;
+    basicLands: number;
+  };
+  landCount: number;
+  creatureCount: number;
+  nonCreatureCount: number;
+}
