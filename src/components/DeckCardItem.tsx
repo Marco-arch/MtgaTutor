@@ -1,12 +1,14 @@
 import React from 'react';
-import type { Deck } from '../types';
+import type { Deck, PlayerCollection } from '../types';
 import { FORMAT_OPTIONS } from './FormatPills';
 import { ColorIdentityDots } from './ManaSymbols';
 import { analyzeDeck } from '../services/analysisEngine';
-import { Share2, Dice6, Sparkles, ChevronRight } from 'lucide-react';
+import { compareDeckWithCollection } from '../services/collectionStorage';
+import { Share2, Dice6, Sparkles, ChevronRight, CheckCircle2 } from 'lucide-react';
 
 interface DeckCardItemProps {
   deck: Deck;
+  collection?: PlayerCollection | null;
   onOpenDeck: (deck: Deck) => void;
   onExportDeck: (deck: Deck) => void;
   onPlaytestDeck: (deck: Deck) => void;
@@ -14,6 +16,7 @@ interface DeckCardItemProps {
 
 export const DeckCardItem: React.FC<DeckCardItemProps> = ({
   deck,
+  collection,
   onOpenDeck,
   onExportDeck,
   onPlaytestDeck,
@@ -35,6 +38,9 @@ export const DeckCardItem: React.FC<DeckCardItemProps> = ({
   }, [deck.cards]);
 
   const analysis = React.useMemo(() => analyzeDeck(deck), [deck]);
+  const craftingReport = React.useMemo(() => {
+    return collection ? compareDeckWithCollection(deck, collection) : null;
+  }, [deck, collection]);
 
   return (
     <div
@@ -59,8 +65,28 @@ export const DeckCardItem: React.FC<DeckCardItemProps> = ({
           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border tracking-wider uppercase backdrop-blur-xs ${formatConfig.color}`}>
             {formatConfig.badge}
           </span>
-          <div className="p-1 rounded-full bg-black/60 backdrop-blur-xs">
-            <ColorIdentityDots colors={deckColors} />
+          <div className="flex items-center gap-1.5">
+            {craftingReport && (
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold backdrop-blur-xs flex items-center gap-1 border ${
+                  craftingReport.canCraft
+                    ? 'bg-emerald-950/80 text-emerald-300 border-emerald-600/50'
+                    : 'bg-amber-950/80 text-amber-300 border-amber-600/50'
+                }`}
+              >
+                {craftingReport.canCraft ? (
+                  <>
+                    <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                    <span>Craftável</span>
+                  </>
+                ) : (
+                  <span>Faltam {craftingReport.missingDeckCards}</span>
+                )}
+              </span>
+            )}
+            <div className="p-1 rounded-full bg-black/60 backdrop-blur-xs">
+              <ColorIdentityDots colors={deckColors} />
+            </div>
           </div>
         </div>
       </div>

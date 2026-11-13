@@ -1,10 +1,13 @@
 import React from 'react';
-import type { Deck } from '../types';
+import type { Deck, PlayerCollection } from '../types';
 import { analyzeDeck } from '../services/analysisEngine';
-import { Sparkles, BarChart2, Layers } from 'lucide-react';
+import { getPlayerCollection, compareDeckWithCollection } from '../services/collectionStorage';
+import { Sparkles, BarChart2, Layers, CheckCircle2, AlertCircle, Database } from 'lucide-react';
 
 interface DeckAnalysisProps {
   deck: Deck;
+  collection?: PlayerCollection | null;
+  onOpenCollection?: () => void;
 }
 
 const COLOR_NAMES: Record<string, { label: string; bg: string; text: string }> = {
@@ -16,13 +19,207 @@ const COLOR_NAMES: Record<string, { label: string; bg: string; text: string }> =
   C: { label: 'Incolor', bg: 'bg-stone-500 text-white', text: 'text-stone-300' },
 };
 
-export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({ deck }) => {
+export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
+  deck,
+  collection: propCollection,
+  onOpenCollection,
+}) => {
+  const [collection, setCollection] = React.useState<PlayerCollection | null>(() => {
+    return propCollection !== undefined ? propCollection : getPlayerCollection();
+  });
+
+  React.useEffect(() => {
+    if (propCollection !== undefined) {
+      setCollection(propCollection);
+    }
+  }, [propCollection]);
+
+  React.useEffect(() => {
+    const handler = (e: any) => {
+      setCollection(e.detail);
+    };
+    window.addEventListener('mtga_collection_updated', handler);
+    return () => window.removeEventListener('mtga_collection_updated', handler);
+  }, []);
+
   const analysis = React.useMemo(() => analyzeDeck(deck), [deck]);
+  const craftingReport = React.useMemo(() => {
+    return collection ? compareDeckWithCollection(deck, collection) : null;
+  }, [deck, collection]);
 
   const maxCurveCount = Math.max(...analysis.manaCurve.map(c => c.count), 1);
 
   return (
     <div className="space-y-6">
+      {/* Real Collection Crafting Analysis Banner */}
+      {collection && craftingReport ? (
+        <div
+          className={`p-4 rounded-2xl border shadow-lg transition-all ${
+            craftingReport.canCraft
+              ? 'bg-gradient-to-r from-emerald-950/60 via-neutral-900 to-emerald-950/40 border-emerald-500/50'
+              : 'bg-gradient-to-r from-amber-950/60 via-neutral-900 to-amber-950/40 border-amber-500/50'
+          }`}
+        >
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div
+                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                  craftingReport.canCraft
+                    ? 'bg-emerald-600 text-white shadow-emerald-900/40 shadow-lg'
+                    : 'bg-amber-600 text-white shadow-amber-900/40 shadow-lg'
+                }`}
+              >
+                {craftingReport.canCraft ? (
+                  <CheckCircle2 className="w-5 h-5" />
+                ) : (
+                  <AlertCircle className="w-5 h-5" />
+                )}
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-neutral-300">
+                    Seu Acervo MTGA
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                      craftingReport.canCraft
+                        ? 'bg-emerald-900/70 text-emerald-300 border border-emerald-500/40'
+                        : 'bg-amber-900/70 text-amber-300 border border-amber-500/40'
+                    }`}
+                  >
+                    {craftingReport.canCraft ? '100% Craftável' : 'Faltam Recursos'}
+                  </span>
+                </div>
+                <h3 className="text-sm sm:text-base font-black text-white mt-0.5">
+                  {craftingReport.canCraft
+                    ? 'Você possui cartas e curingas suficientes para montar este deck agora!'
+                    : `Faltam curingas no seu inventário para completar esta lista.`}
+                </h3>
+                <p className="text-xs text-neutral-300 mt-1">
+                  Você já tem <strong>{craftingReport.ownedDeckCards}</strong> de{' '}
+                  <strong>{craftingReport.totalDeckCards}</strong> cartas{' '}
+                  <span className="text-neutral-400">
+                    (
+                    {craftingReport.totalDeckCards > 0
+                      ? Math.round(
+                          (craftingReport.ownedDeckCards / craftingReport.totalDeckCards) * 100
+                        )
+                      : 100}
+                    % do deck já pronto)
+                  </span>
+                  .
+                </p>
+              </div>
+            </div>
+
+            {onOpenCollection && (
+              <button
+                onClick={onOpenCollection}
+                className="px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-700 rounded-xl text-xs font-bold shrink-0 transition-colors"
+              >
+                Ver Meu Acervo
+              </button>
+            )}
+          </div>
+
+          {/* Missing Wildcards Breakdown */}
+          {craftingReport.missingDeckCards > 0 && (
+            <div className="mt-3 pt-3 border-t border-neutral-800/80 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <div className="p-2 bg-neutral-950/60 rounded-lg border border-neutral-800">
+                <span className="text-[10px] text-amber-400 font-bold uppercase block">Míticas</span>
+                <span className="text-neutral-300 font-semibold">
+                  Precisa: <strong>{craftingReport.missingByRarity.mythic}</strong>
+                </span>
+                <span className="text-[10px] text-neutral-400 block mt-0.5">
+                  Saldo: {craftingReport.inventoryAvailable.mythic}{' '}
+                  {craftingReport.missingWildcards.mythic > 0 ? (
+                    <span className="text-red-400 font-bold">
+                      (Faltam {craftingReport.missingWildcards.mythic})
+                    </span>
+                  ) : (
+                    <span className="text-emerald-400 font-bold">(OK)</span>
+                  )}
+                </span>
+              </div>
+
+              <div className="p-2 bg-neutral-950/60 rounded-lg border border-neutral-800">
+                <span className="text-[10px] text-amber-300 font-bold uppercase block">Raras</span>
+                <span className="text-neutral-300 font-semibold">
+                  Precisa: <strong>{craftingReport.missingByRarity.rare}</strong>
+                </span>
+                <span className="text-[10px] text-neutral-400 block mt-0.5">
+                  Saldo: {craftingReport.inventoryAvailable.rare}{' '}
+                  {craftingReport.missingWildcards.rare > 0 ? (
+                    <span className="text-red-400 font-bold">
+                      (Faltam {craftingReport.missingWildcards.rare})
+                    </span>
+                  ) : (
+                    <span className="text-emerald-400 font-bold">(OK)</span>
+                  )}
+                </span>
+              </div>
+
+              <div className="p-2 bg-neutral-950/60 rounded-lg border border-neutral-800">
+                <span className="text-[10px] text-sky-400 font-bold uppercase block">Incomuns</span>
+                <span className="text-neutral-300 font-semibold">
+                  Precisa: <strong>{craftingReport.missingByRarity.uncommon}</strong>
+                </span>
+                <span className="text-[10px] text-neutral-400 block mt-0.5">
+                  Saldo: {craftingReport.inventoryAvailable.uncommon}{' '}
+                  {craftingReport.missingWildcards.uncommon > 0 ? (
+                    <span className="text-red-400 font-bold">
+                      (Faltam {craftingReport.missingWildcards.uncommon})
+                    </span>
+                  ) : (
+                    <span className="text-emerald-400 font-bold">(OK)</span>
+                  )}
+                </span>
+              </div>
+
+              <div className="p-2 bg-neutral-950/60 rounded-lg border border-neutral-800">
+                <span className="text-[10px] text-neutral-400 font-bold uppercase block">Comuns</span>
+                <span className="text-neutral-300 font-semibold">
+                  Precisa: <strong>{craftingReport.missingByRarity.common}</strong>
+                </span>
+                <span className="text-[10px] text-neutral-400 block mt-0.5">
+                  Saldo: {craftingReport.inventoryAvailable.common}{' '}
+                  {craftingReport.missingWildcards.common > 0 ? (
+                    <span className="text-red-400 font-bold">
+                      (Faltam {craftingReport.missingWildcards.common})
+                    </span>
+                  ) : (
+                    <span className="text-emerald-400 font-bold">(OK)</span>
+                  )}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        /* Prompt to sync collection if not synced */
+        onOpenCollection && (
+          <div className="p-3.5 bg-neutral-900/70 border border-neutral-800 rounded-2xl flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Database className="w-5 h-5 text-amber-400 shrink-0" />
+              <div>
+                <span className="text-xs font-bold text-white block">
+                  Quer saber se você pode montar este deck no seu Arena?
+                </span>
+                <span className="text-[11px] text-neutral-400">
+                  Sincronize seu Player.log para cruzar suas cartas e curingas reais com esta lista.
+                </span>
+              </div>
+            </div>
+            <button
+              onClick={onOpenCollection}
+              className="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-bold shrink-0 transition-colors shadow-md"
+            >
+              Sincronizar
+            </button>
+          </div>
+        )
+      )}
+
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-3.5 shadow-xs">
           <span className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider block">

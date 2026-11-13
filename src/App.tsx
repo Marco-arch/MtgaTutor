@@ -1,6 +1,7 @@
 import React from 'react';
-import type { Deck, MTGAFormat, Card } from './types';
+import type { Deck, MTGAFormat, Card, PlayerCollection } from './types';
 import { loadSavedDecks, saveDeck, deleteDeck, exportAllDecksBackup, importBackupDecks } from './services/deckStorage';
+import { getPlayerCollection } from './services/collectionStorage';
 import { Header } from './components/Header';
 import { FormatPills } from './components/FormatPills';
 import { DeckCardItem } from './components/DeckCardItem';
@@ -9,13 +10,17 @@ import { ImportModal } from './components/ImportModal';
 import { PlaytestModal } from './components/PlaytestModal';
 import { ExportModal } from './components/ExportModal';
 import { CardDetailModal } from './components/CardDetailModal';
-import { Plus, Layers, Flame } from 'lucide-react';
+import { CollectionModal } from './components/CollectionModal';
+import { Plus, Layers, Flame, Database, CheckCircle2 } from 'lucide-react';
 
 export function App() {
   const [decks, setDecks] = React.useState<Deck[]>([]);
   const [activeDeckId, setActiveDeckId] = React.useState<string | null>(null);
   const [selectedFormat, setSelectedFormat] = React.useState<MTGAFormat | 'all'>('all');
   const [searchQuery, setSearchQuery] = React.useState('');
+
+  const [collection, setCollection] = React.useState<PlayerCollection | null>(() => getPlayerCollection());
+  const [showCollection, setShowCollection] = React.useState(false);
 
   const [showImport, setShowImport] = React.useState(false);
   const [playtestTarget, setPlaytestTarget] = React.useState<Deck | null>(null);
@@ -86,6 +91,8 @@ export function App() {
   return (
     <div className="min-h-screen bg-[#0d0f15] text-slate-100 flex flex-col font-sans selection:bg-purple-900 selection:text-white">
       <Header
+        collection={collection}
+        onOpenCollection={() => setShowCollection(true)}
         onOpenImport={() => setShowImport(true)}
         onExportBackup={handleExportBackup}
         onImportBackup={handleImportBackup}
@@ -98,6 +105,8 @@ export function App() {
         {activeDeck ? (
           <DeckView
             deck={activeDeck}
+            collection={collection}
+            onOpenCollection={() => setShowCollection(true)}
             onBack={() => setActiveDeckId(null)}
             onUpdateDeck={handleUpdateDeck}
             onDeleteDeck={handleDeleteDeck}
@@ -112,6 +121,12 @@ export function App() {
                       <Flame className="w-3.5 h-3.5 text-amber-400" />
                       Foco MTGA & Moxfield
                     </span>
+                    {collection && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                        Acervo Sincronizado ({collection.totalUniqueCards.toLocaleString('pt-BR')} cartas)
+                      </span>
+                    )}
                   </div>
                   <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
                     Seus Decks de Competitive Brawl, Timeless & Standard
@@ -121,13 +136,23 @@ export function App() {
                   </p>
                 </div>
 
-                <button
-                  onClick={() => setShowImport(true)}
-                  className="px-4 py-2.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-purple-900/30 flex items-center gap-2 transition-all active:scale-95 shrink-0"
-                >
-                  <Plus className="w-4 h-4" />
-                  Importar do Moxfield
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    onClick={() => setShowCollection(true)}
+                    className="px-3.5 py-2.5 bg-neutral-900 hover:bg-neutral-800 text-purple-300 border border-purple-700/60 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 shadow-md"
+                  >
+                    <Database className="w-4 h-4 text-purple-400" />
+                    <span>{collection ? 'Ver Acervo' : 'Sincronizar Log'}</span>
+                  </button>
+
+                  <button
+                    onClick={() => setShowImport(true)}
+                    className="px-4 py-2.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-purple-900/30 flex items-center gap-2 transition-all active:scale-95"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Importar do Moxfield
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -152,6 +177,7 @@ export function App() {
                   <DeckCardItem
                     key={deck.id}
                     deck={deck}
+                    collection={collection}
                     onOpenDeck={d => setActiveDeckId(d.id)}
                     onExportDeck={d => setExportTarget(d)}
                     onPlaytestDeck={d => setPlaytestTarget(d)}
@@ -183,6 +209,14 @@ export function App() {
           </div>
         )}
       </main>
+
+      {showCollection && (
+        <CollectionModal
+          collection={collection}
+          onClose={() => setShowCollection(false)}
+          onCollectionUpdated={col => setCollection(col)}
+        />
+      )}
 
       {showImport && (
         <ImportModal

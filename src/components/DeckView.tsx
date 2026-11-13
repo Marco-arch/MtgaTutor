@@ -1,5 +1,5 @@
 import React from 'react';
-import type { Card, Deck, DeckCard, DeckSection } from '../types';
+import type { Card, Deck, DeckCard, DeckSection, PlayerCollection } from '../types';
 import { ManaSymbols, ColorIdentityDots } from './ManaSymbols';
 import { DeckAnalysis } from './DeckAnalysis';
 import { PlaytestModal } from './PlaytestModal';
@@ -7,6 +7,7 @@ import { ExportModal } from './ExportModal';
 import { CardSearchModal } from './CardSearchModal';
 import { CardDetailModal } from './CardDetailModal';
 import { FORMAT_OPTIONS } from './FormatPills';
+import { getPlayerCollection, getOwnedCount } from '../services/collectionStorage';
 import {
   ArrowLeft,
   Share2,
@@ -18,10 +19,14 @@ import {
   LayoutGrid,
   List,
   Edit2,
+  CheckCircle2,
+  AlertTriangle,
 } from 'lucide-react';
 
 interface DeckViewProps {
   deck: Deck;
+  collection?: PlayerCollection | null;
+  onOpenCollection?: () => void;
   onBack: () => void;
   onUpdateDeck: (updated: Deck) => void;
   onDeleteDeck: (id: string) => void;
@@ -32,6 +37,8 @@ type ViewMode = 'list' | 'grid';
 
 export const DeckView: React.FC<DeckViewProps> = ({
   deck,
+  collection: propCollection,
+  onOpenCollection,
   onBack,
   onUpdateDeck,
   onDeleteDeck,
@@ -45,6 +52,24 @@ export const DeckView: React.FC<DeckViewProps> = ({
   const [selectedCard, setSelectedCard] = React.useState<Card | null>(null);
   const [isEditingName, setIsEditingName] = React.useState(false);
   const [deckName, setDeckName] = React.useState(deck.name);
+
+  const [collection, setCollection] = React.useState<PlayerCollection | null>(() => {
+    return propCollection !== undefined ? propCollection : getPlayerCollection();
+  });
+
+  React.useEffect(() => {
+    if (propCollection !== undefined) {
+      setCollection(propCollection);
+    }
+  }, [propCollection]);
+
+  React.useEffect(() => {
+    const handler = (e: any) => {
+      setCollection(e.detail);
+    };
+    window.addEventListener('mtga_collection_updated', handler);
+    return () => window.removeEventListener('mtga_collection_updated', handler);
+  }, []);
 
   const formatConfig = FORMAT_OPTIONS.find(f => f.id === deck.format) || FORMAT_OPTIONS[1];
 
@@ -393,7 +418,11 @@ export const DeckView: React.FC<DeckViewProps> = ({
       </div>
 
       {activeTab === 'analysis' ? (
-        <DeckAnalysis deck={deck} />
+        <DeckAnalysis
+          deck={deck}
+          collection={collection}
+          onOpenCollection={onOpenCollection}
+        />
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 bg-neutral-900 border border-neutral-800 rounded-2xl p-3">
@@ -454,52 +483,89 @@ export const DeckView: React.FC<DeckViewProps> = ({
 
                 {viewMode === 'list' ? (
                   <div className="space-y-1">
-                    {group.cards.map((item, idx) => (
-                      <div
-                        key={`${item.card.id}-${idx}`}
-                        className="group flex items-center justify-between p-2 rounded-xl bg-neutral-900/60 hover:bg-neutral-850 border border-neutral-800/80 hover:border-neutral-700 transition-all"
-                      >
+                    {group.cards.map((item, idx) => {
+                      const isBasic = item.card.type_line?.toLowerCase().includes('basic');
+                      const owned = collection ? getOwnedCount(item.card, collection) : 0;
+                      const isComplete = collection && !isBasic && owned >= item.count;
+
+                      return (
                         <div
-                          className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
-                          onClick={() => setSelectedCard(item.card)}
+                          key={`${item.card.id}-${idx}`}
+                          className="group flex items-center justify-between p-2 rounded-xl bg-neutral-900/60 hover:bg-neutral-850 border border-neutral-800/80 hover:border-neutral-700 transition-all"
                         >
-                          <span className="w-6 text-center text-xs font-bold text-purple-300 shrink-0">
-                            {item.count}×
-                          </span>
-
-                          <span className="text-xs font-bold text-white group-hover:text-purple-300 transition-colors truncate">
-                            {item.card.name}
-                          </span>
-
-                          <ManaSymbols manaCost={item.card.mana_cost} size="sm" />
-                        </div>
-
-                        <div className="flex items-center gap-1 shrink-0 ml-2">
-                          <span className="text-[10px] text-neutral-500 font-mono hidden sm:inline mr-2">
-                            {item.card.set} #{item.card.collector_number}
-                          </span>
-                          <button
-                            onClick={() => handleUpdateCardCount(item.card.id, item.section, -1)}
-                            className="p-1 rounded-md bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-red-300 transition-colors"
-                            title="Diminuir"
+                          <div
+                            className="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer"
+                            onClick={() => setSelectedCard(item.card)}
                           >
-                            <Minus className="w-3 h-3" />
-                          </button>
-                          <button
-                            onClick={() => handleUpdateCardCount(item.card.id, item.section, 1)}
-                            className="p-1 rounded-md bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-emerald-300 transition-colors"
-                            title="Aumentar"
-                          >
-                            <Plus className="w-3 h-3" />
-                          </button>
+                            <span className="w-6 text-center text-xs font-bold text-purple-300 shrink-0">
+                              {item.count}×
+                            </span>
+
+                            <span className="text-xs font-bold text-white group-hover:text-purple-300 transition-colors truncate">
+                              {item.card.name}
+                            </span>
+
+                            {collection && !isBasic && (
+                              <span
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 flex items-center gap-0.5 ${
+                                  isComplete
+                                    ? 'bg-emerald-950/70 text-emerald-300 border border-emerald-700/50'
+                                    : 'bg-amber-950/70 text-amber-300 border border-amber-700/50'
+                                }`}
+                                title={
+                                  isComplete
+                                    ? `Você possui ${owned} no acervo do Arena`
+                                    : `Você possui ${owned}/${item.count} (Falta ${item.count - owned})`
+                                }
+                              >
+                                {isComplete ? (
+                                  <>
+                                    <CheckCircle2 className="w-2.5 h-2.5 text-emerald-400" />
+                                    <span className="hidden sm:inline">Acervo</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <AlertTriangle className="w-2.5 h-2.5 text-amber-400" />
+                                    <span>Falta {item.count - owned}</span>
+                                  </>
+                                )}
+                              </span>
+                            )}
+
+                            <ManaSymbols manaCost={item.card.mana_cost} size="sm" />
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0 ml-2">
+                            <span className="text-[10px] text-neutral-500 font-mono hidden sm:inline mr-2">
+                              {item.card.set} #{item.card.collector_number}
+                            </span>
+                            <button
+                              onClick={() => handleUpdateCardCount(item.card.id, item.section, -1)}
+                              className="p-1 rounded-md bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-red-300 transition-colors"
+                              title="Diminuir"
+                            >
+                              <Minus className="w-3 h-3" />
+                            </button>
+                            <button
+                              onClick={() => handleUpdateCardCount(item.card.id, item.section, 1)}
+                              className="p-1 rounded-md bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-emerald-300 transition-colors"
+                              title="Aumentar"
+                            >
+                              <Plus className="w-3 h-3" />
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
                     {group.cards.map((item, idx) => {
                       const img = item.card.image_uris?.normal || item.card.image_uris?.small;
+                      const isBasic = item.card.type_line?.toLowerCase().includes('basic');
+                      const owned = collection ? getOwnedCount(item.card, collection) : 0;
+                      const isComplete = collection && !isBasic && owned >= item.count;
+
                       return (
                         <div
                           key={`${item.card.id}-${idx}`}
@@ -518,6 +584,18 @@ export const DeckView: React.FC<DeckViewProps> = ({
                             <div className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-black/80 backdrop-blur-xs text-xs font-black text-white border border-neutral-700">
                               {item.count}×
                             </div>
+
+                            {collection && !isBasic && (
+                              <div
+                                className={`absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-black backdrop-blur-xs border shadow-sm ${
+                                  isComplete
+                                    ? 'bg-emerald-950/90 text-emerald-300 border-emerald-600/70'
+                                    : 'bg-amber-950/90 text-amber-300 border-amber-600/70'
+                                }`}
+                              >
+                                {isComplete ? '✓' : `Falta ${item.count - owned}`}
+                              </div>
+                            )}
                           </div>
 
                           <div className="p-2 bg-neutral-900 flex items-center justify-between text-xs">

@@ -1,7 +1,10 @@
 import React from 'react';
-import { Sparkles, Plus, Download, Upload, Search } from 'lucide-react';
+import { Sparkles, Plus, Download, Upload, Search, Database } from 'lucide-react';
+import type { PlayerCollection } from '../types';
 
 interface HeaderProps {
+  collection: PlayerCollection | null;
+  onOpenCollection: () => void;
   onOpenImport: () => void;
   onExportBackup: () => void;
   onImportBackup: (file: File) => void;
@@ -11,6 +14,8 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
+  collection,
+  onOpenCollection,
   onOpenImport,
   onExportBackup,
   onImportBackup,
@@ -52,6 +57,26 @@ export const Header: React.FC<HeaderProps> = ({
 
           <div className="sm:hidden flex items-center gap-2">
             <button
+              onClick={onOpenCollection}
+              className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 ${
+                collection
+                  ? 'bg-neutral-900 border-purple-700 text-purple-300'
+                  : 'bg-neutral-900 border-amber-600/40 text-amber-300'
+              }`}
+              title="Meu Acervo & Curingas"
+            >
+              <Database className="w-3.5 h-3.5" />
+              {collection ? (
+                <div className="flex items-center gap-1.5 text-[11px]">
+                  <span className="text-amber-400 font-black">🟠{collection.inventory.wcMythic}</span>
+                  <span className="text-amber-200 font-black">🟡{collection.inventory.wcRare}</span>
+                </div>
+              ) : (
+                <span>Log MTGA</span>
+              )}
+            </button>
+
+            <button
               onClick={onOpenImport}
               className="p-2 bg-purple-600 text-white rounded-xl shadow-md active:scale-95"
               title="Novo Deck"
@@ -72,6 +97,28 @@ export const Header: React.FC<HeaderProps> = ({
               className="w-full pl-8 pr-3 py-1.5 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-hidden focus:border-purple-500 transition-colors"
             />
           </div>
+
+          <button
+            onClick={onOpenCollection}
+            className={`hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all active:scale-95 ${
+              collection
+                ? 'bg-neutral-900 hover:bg-neutral-800 border-purple-700 text-purple-200 shadow-sm'
+                : 'bg-neutral-900 hover:bg-neutral-800 border-amber-500/40 text-amber-300'
+            }`}
+            title="Meu Acervo & Curingas MTGA"
+          >
+            <Database className="w-3.5 h-3.5 text-purple-400" />
+            {collection ? (
+              <div className="flex items-center gap-2">
+                <span className="text-neutral-400 font-normal">Curingas:</span>
+                <span className="text-amber-400 font-black">🟠 {collection.inventory.wcMythic}</span>
+                <span className="text-amber-200 font-black">🟡 {collection.inventory.wcRare}</span>
+                <span className="text-sky-400 font-black">🔷 {collection.inventory.wcUncommon}</span>
+              </div>
+            ) : (
+              <span>Sincronizar Acervo MTGA</span>
+            )}
+          </button>
 
           <button
             onClick={onExportBackup}

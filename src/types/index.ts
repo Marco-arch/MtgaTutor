@@ -88,3 +88,49 @@ export interface DeckAnalysisData {
   creatureCount: number;
   nonCreatureCount: number;
 }
+
+export interface PlayerInventory {
+  wcCommon: number;
+  wcUncommon: number;
+  wcRare: number;
+  wcMythic: number;
+  gold: number;
+  gems: number;
+  vaultProgress: number;
+  lastUpdated: string;
+}
+
+export interface PlayerCollection {
+  cards: Record<number, number>; // arena_id (grpId) -> quantity owned (1..4)
+  inventory: PlayerInventory;
+  totalUniqueCards: number;
+  totalCards: number;
+  lastUpdated: string;
+  accountName?: string;
+}
+
+export interface DeckCraftingReport {
+  totalDeckCards: number;
+  ownedDeckCards: number;
+  missingDeckCards: number;
+  missingByRarity: {
+    common: number;
+    uncommon: number;
+    rare: number;
+    mythic: number;
+    basicLands: number;
+  };
+  inventoryAvailable: {
+    common: number;
+    uncommon: number;
+    rare: number;
+    mythic: number;
+  };
+  canCraft: boolean;
+  missingWildcards: {
+    common: number;
+    uncommon: number;
+    rare: number;
+    mythic: number;
+  };
+}
