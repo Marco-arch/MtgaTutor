@@ -41,6 +41,7 @@ import {
   Compass,
   BookOpen,
 } from 'lucide-react';
+import { scryfallFetch } from '../services/scryfallClient';
 
 interface CardDetailModalProps {
   card: Card | null;
@@ -229,7 +230,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
           if (resolved && uuidRegex.test(resolved.id || '')) cardId = resolved.id;
         }
         if (!cardId) return [];
-        const res = await fetch(`https://api.scryfall.com/cards/${cardId}/rulings`, {
+        const res = await scryfallFetch(`https://api.scryfall.com/cards/${cardId}/rulings`, {
           headers: { Accept: 'application/json' },
         });
         if (!res.ok) return [];

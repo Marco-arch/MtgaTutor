@@ -1,4 +1,5 @@
 import type { PlayerCollection } from '../types';
+import { scryfallFetch } from './scryfallClient';
 
 export interface SetVaultAnalysis {
   setCode: string;
@@ -63,7 +64,7 @@ async function fetchSetCommonsAndUncommons(setCode: string): Promise<CachedSetCa
     `https://api.scryfall.com/cards/search?q=set%3A${setCode.toLowerCase()}+in%3Aarena+(rarity%3Acommon+or+rarity%3Auncommon)+-type%3Abasic`;
 
   while (nextUrl) {
-    const res = await fetch(nextUrl);
+    const res = await scryfallFetch(nextUrl);
     if (!res.ok) break;
     const json = await res.json();
     for (const card of json.data || []) {

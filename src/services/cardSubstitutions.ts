@@ -1,5 +1,6 @@
 import type { Card, Deck, PlayerCollection } from '../types';
 import { getOwnedCount } from './collectionStorage';
+import { scryfallFetch } from './scryfallClient';
 
 export interface CardSubstitutionSuggestion {
   card: Card;
@@ -235,7 +236,7 @@ export async function findSimilarCardSubstitutions(
     if (candidateMap.size >= 30) break;
     try {
       const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(q)}&order=edhrec`;
-      const res = await fetch(url);
+      const res = await scryfallFetch(url);
       if (!res.ok) continue;
       const json = await res.json();
       if (!Array.isArray(json.data)) continue;

@@ -34,6 +34,7 @@ import {
   Flame,
   Feather,
 } from 'lucide-react';
+import { scryfallFetch } from '../services/scryfallClient';
 
 interface LoreViewProps {
   collection: PlayerCollection | null;
@@ -107,7 +108,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
     )}&order=released&dir=desc&unique=cards`;
 
     const fetchWithRetry = async (attempt = 0): Promise<any> => {
-      const res = await fetch(url, { headers: { Accept: 'application/json' } });
+      const res = await scryfallFetch(url, { headers: { Accept: 'application/json' } });
       if (res.status === 429 && attempt < 4) {
         await new Promise((r) => setTimeout(r, 900 * (attempt + 1)));
         return fetchWithRetry(attempt + 1);

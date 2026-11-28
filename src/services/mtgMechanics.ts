@@ -1,4 +1,5 @@
 import type { SelectOption } from '../components/CustomSelect';
+import { scryfallFetch } from './scryfallClient';
 
 const MECHANICS_CACHE_KEY = 'mtgatutor_scryfall_mechanics_v7';
 
@@ -329,9 +330,9 @@ export async function fetchAllMtgMechanics(): Promise<SelectOption[]> {
 
   try {
     const [abilitiesRes, actionsRes, wordsRes] = await Promise.all([
-      fetch('https://api.scryfall.com/catalog/keyword-abilities'),
-      fetch('https://api.scryfall.com/catalog/keyword-actions'),
-      fetch('https://api.scryfall.com/catalog/ability-words'),
+      scryfallFetch('https://api.scryfall.com/catalog/keyword-abilities'),
+      scryfallFetch('https://api.scryfall.com/catalog/keyword-actions'),
+      scryfallFetch('https://api.scryfall.com/catalog/ability-words'),
     ]);
 
     const [abilities, actions, words] = await Promise.all([

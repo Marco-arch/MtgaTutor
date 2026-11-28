@@ -5,6 +5,7 @@ import {
   getOfflineCardsBatch,
   getOfflineCardsMatchingFilter,
 } from './offlineDb';
+import { scryfallFetch } from './scryfallClient';
 
 export type RecommenderFormat =
   | 'brawl'
@@ -65,34 +66,9 @@ const rolePoolCache = new Map<string, { lands: LegalCard[]; staples: LegalCard[]
 const rolePoolInFlight = new Map<string, Promise<{ lands: LegalCard[]; staples: LegalCard[] }>>();
 const cmdQueryCache = new Map<string, { cards: LegalCard[]; hasMore: boolean }>();
 
-let scryfallQueue: Promise<void> = Promise.resolve();
-let lastScryfallCallAt = 0;
-
-/**
- * Serializes Scryfall API calls with 110ms spacing (per Scryfall 10 req/s guideline)
- * and retries once on HTTP 429 so parallel deck evaluations never cascade into 429s.
- */
+/** Mantido por compatibilidade: a fila e o limite agora ficam no scryfallClient. */
 function throttledScryfallFetch(url: string, init?: RequestInit): Promise<Response> {
-  const run = async (): Promise<Response> => {
-    const waitMs = Math.max(0, 110 - (Date.now() - lastScryfallCallAt));
-    if (waitMs > 0) {
-      await new Promise((r) => setTimeout(r, waitMs));
-    }
-    lastScryfallCallAt = Date.now();
-    const res = await fetch(url, init);
-    if (res.status === 429) {
-      await new Promise((r) => setTimeout(r, 1200));
-      lastScryfallCallAt = Date.now();
-      return fetch(url, init);
-    }
-    return res;
-  };
-  const next = scryfallQueue.then(run, run);
-  scryfallQueue = next.then(
-    () => undefined,
-    () => undefined
-  );
-  return next;
+  return scryfallFetch(url, init);
 }
 
 export function getFormatDeckSpec(format: RecommenderFormat): FormatDeckSpec {
@@ -673,7 +649,7 @@ export async function fetchOwnedFilteredCommanders(
       let pageData = cmdQueryCache.get(cacheKey);
       if (!pageData) {
         try {
-          const res = await fetch(
+          const res = await scryfallFetch(
             `${SCRYFALL_BASE}/cards/search?q=${encodeURIComponent(scryfallQuery)}&order=edhrec&page=${p}`
           );
           if (!res.ok) {

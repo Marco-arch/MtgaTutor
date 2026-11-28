@@ -7,6 +7,7 @@ import { loadSavedDecks } from '../services/deckStorage';
 import { computeGlobalPackRoi } from '../services/packRecommender';
 import { MtgaRarityIcon } from './MtgaCurrencyIcons';
 import { ManaIcon } from './ManaSymbols';
+import { scryfallFetch } from '../services/scryfallClient';
 
 interface CollectionSetProgressProps {
   entries: LocalCardEntry[];
@@ -40,7 +41,7 @@ async function fetchArenaSetBreakdown(code: string): Promise<SetBreakdownTotals 
     let pages = 0;
     while (url && pages < 5) {
       pages++;
-      const res: Response = await fetch(url);
+      const res: Response = await scryfallFetch(url);
       if (!res.ok) {
         if (pages === 1 && url.includes('is%3Abooster')) {
           url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(`set:${upper.toLowerCase()} game:arena`)}&unique=cards`;

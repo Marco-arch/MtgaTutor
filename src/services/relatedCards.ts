@@ -1,6 +1,7 @@
 import type { Card } from '../types';
 import { getCardByName } from './scryfall';
 import { batchFetchScryfallCards, normalizeDeckCardKey } from './deckLegality';
+import { scryfallFetch } from './scryfallClient';
 
 export type RelatedCardCategory = 'spellbook' | 'conjure' | 'token' | 'meld' | 'mentioned';
 
@@ -95,7 +96,7 @@ async function fetchScryfallSpellbook(cardName: string): Promise<Card[]> {
   if (!clean) return [];
   try {
     const q = encodeURIComponent(`spellbook:"${clean}"`);
-    const res = await fetch(`https://api.scryfall.com/cards/search?q=${q}&unique=cards`, {
+    const res = await scryfallFetch(`https://api.scryfall.com/cards/search?q=${q}&unique=cards`, {
       headers: { Accept: 'application/json' },
     });
     if (!res.ok) return [];

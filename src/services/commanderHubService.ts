@@ -9,6 +9,7 @@ import {
 } from './deckLegality';
 import { getCachedCardImage } from './scryfallImageCache';
 import { fetchEdhrecPageJson, slugifyCardName } from './synergyService';
+import { scryfallFetch } from './scryfallClient';
 
 export interface CommanderThemeTag {
   slug: string;
@@ -436,7 +437,7 @@ export async function searchScryfallCommanders(
   const q = encodeURIComponent(parts.join(' '));
   const lower = safeName.toLowerCase();
   try {
-    const res = await fetch(`https://api.scryfall.com/cards/search?q=${q}&order=edhrec&dir=asc`, {
+    const res = await scryfallFetch(`https://api.scryfall.com/cards/search?q=${q}&order=edhrec&dir=asc`, {
       headers: { Accept: 'application/json' },
     });
     if (!res.ok) return [];
@@ -781,7 +782,7 @@ export async function exploreScryfallCommanders(options: {
 
   const q = encodeURIComponent(parts.join(' '));
   try {
-    const res = await fetch(
+    const res = await scryfallFetch(
       `https://api.scryfall.com/cards/search?q=${q}&order=edhrec&dir=asc&page=${page}`,
       { headers: { Accept: 'application/json' } }
     );

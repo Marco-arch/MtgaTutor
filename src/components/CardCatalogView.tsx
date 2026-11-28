@@ -14,6 +14,7 @@ import { useDeckBuilder } from '../services/deckBuilderStore';
 
 const SCRYFALL_CACHE = new Map<string, { cards: Card[]; total: number; next: string | null }>();
 import { Search, Loader2, RotateCcw, Sparkles, Heart, HelpCircle, X, SlidersHorizontal, Plus } from 'lucide-react';
+import { scryfallFetch } from '../services/scryfallClient';
 
 const SCRYFALL_SEARCH = 'https://api.scryfall.com/cards/search';
 
@@ -230,11 +231,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
         return;
       }
 
-      let res = await fetch(url);
-      if (res.status === 429) {
-        await new Promise(r => setTimeout(r, 1200));
-        res = await fetch(url);
-      }
+      const res = await scryfallFetch(url);
       if (res.status === 404) {
         setCards([]);
         setTotalCards(0);
@@ -306,7 +303,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
     if (!nextPageUrl || isLoadingMore) return;
     setIsLoadingMore(true);
     try {
-      const res = await fetch(nextPageUrl);
+      const res = await scryfallFetch(nextPageUrl);
       if (!res.ok) return;
       const data = await res.json();
       setCards(prev => [...prev, ...(data.data || []).map(normalizeCard)]);

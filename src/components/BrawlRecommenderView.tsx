@@ -34,6 +34,7 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
+import { scryfallFetch } from '../services/scryfallClient';
 
 interface BrawlRecommenderViewProps {
   collection: PlayerCollection;
@@ -518,7 +519,7 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
     let cancelled = false;
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(
+        const res = await scryfallFetch(
           `https://api.scryfall.com/cards/autocomplete?q=${encodeURIComponent(q)}`
         );
         if (!res.ok) return;

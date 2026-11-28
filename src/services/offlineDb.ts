@@ -1,5 +1,6 @@
 import type { Card, Deck, PlayerCollection } from '../types';
 import { getCachedCardImage, normalizeCardImageKey } from './scryfallImageCache';
+import { scryfallFetch } from './scryfallClient';
 
 export type OfflineCatalogScope = 'arena' | 'global';
 
@@ -269,7 +270,7 @@ async function fetchScryfallOracleBulkEntry(signal?: AbortSignal): Promise<{
   downloadUri: string;
   scryfallUpdatedAt: string;
 }> {
-  const bulkMetaRes = await fetch('https://api.scryfall.com/bulk-data', {
+  const bulkMetaRes = await scryfallFetch('https://api.scryfall.com/bulk-data', {
     headers: { Accept: 'application/json' },
     signal,
   });
@@ -391,7 +392,7 @@ async function syncScryfallBulkCatalogInternal(
     total: 100,
   });
 
-  const dataRes = await fetch(downloadUri, { signal });
+  const dataRes = await scryfallFetch(downloadUri, { signal });
   if (!dataRes.ok) {
     throw new Error(`Falha ao baixar catálogo (${dataRes.status})`);
   }
@@ -674,7 +675,7 @@ export async function cacheImageUrlOffline(key: string, imageUrl: string): Promi
     });
     if (exists) return true;
 
-    const res = await fetch(imageUrl);
+    const res = await scryfallFetch(imageUrl);
     if (!res.ok) return false;
     const blob = await res.blob();
     if (!blob || blob.size < 200) return false;

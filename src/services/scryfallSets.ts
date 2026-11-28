@@ -1,3 +1,4 @@
+import { scryfallFetch } from './scryfallClient';
 export interface ScryfallSetInfo {
   code: string;
   name: string;
@@ -28,7 +29,7 @@ export async function fetchScryfallSets(): Promise<ScryfallSetInfo[]> {
   }
 
   try {
-    const res = await fetch('https://api.scryfall.com/sets');
+    const res = await scryfallFetch('https://api.scryfall.com/sets');
     if (!res.ok) return [];
     const json = await res.json();
     const list: ScryfallSetInfo[] = (json.data || [])

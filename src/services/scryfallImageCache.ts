@@ -1,4 +1,5 @@
 import type { Card, CardFace, MTGARarity } from '../types';
+import { scryfallFetch } from './scryfallClient';
 
 export interface CachedImageUris {
   small?: string;
@@ -414,15 +415,11 @@ async function fetchScryfallCollectionChunk(
   if (cleanIdentifiers.length === 0) return [];
   const allResults: any[] = [];
   for (let i = 0; i < cleanIdentifiers.length; i += 75) {
-    if (i > 0) {
-      // Respect Scryfall's 10 req/s rate limit to prevent HTTP 429 / CORS errors
-      await new Promise((r) => setTimeout(r, 150));
-    }
     const slice = cleanIdentifiers.slice(i, i + 75);
     let hitRateLimit = false;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const res = await fetch('https://api.scryfall.com/cards/collection', {
+        const res = await scryfallFetch('https://api.scryfall.com/cards/collection', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

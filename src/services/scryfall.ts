@@ -1,4 +1,5 @@
 import type { Card, CardFace } from '../types';
+import { scryfallFetch } from './scryfallClient';
 
 const SCRYFALL_BASE = 'https://api.scryfall.com';
 const memoryCache = new Map<string, Card>();
@@ -61,7 +62,7 @@ export async function searchScryfall(query: string): Promise<Card[]> {
   }
 
   const url = `${SCRYFALL_BASE}/cards/search?q=${encodeURIComponent(query)}&order=name`;
-  const response = await fetch(url);
+  const response = await scryfallFetch(url);
   if (!response.ok) {
     if (response.status === 404) return [];
     throw new Error(`Scryfall search failed: ${response.statusText}`);
@@ -91,7 +92,7 @@ export async function getCardBySetAndNumber(set: string, collectorNumber: string
   }
 
   try {
-    const response = await fetch(`${SCRYFALL_BASE}/cards/${encodeURIComponent(cleanSet)}/${encodeURIComponent(cleanNum)}`);
+    const response = await scryfallFetch(`${SCRYFALL_BASE}/cards/${encodeURIComponent(cleanSet)}/${encodeURIComponent(cleanNum)}`);
     if (!response.ok) return null;
     const raw = await response.json();
     const card = normalizeScryfallCard(raw);
@@ -116,10 +117,10 @@ export async function getCardByName(name: string, set?: string): Promise<Card | 
   }
 
   try {
-    const response = await fetch(url);
+    const response = await scryfallFetch(url);
     if (!response.ok) {
       if (set) {
-        const fallback = await fetch(`${SCRYFALL_BASE}/cards/named?fuzzy=${encodeURIComponent(cleanName)}`);
+        const fallback = await scryfallFetch(`${SCRYFALL_BASE}/cards/named?fuzzy=${encodeURIComponent(cleanName)}`);
         if (fallback.ok) {
           const raw = await fallback.json();
           const card = normalizeScryfallCard(raw);
@@ -147,7 +148,7 @@ export async function getCardByArenaId(arenaId: number): Promise<Card | null> {
   }
 
   try {
-    const res = await fetch(`${SCRYFALL_BASE}/cards/arena/${arenaId}`);
+    const res = await scryfallFetch(`${SCRYFALL_BASE}/cards/arena/${arenaId}`);
     if (!res.ok) return null;
     const raw = await res.json();
     const card = normalizeScryfallCard(raw);
