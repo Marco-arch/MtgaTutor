@@ -838,16 +838,22 @@ export const LoreView: React.FC<LoreViewProps> = ({
                     unverifiedNotes={activeEra.unverifiedNotes}
                   />
 
-                  {/* Key Characters */}
-                  {activeEra.keyPlaneswalkers.length > 0 && (
-                    <div className="space-y-2">
+                  {/* Key Characters: planeswalkers e demais personagens do arco */}
+                  {[
+                    { label: 'Protagonistas deste Capítulo', legends: false },
+                    { label: 'Outros Personagens do Arco', legends: true },
+                  ].map((group) => {
+                    const members = activeEra.keyPlaneswalkers
+                      .map((pwId) => LORE_PLANESWALKERS.find((p) => p.id === pwId))
+                      .filter((pw): pw is LorePlaneswalker => !!pw && (pw.characterType === 'Lenda do Multiverso') === group.legends);
+                    if (members.length === 0) return null;
+                    return (
+                    <div key={group.label} className="space-y-2">
                       <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 block">
-                        Protagonistas deste Capítulo
+                        {group.label} ({members.length})
                       </span>
                       <div className="flex flex-wrap gap-1.5">
-                        {activeEra.keyPlaneswalkers.map((pwId) => {
-                          const pw = LORE_PLANESWALKERS.find((p) => p.id === pwId);
-                          if (!pw) return null;
+                        {members.map((pw) => {
                           return (
                             <button
                               key={pw.id}
@@ -863,7 +869,8 @@ export const LoreView: React.FC<LoreViewProps> = ({
                         })}
                       </div>
                     </div>
-                  )}
+                    );
+                  })}
 
                   {/* Iconic Cards */}
                   {activeEra.iconicCards.length > 0 && (
