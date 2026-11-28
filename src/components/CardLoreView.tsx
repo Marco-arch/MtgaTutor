@@ -6,7 +6,9 @@ import {
   findLoreCharacter,
   findMentionedCharacters,
   findWikiLore,
-  setLore,
+  resolveSetLore,
+  translateToPortuguese,
+  type SetLoreInfo,
   type LoreCard,
   type WikiExtract,
 } from '../services/cardLore';
@@ -46,6 +48,10 @@ export const CardLoreView: React.FC<CardLoreViewProps> = ({ onOpenCharacter, onO
   const [wikiLoading, setWikiLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const selectedName = card?.name;
+  const [setInfo, setSetInfo] = React.useState<SetLoreInfo | null>(null);
+  const [translated, setTranslated] = React.useState<string | null>(null);
+  const [translateFailed, setTranslateFailed] = React.useState(false);
+  const [showOriginal, setShowOriginal] = React.useState(false);
 
   React.useEffect(() => {
     const q = query.trim();
@@ -62,14 +68,26 @@ export const CardLoreView: React.FC<CardLoreViewProps> = ({ onOpenCharacter, onO
     setLoading(true);
     setError(null);
     setWiki(null);
+    setSetInfo(null);
+    setTranslated(null);
+    setTranslateFailed(false);
+    setShowOriginal(false);
     try {
       const c = await fetchLoreCard(name);
       setCard(c);
       setQuery(c.name);
       setWikiLoading(true);
-      const { plane } = setLore(c.set);
-      findWikiLore(c, plane?.id)
-        .then(setWiki)
+      const info = await resolveSetLore(c.set, c.set_name);
+      setSetInfo(info);
+      findWikiLore(c, info.plane?.id)
+        .then((w) => {
+          setWiki(w);
+          if (w) {
+            translateToPortuguese(w.extract)
+              .then(setTranslated)
+              .catch(() => setTranslateFailed(true));
+          }
+        })
         .finally(() => setWikiLoading(false));
     } catch {
       setCard(null);
@@ -79,7 +97,9 @@ export const CardLoreView: React.FC<CardLoreViewProps> = ({ onOpenCharacter, onO
     }
   };
 
-  const { plane, era } = card ? setLore(card.set) : {};
+  const plane = setInfo?.plane;
+  const era = setInfo?.era;
+  const planeLabel = plane?.name ?? setInfo?.planeName ?? setInfo?.note ?? 'Buscando plano do set...';
   const character = card ? findLoreCharacter(card) : undefined;
   const mentioned = card ? findMentionedCharacters(card, character?.id) : [];
   const art = card?.image_uris?.art_crop ?? card?.card_faces?.[0]?.image_uris?.art_crop;
@@ -157,7 +177,9 @@ export const CardLoreView: React.FC<CardLoreViewProps> = ({ onOpenCharacter, onO
             <div className="flex flex-wrap gap-2 text-xs">
               <span className="px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-zinc-300 inline-flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5 text-sky-300" />
-                {plane ? plane.name : 'Plano do set não mapeado'}
+                {planeLabel}
+                {setInfo?.via === 'wiki' && <span className="text-zinc-500">(infobox da MTG Wiki)</span>}
+                {setInfo?.via === 'set-pai' && <span className="text-zinc-500">(pelo set-pai)</span>}
               </span>
               {era ? (
                 <button
@@ -170,7 +192,7 @@ export const CardLoreView: React.FC<CardLoreViewProps> = ({ onOpenCharacter, onO
                 </button>
               ) : (
                 <span className="px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-zinc-400">
-                  Era não mapeada para este set
+                  {setInfo?.note ? 'Sem era única da história' : 'Era da história não definida para este set'}
                 </span>
               )}
             </div>
@@ -194,10 +216,34 @@ export const CardLoreView: React.FC<CardLoreViewProps> = ({ onOpenCharacter, onO
               </span>
               {wiki ? (
                 <div className="px-3.5 py-3 rounded-xl bg-elevated border border-white/[0.06] space-y-2">
-                  <p className="text-[11px] text-accent-300">
-                    {KIND_LABEL[wiki.kind]}: <strong>{wiki.title}</strong> (texto original em inglês)
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[11px] text-accent-300">
+                      {KIND_LABEL[wiki.kind]}: <strong>{wiki.title}</strong>
+                    </p>
+                    {translated && (
+                      <button
+                        type="button"
+                        onClick={() => setShowOriginal((v) => !v)}
+                        className="text-[11px] text-zinc-400 hover:text-white underline underline-offset-2"
+                      >
+                        {showOriginal ? 'Ver tradução' : 'Ver original'}
+                      </button>
+                    )}
+                  </div>
+                  {!translated && !translateFailed && (
+                    <p className="text-[11px] text-zinc-500 inline-flex items-center gap-1">
+                      <Loader2 className="w-3 h-3 animate-spin" /> Traduzindo...
+                    </p>
+                  )}
+                  {translateFailed && (
+                    <p className="text-[11px] text-zinc-400">Não foi possível traduzir agora; exibindo o texto original em inglês.</p>
+                  )}
+                  <p className="text-sm text-zinc-200 leading-relaxed whitespace-pre-line">
+                    {translated && !showOriginal ? translated : wiki.extract}
                   </p>
-                  <p className="text-sm text-zinc-200 leading-relaxed whitespace-pre-line">{wiki.extract}</p>
+                  {translated && !showOriginal && (
+                    <p className="text-[10px] text-zinc-500">Tradução automática (MyMemory) do texto da MTG Wiki.</p>
+                  )}
                   <a
                     href={wiki.url}
                     target="_blank"

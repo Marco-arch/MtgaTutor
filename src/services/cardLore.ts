@@ -130,8 +130,22 @@ const firstWord = (s: string) => s.toLowerCase().split(/[ ,]/)[0];
  * nomes de personagens da Lore e autocomplete com prefixos menores.
  */
 export async function fetchLoreCard(name: string): Promise<LoreCard> {
-  const card = await findCardByName(name);
-  return SET_LORE[card.set] ? card : (await storyPrinting(card)) ?? card;
+  let card = await findCardByName(name);
+  // "Lightning Bolt" pode cair numa carta de duas faces cuja segunda face tem o mesmo nome.
+  if (card.name.includes(' // ') && card.name.toLowerCase() !== name.trim().toLowerCase()) {
+    const face = card.card_faces?.find((f) => f.name.toLowerCase() === name.trim().toLowerCase());
+    if (face) {
+      try {
+        const res = await scryfallJson<{ data: LoreCard[] }>(
+          `${SCRYFALL}/cards/search?q=${encodeURIComponent(`!"${face.name}"`)}&unique=prints&order=released&dir=asc`
+        );
+        card = res.data.find((c) => c.name === face.name) ?? card;
+      } catch {
+        // mantém a carta encontrada
+      }
+    }
+  }
+  return isStorySet(card.set) ? card : (await storyPrinting(card)) ?? card;
 }
 
 /** Reimpressões (Commander, Masters...) não dizem o plano: usa a impressão mais antiga de um set de história. */
@@ -139,7 +153,8 @@ async function storyPrinting(card: LoreCard): Promise<LoreCard | null> {
   try {
     const q = encodeURIComponent(`!"${card.name}"`);
     const res = await scryfallJson<{ data: LoreCard[] }>(`${SCRYFALL}/cards/search?q=${q}&unique=prints&order=released&dir=asc`);
-    return res.data.find((c) => SET_LORE[c.set]) ?? null;
+    // Sem set de história: usa a impressão original (a mais antiga), não a reimpressão mais recente.
+    return res.data.find((c) => isStorySet(c.set)) ?? res.data.find((c) => c.name === card.name) ?? null;
   } catch {
     return null;
   }
@@ -148,6 +163,11 @@ async function storyPrinting(card: LoreCard): Promise<LoreCard | null> {
 async function findCardByName(name: string): Promise<LoreCard> {
   const q = name.trim();
   const named = (n: string) => scryfallJson<LoreCard>(`${SCRYFALL}/cards/named?fuzzy=${encodeURIComponent(n)}`);
+  try {
+    return await scryfallJson<LoreCard>(`${SCRYFALL}/cards/named?exact=${encodeURIComponent(q)}`);
+  } catch {
+    // nome não exato: segue para a busca fuzzy
+  }
   try {
     return await named(q);
   } catch {
@@ -214,6 +234,199 @@ export function findMentionedCharacters(card: LoreCard, exclude?: string): LoreP
   });
 }
 
+// ---------------------------------------------------------------------------
+// Set → plano → era para qualquer set
+// ---------------------------------------------------------------------------
+
+export interface SetLoreInfo {
+  plane?: LorePlane;
+  /** Nome do plano quando ele não tem ficha na Lore (ex.: Thunder Junction). */
+  planeName?: string;
+  era?: LoreEra;
+  /** Explica sets sem plano único (Core, Masters, Universes Beyond...). */
+  note?: string;
+  /** De onde veio o plano: mapa do app, set-pai ou infobox da MTG Wiki. */
+  via?: 'mapa' | 'set-pai' | 'wiki';
+}
+
+/** Planos fora de LORE_PLANES e sets de 2024–2026 que valem pelo nome. */
+const EXTRA_SET_PLANE: Record<string, { planeName: string; era?: string }> = {
+  otj: { planeName: 'Thunder Junction', era: 'omenpaths_thunder_junction' },
+  otc: { planeName: 'Thunder Junction', era: 'omenpaths_thunder_junction' },
+  big: { planeName: 'Thunder Junction', era: 'omenpaths_thunder_junction' },
+  iko: { planeName: 'Ikoria', era: 'eldraine_theros_kaldheim_strixhaven' },
+  hml: { planeName: 'Ulgrotha', era: 'fallen_empires_homelands' },
+  tmp: { planeName: 'Rath', era: 'weatherlight_rath_invasion' },
+  sth: { planeName: 'Rath', era: 'weatherlight_rath_invasion' },
+  exo: { planeName: 'Rath', era: 'weatherlight_rath_invasion' },
+  mmq: { planeName: 'Mercadia', era: 'weatherlight_rath_invasion' },
+  nem: { planeName: 'Mercadia', era: 'weatherlight_rath_invasion' },
+  pcy: { planeName: 'Dominária', era: 'weatherlight_rath_invasion' },
+  arn: { planeName: 'Rabiah' },
+  mom: { planeName: 'Vários planos (invasão)', era: 'phyrexia_march_of_the_machine' },
+  mat: { planeName: 'Vários planos (pós-invasão)', era: 'phyrexia_march_of_the_machine' },
+};
+
+/** Universes Beyond: propriedades de fora de Magic, sem plano do Multiverso. */
+const UNIVERSES_BEYOND = new Set([
+  'ltr', 'ltc', 'pip', 'who', '40k', 'acr', 'rex', 'fin', 'fic', 'spm', 'spe', 'tla', 'tle', 'bot', 'pca', 'unf',
+]);
+
+const SET_TYPE_NOTE: Record<string, string> = {
+  core: 'Core Set: reúne cartas de vários planos, sem plano único',
+  masters: 'Coleção Masters: reimpressões de vários planos',
+  funny: 'Set de humor (Un-set), fora da história oficial',
+  draft_innovation: 'Coleção especial de draft, com cartas de vários planos',
+  starter: 'Produto introdutório, sem plano único',
+  box: 'Coleção de caixa, com cartas de vários planos',
+  from_the_vault: 'Coleção de reimpressões',
+  spellbook: 'Coleção de reimpressões',
+  premium_deck: 'Deck de reimpressões',
+  duel_deck: 'Deck de reimpressões',
+  memorabilia: 'Item de coleção, fora da história',
+  token: 'Fichas',
+  promo: 'Promoção, sem plano próprio',
+  commander: 'Coleção Commander, com cartas de vários planos',
+};
+
+interface ScryfallSet {
+  code: string;
+  name: string;
+  set_type: string;
+  parent_set_code?: string;
+}
+
+async function scryfallSet(code: string): Promise<ScryfallSet | null> {
+  const key = `scryfall:set:${code}`;
+  const cached = await getOfflineApiCache<ScryfallSet>(key);
+  if (cached) return cached;
+  try {
+    const s = await scryfallJson<ScryfallSet>(`${SCRYFALL}/sets/${code}`);
+    await setOfflineApiCache(key, s);
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+/** Lê a infobox da página do set na MTG Wiki: plano e menção a Universes Beyond. */
+async function wikiSetInfo(setName: string): Promise<{ plane?: string; ub: boolean } | null> {
+  const key = `mtgwiki:setinfo:${setName.toLowerCase()}`;
+  const cached = await getOfflineApiCache<{ plane?: string; ub: boolean } | 'none'>(key);
+  if (cached === 'none') return null;
+  if (cached) return cached;
+  for (const title of [setName, `${setName} (set)`]) {
+    try {
+      const url = `${WIKI_API}?action=parse&prop=wikitext&section=0&redirects=1&format=json&origin=*&page=${encodeURIComponent(title)}`;
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const json = (await res.json()) as { parse?: { wikitext?: { '*': string } } };
+      const text = json.parse?.wikitext?.['*'];
+      if (!text) continue;
+      const m = text.match(/\|\s*plane\s*=\s*([^\n|]+)/i);
+      const plane = m?.[1].replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, '$2').replace(/<[^>]+>/g, '').trim() || undefined;
+      const info = { plane, ub: /Universes Beyond/i.test(text) };
+      await setOfflineApiCache(key, info);
+      return info;
+    } catch {
+      // tenta o próximo título
+    }
+  }
+  await setOfflineApiCache(key, 'none');
+  return null;
+}
+
+function fromPlaneName(name: string): { plane?: LorePlane; planeName: string } {
+  const lower = name.toLowerCase();
+  const id = Object.entries(PLANE_WIKI).find(([, w]) => lower.includes(w.toLowerCase()))?.[0];
+  if (/multiverse/i.test(name)) return { planeName: 'Vários planos (Multiverso)' };
+  return { plane: id ? LORE_PLANES.find((p) => p.id === id) : undefined, planeName: name };
+}
+
+/**
+ * Resolve plano e era para qualquer set: mapa do app → set-pai (Alchemy,
+ * Commander, Jumpstart) → tipo do set (Core, Masters...) / Universes Beyond →
+ * infobox da página do set na MTG Wiki.
+ */
+export async function resolveSetLore(code: string, setName: string): Promise<SetLoreInfo> {
+  const c = code.toLowerCase();
+  const direct = setLore(c);
+  if (direct.plane || direct.era || EXTRA_SET_PLANE[c]) {
+    return { ...direct, planeName: EXTRA_SET_PLANE[c]?.planeName, era: direct.era ?? eraById(EXTRA_SET_PLANE[c]?.era), via: 'mapa' };
+  }
+  if (UNIVERSES_BEYOND.has(c)) return { note: 'Universes Beyond: crossover de fora de Magic, sem plano do Multiverso' };
+
+  const info = await scryfallSet(c);
+  const parent = info?.parent_set_code?.toLowerCase();
+  if (parent && parent !== c) {
+    if (UNIVERSES_BEYOND.has(parent)) return { note: 'Universes Beyond: crossover de fora de Magic, sem plano do Multiverso' };
+    const p = setLore(parent);
+    if (p.plane || p.era || EXTRA_SET_PLANE[parent]) {
+      return { ...p, planeName: EXTRA_SET_PLANE[parent]?.planeName, era: p.era ?? eraById(EXTRA_SET_PLANE[parent]?.era), via: 'set-pai' };
+    }
+  }
+
+  const typeNote = info ? SET_TYPE_NOTE[info.set_type] : undefined;
+  if (typeNote) return { note: typeNote };
+  const wiki = await wikiSetInfo(info?.name ?? setName);
+  if (wiki?.ub && !wiki.plane) return { note: 'Universes Beyond: crossover de fora de Magic, sem plano do Multiverso' };
+  if (wiki?.plane) return { ...fromPlaneName(wiki.plane), via: 'wiki' };
+  return { note: 'Plano deste set não encontrado no app nem na MTG Wiki' };
+}
+
+const isStorySet = (code: string) => !!SET_LORE[code] || !!EXTRA_SET_PLANE[code];
+
+const eraById = (id?: string) => (id ? LORE_ERAS.find((e) => e.id === id) : undefined);
+
+// ---------------------------------------------------------------------------
+// Tradução (MyMemory: gratuita, sem chave, CORS liberado). Só o texto público
+// da wiki é enviado.
+// ---------------------------------------------------------------------------
+
+function hashText(s: string): string {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36) + s.length;
+}
+
+function chunkText(text: string, max = 450): string[] {
+  const sentences = text.match(/[^.!?\n]+[.!?]*\s*|\n+/g) ?? [text];
+  const chunks: string[] = [];
+  let cur = '';
+  for (const s of sentences) {
+    if ((cur + s).length > max && cur) {
+      chunks.push(cur);
+      cur = '';
+    }
+    cur += s.length > max ? s.slice(0, max) : s;
+  }
+  if (cur.trim()) chunks.push(cur);
+  return chunks;
+}
+
+export async function translateToPortuguese(text: string): Promise<string> {
+  const key = `mymemory:pt:${hashText(text)}`;
+  const cached = await getOfflineApiCache<string>(key);
+  if (cached) return cached;
+  const out: string[] = [];
+  for (const chunk of chunkText(text)) {
+    if (!chunk.trim()) {
+      out.push(chunk);
+      continue;
+    }
+    const res = await fetch(`https://api.mymemory.translated.net/get?langpair=en|pt-BR&q=${encodeURIComponent(chunk.trim())}`);
+    const json = (await res.json()) as { responseStatus: number | string; quotaFinished?: boolean; responseData?: { translatedText?: string } };
+    const t = json.responseData?.translatedText;
+    if (Number(json.responseStatus) !== 200 || json.quotaFinished || !t || /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(t)) {
+      throw new Error('Tradução indisponível');
+    }
+    out.push(t + (/\s$/.test(chunk) ? ' ' : ''));
+  }
+  const result = out.join('').trim();
+  await setOfflineApiCache(key, result);
+  return result;
+}
+
 export function setLore(code: string): { plane?: LorePlane; era?: LoreEra } {
   const map = SET_LORE[code.toLowerCase()];
   return {
@@ -239,7 +452,9 @@ export async function findWikiLore(card: LoreCard, planeId?: string): Promise<Wi
   for (const c of candidates) {
     try {
       const hit = await wikiExtract(c.title);
-      if (hit) {
+      // "Cloud" e afins são páginas de regras (tipo de terreno, palavra-chave), não do personagem.
+      const rulesPage = /(land type|card type|creature type|keyword|ability word|mechanic|game term)/i.test(hit?.extract.split(".")[0] ?? "");
+      if (hit && !(c.kind === 'personagem' && rulesPage)) {
         return { ...hit, kind: c.kind, url: `https://mtg.wiki/page/${encodeURIComponent(hit.title.replace(/ /g, '_'))}` };
       }
     } catch {
