@@ -674,17 +674,17 @@ const RAW_LORE_ERAS: LoreEra[] = [
       'Após a Marcha das Máquinas, as centelhas da maioria dos planeswalkers se apagaram e os Omenpaths passaram a ligar planos fisicamente. Eldraine, Ixalan e Ravnica lidam com as cicatrizes da invasão; em Thunder Junction, Jace (disfarçado de Ashiok) contrata a gangue de Oko para roubar o Cofre Fomori e sai de lá com Vraska e Loot.',
     storyChronicle: [
       'Com o desligamento das centelhas e a abertura dos Omenpaths, qualquer criatura passou a poder viajar entre mundos. Em Wilds of Eldraine, a bruxa Eriette mergulhou o reino no Sono Amaldiçoado; Will e Rowan Kenrith seguiram caminhos opostos e o jovem Kellan partiu pelos Omenpaths em busca do pai, Oko.',
-      'Em The Lost Caverns of Ixalan, o arqueólogo loxodon Quintorius Kand teve sua centelha acesa — um dos raros novos planeswalkers do pós-invasão. Em Murders at Karlov Manor, uma série de assassinatos em Ravnica foi ligada ao trauma da invasão phyrexiana.',
+      'Em The Lost Caverns of Ixalan, o loxodon Quintorius Kand, de Lorehold, cuja centelha havia acendido durante a invasão phyrexiana a Arcavios, explorou as cavernas de Ixalan — um dos raros novos planeswalkers do pós-invasão. Em Murders at Karlov Manor, uma série de assassinatos em Ravnica foi ligada ao trauma da invasão phyrexiana.',
       'Em Outlaws of Thunder Junction, Oko e "Ashiok" reuniram uma gangue (Vraska, Eriette, Gisa e Geralf, Kaervek, Rakdos, Satoru Umezawa, Tinybones, Breeches e Malcolm, além de Kellan e Annie Flash, que via através de ilusões) para roubar Maag Taranau, o cofre do dragão Akul. O contratante "Ashiok" era Jace Beleren disfarçado — Jace havia protegido a própria mente e a de Vraska da phyresis. O alvo real era Loot, uma pequena criatura cuja mente contém um mapa do Multiverso, incluindo os Omenpaths. No epílogo, Jace e Vraska concluem que os Omenpaths são uma ameaça existencial que precisa ser fechada.',
     ],
     sceneCards: [
       { cardName: 'Jace Reawakened', caption: 'Jace ressurgindo em Thunder Junction após sobreviver à invasão.' },
-      { cardName: 'Quintorius Kand', caption: 'Quintorius, um dos novos planeswalkers do pós-invasão.' },
+      { cardName: 'Quintorius Kand', caption: 'Quintorius, cuja centelha acendeu na invasão a Arcavios.' },
       { cardName: 'Oko, the Ringleader', caption: 'Oko lidera a gangue do assalto a Maag Taranau.' },
     ],
     events: [
       { title: 'Wilds of Eldraine', detail: 'Eriette lança o Sono Amaldiçoado; Rowan e Will Kenrith divergem; Kellan parte pelos Omenpaths.' },
-      { title: 'The Lost Caverns of Ixalan', detail: 'Quintorius Kand acende sua centelha nas cavernas de Ixalan.' },
+      { title: 'The Lost Caverns of Ixalan', detail: 'Quintorius Kand, planeswalker desde a invasão a Arcavios, explora as cavernas de Ixalan.' },
       { title: 'Murders at Karlov Manor', detail: 'Assassinatos em Ravnica expõem o trauma da invasão phyrexiana.' },
       { title: 'O Assalto a Maag Taranau', detail: 'Jace, disfarçado de Ashiok, contrata Oko; ao fim, Jace e Vraska partem com Loot.' },
     ],
@@ -2220,7 +2220,7 @@ const BASE_LORE_PLANESWALKERS: LorePlaneswalker[] = [
     bio: 'Entidade Nyxborn forjada pela deusa Klothys com o único propósito de caçar Elspeth Tirel após ela escapar do Submundo de Theros. Sua obsessão pela missão foi tão intensa que acendeu uma centelha artificialmente para persegui-la pelo Multiverso.',
     deeds: [
       { era: 'Theros: Além da Morte', title: 'Caçada a Elspeth', description: 'Perseguiu Elspeth até a fronteira do Submundo, despertando sua centelha no instante em que ela escapou para outro plano.' },
-      { era: 'Era dos Omenpaths', title: 'Guardião do Tecido do Destino', description: 'Sem sua centelha após a Grande Poda, passou a vigiar desvios planares em Theros.' },
+      { era: 'Era dos Omenpaths', title: 'Guardião do Tecido do Destino', description: 'Sem sua centelha após a Desacensão, passou a vigiar desvios planares em Theros.' },
     ],
     allies: [
       { name: 'Klothys, Deusa do Destino', relation: 'Criadora', reason: 'Forjado diretamente dos fios do destino de Klothys para restaurar a ordem de Theros.' },
@@ -2536,7 +2536,7 @@ export const LORE_GLOSSARY: LoreGlossaryTerm[] = [
     category: 'Conceito Cósmico',
     summary: 'Fagulha mágica raríssima que permite atravessar as Eternidades Cegas entre planos.',
     details:
-      'Despertada geralmente por traumas extremos ou iluminação súbita, a centelha liga a alma de um ser ao tecido do Multiverso. Após a Grande Poda (pós-Marcha das Máquinas), a maioria dos Planeswalkers perdeu sua centelha, restando poucos com viagem planar inata.',
+      'Despertada geralmente por traumas extremos ou iluminação súbita, a centelha liga a alma de um ser ao tecido do Multiverso. Após a Desacensão (pós-Marcha das Máquinas), a maioria dos Planeswalkers perdeu sua centelha, restando poucos com viagem planar inata.',
     iconicCard: 'Ignite the Beacon',
   },
   {

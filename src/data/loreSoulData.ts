@@ -83,7 +83,7 @@ export const LORE_CHARACTER_SOUL: Record<string, CharacterSoulProfile> = {
   },
   karn: {
     personality: 'Gentil, pacifista, atormentado pela criação',
-    currentDilemma: 'Sem sua centelha pela segunda vez, tenta viver como guardião silencioso de Nova Zhalfir ao lado dos sobreviventes mirranianos.',
+    currentDilemma: 'Sem centelha, deixou Zhalfir para reencontrar velhos amigos e caçar vestígios de Phyrexia, tentando reparar seu papel na invasão.',
     quote: 'Fui construído para carregar o peso do tempo. Nunca pedi para carregar o peso da culpa.',
     quoteSource: 'Karn, Scion of Urza',
     richBio:
@@ -107,7 +107,7 @@ export const LORE_CHARACTER_SOUL: Record<string, CharacterSoulProfile> = {
   },
   sorin: {
     personality: 'Cínico, cansado da eternidade, protetor implacável',
-    currentDilemma: 'Com Innistrad em paz frágil e sua centelha apagada, lida com o vazio de ter destruído o único anjo que amou como filha.',
+    currentDilemma: 'Status da centelha não confirmado em fonte. Com Arlinn, preparou Innistrad contra a invasão; ainda lida com o vazio de ter destruído Avacyn.',
     quote: 'Criei Avacyn para salvar a humanidade da extinção — e a destruí para salvar o mundo dela.',
     quoteSource: 'Anguished Unmaking',
     richBio:
@@ -115,7 +115,7 @@ export const LORE_CHARACTER_SOUL: Record<string, CharacterSoulProfile> = {
   },
   nahiri: {
     personality: 'Obstinada, vingativa, ferozmente territorial',
-    currentDilemma: 'Livre da completação, mas sem centelha, transformou sua dor em ódio contra todos os Planeswalkers que pisarem em Zendikar.',
+    currentDilemma: 'Livre da completação e sem centelha (que se refugiou num pequeno edro), reconstrói-se nas ruínas do Skyclave com pouco do antigo poder.',
     quote: 'Zendikar sangrou enquanto vocês assistiam. Nunca mais confiarei o destino da minha terra a ninguém.',
     quoteSource: 'Nahiri, the Harbinger',
     richBio:
@@ -147,7 +147,7 @@ export const LORE_CHARACTER_SOUL: Record<string, CharacterSoulProfile> = {
   },
   kaito: {
     personality: 'Ágil, protetor, determinado',
-    currentDilemma: 'Com a centelha ativa, patrulha os Omenpaths ao lado de seu tanuki cibernético Himoto, temendo perder mais alguém que ama.',
+    currentDilemma: 'Com a centelha ativa, viaja pelos Omenpaths ao lado de Himoto, o Kami da Centelha, temendo perder mais alguém que ama.',
     quote: 'Nas sombras de Towashi, você aprende rápido quem corre e quem fica para segurar a porta.',
     quoteSource: 'Kaito Shizuki',
     richBio:
@@ -235,7 +235,7 @@ export const LORE_CHARACTER_SOUL: Record<string, CharacterSoulProfile> = {
   },
   quintorius: {
     personality: 'Entusiasmado, curioso, idealista',
-    currentDilemma: 'Com a centelha recém-acesa, explora os segredos de Arcavios e dos antigos Fomori em meio a anomalias planares crescentes.',
+    currentDilemma: 'Planeswalker desde a invasão a Arcavios, segue explorando ruínas e histórias pelo Multiverso.',
     quote: 'Cada ruína é uma carta deixada por quem veio antes de nós. Só precisamos aprender a ler.',
     quoteSource: 'Quintorius Kand',
     richBio:
@@ -347,7 +347,7 @@ export const LORE_CHARACTER_SOUL: Record<string, CharacterSoulProfile> = {
   },
   will_kenrith: {
     personality: 'Diplomático, ponderado, marcado pelo dever',
-    currentDilemma: 'Como Alto Rei de Eldraine sem centelha, tenta curar seu reino — e a ferida aberta que o separa de sua irmã gêmea.',
+    currentDilemma: 'Rei interino de Eldraine e sem centelha, tenta curar seu reino e a ferida que o separa da irmã gêmea.',
     quote: 'Um rei não governa pelo medo da tempestade, mas pela promessa de abrigo.',
     quoteSource: 'Will, Scion of Peace',
     richBio:
@@ -379,7 +379,7 @@ export const LORE_CHARACTER_SOUL: Record<string, CharacterSoulProfile> = {
   },
   kiora: {
     personality: 'Arrogante, impetuosa, devota dos mares',
-    currentDilemma: 'Sem centelha após a Grande Poda, protege os oceanos agitados de Zendikar contra novas ameaças.',
+    currentDilemma: 'Sem centelha após a Desacensão, protege os oceanos agitados de Zendikar contra novas ameaças.',
     quote: 'Os deuses falam alto demais para quem nunca enfrentou um kraken faminto.',
     quoteSource: 'Kiora, Master of the Depths',
     richBio:

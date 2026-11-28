@@ -308,6 +308,180 @@ export const VERIFIED_CHARACTERS: Record<string, VerifiedCharacter> = {
     sources: [wiki('Loot'), wiki('Valgavoth')],
     lastVerified: D,
   },
+
+  // ---------- Bloco 3: Neowalkers e demais ----------
+  ral: {
+    sparkStatus: 'Ativa',
+    bio: 'Planeswalker nativo de Ravnica e atual guildmestre da Liga Izzet. Mago das tempestades com manoplas que canalizam estática. Manteve a centelha após a invasão e foi a Bloomburrow buscar respostas sobre o assalto de Thunder Junction.',
+    deeds: [
+      { era: 'Guerra da Centelha', title: 'O Farol Interplanar', description: 'Construiu o Farol Interplanar para Bolas sem perceber a armadilha e depois lutou para salvar Ravnica.' },
+      { era: 'Bloomburrow (2024)', title: 'A Profecia de Helga', description: 'Seguindo pistas do assalto de Thunder Junction, ouviu de Helga que "o mago de azul trará o fim".' },
+      { era: 'Secrets of Strixhaven (2026)', title: 'O Professor Zerak', description: 'Uma versão sua do Echoverse, um advogado Orzhov e professor de Hexhaven, visitou Strixhaven como palestrante convidado para roubar um tomo.' },
+    ],
+    sources: [wiki('Ral_Zarek'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  kaito: {
+    sparkStatus: 'Ativa',
+    bio: 'Ninja ciborgue humano de Kamigawa com poderes telecinéticos, acompanhado por Himoto, o Kami da Centelha. Estreou em Kamigawa: Neon Dynasty. Manteve a centelha após a invasão.',
+    sources: [wiki('Kaito_Shizuki'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  wanderer: {
+    sparkStatus: 'Desacesa (Omenpaths)',
+    bio: 'Ex-planeswalker apresentada em War of the Spark, atual Imperatriz de Kamigawa e uma das guerreiras mais letais do Multiverso. Absorve energia cinética e a canaliza pela espada. Perder a centelha na Desacensão foi, para ela, uma libertação.',
+    extraDeeds: [
+      { era: 'Marcha das Máquinas', title: 'A Morte de Tamiyo', description: 'Matou a Tamiyo completada, que liderava o ataque phyrexiano a Kamigawa.' },
+    ],
+    sources: [wiki('The_Wanderer'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  tamiyo: {
+    sparkStatus: 'Falecido / Sacrificada',
+    bio: 'Planeswalker moonfolk de Kamigawa, estudiosa que registrava histórias em pergaminhos. Esposa de Genku e mãe de Hiroku, Rumiyo e Nashi. Completada por Nova Phyrexia, foi morta pela Errante quando liderava o ataque a Kamigawa e depois voltou na forma de uma história viva.',
+    sources: [wiki('Tamiyo'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  sarkhan: {
+    sparkStatus: 'Desacesa (Omenpaths)',
+    extraDeeds: [
+      { era: 'Tarkir: Dragonstorm (2025)', title: 'O Dragão Corrompido', description: 'Transformou-se num dragão gigantesco e corrompido que levava outros dragões ao frenesi; Ajani, Narset e Elspeth ajudaram a derrotá-lo.' },
+    ],
+    sources: [wiki('Sarkhan_Vol'), wiki('Ajani_Goldmane'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  narset: {
+    sparkStatus: 'Desacesa (Omenpaths)',
+    currentDilemma: 'Sem centelha, é a khan do Caminho Jeskai e está ligada ao dragão espiritual Shiko.',
+    sources: [wiki('Narset'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  vivien: {
+    sparkStatus: 'Desconhecido',
+    deeds: [
+      { era: 'Guerra da Centelha', title: 'Vingança por Skalla', description: 'Usou o Arco-Arca, que invoca espíritos das criaturas extintas de Skalla, contra os Eternos de Bolas.' },
+      { era: 'Ikoria', title: 'Contra Lukka', description: 'Enfrentou Lukka em Ikoria; na invasão phyrexiana, matou com Vadrok o Lukka completado.' },
+      { era: 'Ixalan', title: 'Rainha dos Fantasmas', description: 'Em Ixalan ficou conhecida como a Rainha dos Fantasmas.' },
+    ],
+    sources: [wiki('Vivien_Reid'), wiki('Lukka'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  wrenn: {
+    sparkStatus: 'Falecido / Sacrificada',
+    homePlane: 'Desconhecido',
+    bio: 'Dríade planeswalker apresentada em Modern Horizons, de plano natal desconhecido. Ao longo da vida ligou-se a oito árvores, numeradas de One a Eight; a oitava era o Quebra-Reinos (Realmbreaker). Morreu ao fazer Zhalfir voltar ao fluxo do tempo durante a invasão.',
+    sources: [wiki('Wrenn'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  tyvar: { sparkStatus: 'Desacesa (Omenpaths)', sources: [wiki('Tyvar_Kell'), PW_LIST_SOURCE], lastVerified: D },
+  quintorius: {
+    sparkStatus: 'Ativa',
+    homePlane: 'Arcavios (Strixhaven, Lorehold)',
+    bio: 'Quintorius "Quint" Kand, loxodon mago-estudioso da faculdade Lorehold de Strixhaven, em Arcavios. Sua centelha acendeu durante a invasão phyrexiana, tornando-o um dos raros novos planeswalkers. Depois explorou Ixalan em The Lost Caverns of Ixalan.',
+    deeds: [
+      { era: 'Strixhaven', title: 'Estudioso de Lorehold', description: 'Mago-estudioso de história na faculdade Lorehold.' },
+      { era: 'Marcha das Máquinas', title: 'Centelha na Invasão', description: 'Sua centelha acendeu durante a invasão phyrexiana a Arcavios.' },
+      { era: 'The Lost Caverns of Ixalan (2023)', title: 'Exploração das Cavernas', description: 'Explorou as cavernas e ruínas de Ixalan como historiador.' },
+    ],
+    sources: [wiki('Quintorius_Kand'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  koth: {
+    sparkStatus: 'Desacesa (Omenpaths)',
+    bio: 'Koth do Martelo, geomante humano vulshok de Mirrodin capaz de mover montanhas, partir pedra e derreter ferro. Na batalha final em Nova Phyrexia, foi salvo por Elspeth da completação. Perdeu a centelha como consequência da invasão.',
+    deeds: [
+      { era: 'Cicatrizes de Mirrodin', title: 'Resistência Mirrana', description: 'Lutou ao lado de Elspeth e Venser contra a conquista phyrexiana de Mirrodin.' },
+      { era: 'Marcha das Máquinas', title: 'Batalha Final', description: 'Com Chandra e Wrenn, invadiu as esferas internas de Nova Phyrexia e por pouco não foi completado.' },
+    ],
+    sources: [wiki('Koth'), wiki('Elesh_Norn'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  arlinn: {
+    sparkStatus: 'Desconhecido',
+    bio: 'Lobisomem planeswalker atormentada, da província de Kessig em Innistrad, protetora do Ulvenwald, que controla a própria transformação e mantém a mente na forma de lobo. Com Sorin, preparou as defesas de Innistrad contra a invasão phyrexiana.',
+    sources: [wiki('Arlinn_Kord'), wiki('Sorin_Markov'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  saheeli: {
+    sparkStatus: 'Desacesa (Omenpaths)',
+    currentDilemma: 'Sem centelha, vive em Ixalan com sua parceira Huatli.',
+    sources: [wiki('Saheeli_Rai'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  huatli: {
+    sparkStatus: 'Desacesa (Omenpaths)',
+    bio: 'Guerreira-poeta humana de Ixalan com afinidade por dinossauros, que se comunica telepaticamente com eles. Ex-planeswalker (perdeu a centelha na Desacensão) e parceira de Saheeli Rai, que hoje vive com ela em Ixalan.',
+    sources: [wiki('Huatli'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  will_kenrith: {
+    sparkStatus: 'Desacesa (Omenpaths)',
+    bio: 'Ex-planeswalker especializado em magia de gelo e atual rei interino de Eldraine. Irmão gêmeo de Rowan, com quem dividia uma centelha; filho do Alto Rei Algenus Kenrith e enteado da Rainha Linden. Perdeu a centelha na Desacensão.',
+    deeds: [
+      { era: 'Trono de Eldraine', title: 'Contra Oko', description: 'Com Rowan, livrou o pai da transformação de Oko.' },
+      { era: 'Strixhaven', title: 'Estudante em Arcavios', description: 'Estudou em Strixhaven com Rowan.' },
+      { era: 'Wilds of Eldraine (2023)', title: 'O Sono Amaldiçoado', description: 'Atacou o Castelo Ardenvale e atingiu Ashiok com um raio de gelo; assumiu o trono interinamente.' },
+    ],
+    sources: [wiki('Will_Kenrith'), wiki('Ashiok'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  rowan_kenrith: {
+    sparkStatus: 'Desacesa (Omenpaths)',
+    sources: [wiki('Rowan_Kenrith'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  lukka: {
+    sparkStatus: 'Falecido / Sacrificada',
+    bio: 'Ex-militar humano de Ikoria, banido por criar vínculo com animais e capaz de comandá-los. Foi completado em Phyrexia: All Will Be One e morto por Vadrok e Vivien Reid no cerco de Ikoria durante a invasão.',
+    deeds: [
+      { era: 'Ikoria', title: 'O Exilado de Drannith', description: 'Expulso de Drannith por formar vínculo com um monstro, tornou-se inimigo de Vivien.' },
+      { era: 'Marcha das Máquinas', title: 'Completado e Morto', description: 'Completado por Nova Phyrexia, foi morto por Vadrok e Vivien no cerco de Ikoria.' },
+    ],
+    sources: [wiki('Lukka'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  kiora: { sparkStatus: 'Desacesa (Omenpaths)', sources: [wiki('Kiora'), PW_LIST_SOURCE], lastVerified: D },
+  samut: {
+    sparkStatus: 'Desacesa (Omenpaths)',
+    currentDilemma: 'Sem centelha, é campeã de Hazoret, vizir de Naktamun e porta-voz dos vivos da cidade.',
+    deeds: [
+      { era: 'Amonkhet & Hora da Devastação', title: 'A Verdade sobre Bolas', description: 'Iniciada sobrevivente de Naktamun, descobriu a manipulação de Bolas e resistiu aos deuses corrompidos. Planeswalker desde 4560 AR, especializada em velocidade.' },
+      { era: 'Aetherdrift (2025)', title: 'Amonkhet no Grande Prêmio', description: 'Amonkhet foi uma das três paradas da corrida interplanar.' },
+    ],
+    sources: [wiki('Samut'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  angrath: {
+    sparkStatus: 'Desacesa (Omenpaths)',
+    homePlane: 'Aranzhur',
+    sources: [wiki('Angrath'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  dack: { sparkStatus: 'Falecido / Sacrificada', sources: [wiki('Dack_Fayden'), PW_LIST_SOURCE], lastVerified: D },
+  kasmina: {
+    sparkStatus: 'Falecido / Sacrificada',
+    homePlane: 'Antausia',
+    bio: 'Ex-planeswalker de Antausia e ex-professora júnior de Quandrix em Strixhaven, mestra de magias de vidência, transformação e controle. Liderou uma cabala secreta. Sem centelha depois da invasão, tentou sacrificar os estudantes da turma interplanar e o próprio plano para recuperá-la, mas foi impedida por Liliana. Está presumivelmente morta.',
+    deeds: [
+      { era: 'Guerra da Centelha', title: 'Líder de uma Cabala', description: 'Lutou em Ravnica enquanto observava jovens planeswalkers para sua cabala secreta.' },
+      { era: 'Strixhaven', title: 'Professora de Quandrix', description: 'Professora júnior de Quandrix em Strixhaven.' },
+      { era: 'Pós-invasão (Omens of Chaos)', title: 'O Sacrifício Frustrado', description: 'Tentou sacrificar estudantes e Arcavios para recuperar a centelha; Liliana a impediu.' },
+    ],
+    sources: [wiki('Kasmina'), wiki('Liliana_Vess'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  domri: { sparkStatus: 'Falecido / Sacrificada', sources: [wiki('Domri_Rade'), PW_LIST_SOURCE], lastVerified: D },
+  daretti: { sparkStatus: 'Desacesa (Omenpaths)', sources: [wiki('Daretti'), PW_LIST_SOURCE], lastVerified: D },
+  niko: { sparkStatus: 'Desacesa (Omenpaths)', homePlane: 'Theros (Meletis)', sources: [wiki('Niko_Aris'), PW_LIST_SOURCE], lastVerified: D },
+  calix: {
+    sparkStatus: 'Desacesa (Omenpaths)',
+    deeds: [
+      { era: 'Theros: Além da Morte', title: 'Caçada a Elspeth', description: 'Nyxborn criado por Klothys, deusa do Destino, para recolocar Elspeth Tirel no padrão do Destino. Rastreador paciente, também lê o passado.' },
+      { era: 'Pós-invasão', title: 'Sem Centelha', description: 'Perdeu a centelha na Desacensão.' },
+    ],
+    sources: [wiki('Calix'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
 };
 
 export function applyVerified(pw: LorePlaneswalker): LorePlaneswalker {
