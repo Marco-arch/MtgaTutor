@@ -1,5 +1,6 @@
 import { LORE_CHARACTER_SOUL, LORE_LEGENDS } from './loreSoulData';
 import { applyVerified } from './loreVerified';
+import { EXTRA_LEGENDS, EXTRA_ERA_CHARACTERS } from './loreLegendsExtra';
 
 export type LorePhase = 'classic' | 'modern' | 'gatewatch' | 'phyrexia' | 'omenpaths';
 
@@ -952,6 +953,7 @@ const DEFAULT_ERA_SOURCES: LoreSource[] = [
 
 export const LORE_ERAS: LoreEra[] = RAW_LORE_ERAS.map((era) => ({
   ...era,
+  keyPlaneswalkers: [...new Set([...era.keyPlaneswalkers, ...(EXTRA_ERA_CHARACTERS[era.id] ?? [])])],
   sources: era.sources ?? DEFAULT_ERA_SOURCES,
   verification: era.verification ?? 'nao_verificado',
 }));
@@ -2240,7 +2242,7 @@ const wikiSource = (name: string): LoreSource => ({
   url: `https://mtg.fandom.com/wiki/${encodeURIComponent(name.replace(/ /g, '_'))}`,
 });
 
-export const LORE_PLANESWALKERS: LorePlaneswalker[] = [...BASE_LORE_PLANESWALKERS, ...LORE_LEGENDS].map(
+export const LORE_PLANESWALKERS: LorePlaneswalker[] = [...BASE_LORE_PLANESWALKERS, ...LORE_LEGENDS, ...EXTRA_LEGENDS].map(
   (pw) => {
     pw = { ...pw, sources: pw.sources ?? [wikiSource(pw.name)], lastVerified: pw.lastVerified };
     const soul = LORE_CHARACTER_SOUL[pw.id];

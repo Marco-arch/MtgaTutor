@@ -338,7 +338,7 @@ export const VERIFIED_CHARACTERS: Record<string, VerifiedCharacter> = {
   },
   tamiyo: {
     sparkStatus: 'Falecido / Sacrificada',
-    bio: 'Planeswalker moonfolk de Kamigawa, estudiosa que registrava histórias em pergaminhos. Esposa de Genku e mãe de Hiroku, Rumiyo e Nashi. Completada por Nova Phyrexia, foi morta pela Errante quando liderava o ataque a Kamigawa e depois voltou na forma de uma história viva.',
+    bio: 'Planeswalker moonfolk de Kamigawa, estudiosa que registrava histórias em pergaminhos. Esposa de Genku, mãe de Hiroku e Rumiyo e mãe adotiva de Nashi. Completada por Nova Phyrexia, foi morta pela Errante quando liderava o ataque a Kamigawa e depois voltou na forma de uma história viva.',
     sources: [wiki('Tamiyo'), PW_LIST_SOURCE],
     lastVerified: D,
   },
