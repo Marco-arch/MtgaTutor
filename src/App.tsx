@@ -107,7 +107,7 @@ export function App() {
   // Handle Android hardware back button / swipe-back gesture
   React.useEffect(() => {
     let listenerHandle: { remove: () => Promise<void> } | null = null;
-    CapApp.addListener('backButton', () => {
+    const handleBack = (fromKeyboard = false) => {
       const backEv = new CustomEvent('app:backButton', { cancelable: true });
       if (!window.dispatchEvent(backEv)) {
         return;
@@ -130,17 +130,27 @@ export function App() {
         setMobileMenuOpen(false);
       } else if (activeDeck) {
         setActiveDeck(null);
-      } else if (activeTab !== 'explore') {
+      } else if (!fromKeyboard && activeTab !== 'explore') {
         setActiveTab('explore');
-      } else {
+      } else if (!fromKeyboard) {
         CapApp.exitApp();
       }
-    }).then(handle => {
+    };
+    CapApp.addListener('backButton', () => handleBack()).then(handle => {
       listenerHandle = handle;
     });
+    // Desktop: Esc fecha a camada mais alta (modal, menu, deck aberto), igual ao voltar do Android.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') && (t as HTMLInputElement).value) return;
+      handleBack(true);
+    };
+    window.addEventListener('keydown', onKey);
 
     return () => {
       listenerHandle?.remove();
+      window.removeEventListener('keydown', onKey);
     };
   }, [
     inspectedCard,
