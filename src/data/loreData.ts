@@ -1,4 +1,5 @@
 import { LORE_CHARACTER_SOUL, LORE_LEGENDS } from './loreSoulData';
+import { applyVerified } from './loreVerified';
 
 export type LorePhase = 'classic' | 'modern' | 'gatewatch' | 'phyrexia' | 'omenpaths';
 
@@ -67,7 +68,8 @@ export interface LorePlaneswalker {
     | 'Desacesa (Omenpaths)'
     | 'Falecido / Sacrificada'
     | 'Artificial / Ascendida'
-    | 'Sem Centelha (Lenda)';
+    | 'Sem Centelha (Lenda)'
+    | 'Desconhecido';
   personality?: string;
   currentDilemma?: string;
   quote?: string;
@@ -749,7 +751,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     storyChronicle: [
       'Aetherdrift (fevereiro de 2025) acontece em Avishkar (antiga Kaladesh), Amonkhet e Muraganda: o Grande Prêmio de Ghirapur é uma corrida interplanar pelos Omenpaths, e o prêmio é o Aetherspark, que guardaria uma centelha. Chandra corre para devolver a Nissa o poder perdido na invasão; a equipe de Duskmourn, liderada por Winter, planeja usar Loot para trapacear.',
       'No fim da corrida, Jace e Vraska sabotam a chegada para recuperar Loot. Jace domina mentalmente os outros líderes de equipe para atacar Chandra — o ataque mental que a deixa ferida até Strixhaven — e leva Loot. Um ataque de dragão encerra a corrida, e Elspeth enfrenta a criatura.',
-      'Em Tarkir: Dragonstorm (abril de 2025), Narset e Elspeth investigam a origem das tempestades de dragões que agora atravessam os Omenpaths. Jace, sem Vraska, usa a magia mental de Loot para alcançar o Reino de Meditação — onde Ugin e Nicol Bolas jazem — e arranca a gema dos chifres de Ugin dizendo que ela vai consertar o Multiverso. O Reino colapsa e quase todos acreditam que Jace morreu; a última cena mostra uma silhueta de capa azul.',
+      'Em Tarkir: Dragonstorm (abril de 2025), Narset e Elspeth investigam a origem das tempestades de dragões que agora atravessam os Omenpaths. Jace, sem Vraska, usa a magia mental de Loot para alcançar o Reino de Meditação — onde Ugin e Nicol Bolas jazem — e arranca a gema dos chifres de Ugin dizendo que ela vai consertar o Multiverso. O feitiço falha e parece desfazê-lo; quase todos acreditam que Jace morreu. Pior: Nicol Bolas, que havia sobrevivido em segredo à Guerra da Centelha preso no Reino, escapa. Em Tarkir, Ajani, refugiado entre os Abzan, alerta Narset e Elspeth quando Sarkhan Vol vira um dragão corrompido que enlouquece outros dragões, e ajuda a derrotá-lo.',
     ],
     sceneCards: [
       { cardName: 'The Aetherspark', caption: 'O prêmio do Grande Prêmio de Ghirapur.' },
@@ -760,16 +762,19 @@ const RAW_LORE_ERAS: LoreEra[] = [
       { title: 'O Grande Prêmio de Ghirapur', detail: 'Corrida por Avishkar, Amonkhet e Muraganda pelo Aetherspark; Chandra corre por Nissa.' },
       { title: 'Sabotagem de Jace', detail: 'Jace domina os líderes de equipe, fere Chandra mentalmente e leva Loot.' },
       { title: 'Tempestades de Dragões', detail: 'Narset e Elspeth investigam as tempestades em Tarkir.' },
-      { title: 'A Gema de Ugin', detail: 'Jace rouba a gema dos chifres de Ugin; o Reino de Meditação colapsa e ele é dado como morto.' },
+      { title: 'A Gema de Ugin', detail: 'Jace rouba a gema dos chifres de Ugin; o feitiço falha e ele é dado como morto.' },
+      { title: 'Bolas Escapa', detail: 'Nicol Bolas, sobrevivente secreto preso no Reino de Meditação, escapa no caos.' },
     ],
-    impact: 'Jace vira antagonista declarado e some com a gema de Ugin.',
-    keyPlaneswalkers: ['chandra', 'nissa', 'elspeth', 'narset', 'sarkhan', 'ugin', 'jace', 'vraska', 'loot'],
+    impact: 'Jace vira antagonista declarado e é dado como morto; Nicol Bolas está livre.',
+    keyPlaneswalkers: ['chandra', 'nissa', 'elspeth', 'narset', 'sarkhan', 'ajani', 'ugin', 'nicol_bolas', 'jace', 'vraska', 'loot'],
     iconicCards: ['The Aetherspark', 'Ugin, Eye of the Storms', 'Elspeth, Storm Slayer', 'Sarkhan, Dragon Ascendant'],
     verification: 'parcial',
     lastVerified: '2026-11-28',
     unverifiedNotes: ['Quem venceu a corrida e o destino do Aetherspark não foram confirmados nas fontes lidas.'],
     sources: [
       { label: 'Draftsim — Aetherdrift', url: 'https://draftsim.com/mtg-aetherdrift/' },
+      { label: 'MTG Wiki — Ajani Goldmane', url: 'https://mtg.wiki/page/Ajani_Goldmane' },
+      { label: 'MTG Wiki — Elspeth Tirel', url: 'https://mtg.wiki/page/Elspeth_Tirel' },
       { label: 'Draftsim — Recap até Reality Fracture', url: 'https://draftsim.com/mtg-reality-fracture-story-recap/' },
     ],
   },
@@ -823,7 +828,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
       'O retorno a Lorwyn-Shadowmoor apresenta cinco calouros de Strixhaven — Abigale, Lluwen, Kirol, Sanar e Tam — e reúne pela primeira vez os cinco planeswalkers originais de Lorwyn na mesma história. No episódio final, Liliana encontra uma versão de si mesma vestida de branco.',
     storyChronicle: [
       'Lorwyn Eclipsed retorna ao plano de Lorwyn-Shadowmoor. A história apresenta cinco estudantes de primeiro ano de Strixhaven: Abigale, Lluwen, Kirol, Sanar e Tam.',
-      'Pela primeira vez, os cinco planeswalkers originais de Lorwyn (Jace, Chandra, Liliana, Garruk e Ajani) aparecem na mesma história de um set.',
+      'Oko voltou a Lorwyn-Shadowmoor ao saber que Oona havia caído, encontrou Maralen reinando em Glen Elendra e, para pregar uma peça nela, atraiu por um Omenpath os calouros Tam, Abigale, Kirol e Sanar, que coletavam flores em Harrier\'s Wood com a monitora Dina. Os estudantes despertaram Isilu antes da hora, fazendo Shadowmoor se espalhar de forma antinatural pelo plano. Pela primeira vez, os cinco planeswalkers originais de Lorwyn (Jace, Chandra, Liliana, Garruk e Ajani) aparecem na mesma história de um set.',
       'No episódio 7 ("The Charm Dissolves Apace"), os estudantes voltam para casa e levam bronca de Liliana; em seguida surge uma segunda Liliana vestida de branco — a primeira pista do Echoverse.',
     ],
     sceneCards: [
@@ -837,15 +842,16 @@ const RAW_LORE_ERAS: LoreEra[] = [
       { title: 'A Liliana de Branco', detail: 'Uma segunda Liliana, vestida de branco, aparece no fim.' },
     ],
     impact: 'Prepara Secrets of Strixhaven e o Echoverse.',
-    keyPlaneswalkers: ['liliana', 'jace', 'chandra', 'ajani', 'garruk', 'tam'],
+    keyPlaneswalkers: ['oko', 'liliana', 'jace', 'chandra', 'ajani', 'garruk', 'tam'],
     iconicCards: ['Tam, Mindful First-Year', 'Oona, Queen of the Fae', 'Bitterblossom'],
     verification: 'parcial',
     lastVerified: '2026-11-28',
     unverifiedNotes: [
       'Removido: "eclipse permanente fundindo Lorwyn e Shadowmoor" e "dualidade de Oko" — não encontrados em fonte.',
-      'Os detalhes do conflito local de Lorwyn não foram verificados.',
     ],
     sources: [
+      { label: 'MTG Wiki — Oko', url: 'https://mtg.wiki/page/Oko' },
+      { label: 'MTG Wiki — Tam', url: 'https://mtg.wiki/page/Tam' },
       { label: 'Draftsim — Planeswalkers em Lorwyn Eclipsed', url: 'https://draftsim.com/lorwyn-eclipsed-story-planeswalkers/' },
       { label: 'Wargamer — A Liliana de branco', url: 'https://www.wargamer.com/magic-the-gathering/white-liliana-teased' },
     ],
@@ -862,7 +868,8 @@ const RAW_LORE_ERAS: LoreEra[] = [
       'Os Arcaicos de Strixhaven saem de controle. Os cinco calouros se reúnem quando um Arcaico ataca Lluwen e leva a oráculo Jadzi. Chandra e Ajani entram em choque; no fim, descobre-se que os Arcaicos são anomalias temporais causadas por Jace reescrevendo o passado, e Tam sequestra Jadzi para ajudá-lo.',
     storyChronicle: [
       'Em Strixhaven, os Arcaicos se tornam imprevisíveis. Os cinco estudantes de Lorwyn Eclipsed se reencontram quando um Arcaico ataca Lluwen e leva a oráculo Jadzi.',
-      'Chandra, ainda ferida pelo ataque mental de Jace em Aetherdrift, culpa Jace pelo descontrole dos Arcaicos; Ajani acredita que Jace está morto. Os dois entram em choque várias vezes. Jadzi tenta curar um Arcaico ferido.',
+      'Tam, já na faculdade Quandrix, acompanhou Lluwen até o Túmulo do Titã para falar com Jadzi, sob o olhar do rígido professor Dellian Fel. Lluwen interrompeu um ritual de seis Arcaicos, e o Arcaico da Aurora (Dawning Archaic) atacou o Túmulo e levou Jadzi.',
+      'Chandra, com dores de cabeça desde o ataque mental de Jace em Aetherdrift, foi a Arcavios procurá-lo e acolheu os Shattered, ex-piromantes da Oriq. Convencida de que Jace estava por trás do Arcaico da Aurora, caçou-o e confrontou Ajani (em Strixhaven ajudando Liliana a procurar estudantes desaparecidos) e os calouros. No novo ataque, estudantes e planeswalkers caíram com o Arcaico num abismo sob o Túmulo do Titã.',
       'A revelação: os Arcaicos são anomalias temporais causadas pela tentativa de Jace de reescrever o passado. Tam sequestra Jadzi para ajudar Jace; estudantes e planeswalkers saem feridos, e Tam se sente culpada enquanto Jace começa a "consertar" o Multiverso. Na história paralela "Off the Record", um Ral de cores invertidas ("Professor Zerak") manipula estudantes a roubar um tomo proibido.',
     ],
     sceneCards: [
@@ -882,12 +889,13 @@ const RAW_LORE_ERAS: LoreEra[] = [
     verification: 'parcial',
     lastVerified: '2026-11-28',
     unverifiedNotes: [
-      'Removido: "The Shattered", "Professor Dellian Fel" e "Tam empurra Jadzi numa fenda e encontra o homem de branco" — não encontrados em fonte.',
-      'As escolas de cada calouro não foram confirmadas.',
+      'Corrigido: Tam não "empurra Jadzi numa fenda"; ela leva Jadzi ao Echoverse a mando de Jace.',
     ],
     sources: [
       { label: 'Draftsim — Recap até Reality Fracture', url: 'https://draftsim.com/mtg-reality-fracture-story-recap/' },
       { label: 'Draftsim — Hexhaven e Reality Fracture', url: 'https://draftsim.com/mtg-hexhaven-reality-fracture/' },
+      { label: 'MTG Wiki — Chandra Nalaar', url: 'https://mtg.wiki/page/Chandra_Nalaar' },
+      { label: 'MTG Wiki — Tam', url: 'https://mtg.wiki/page/Tam' },
     ],
   },
   {
@@ -902,7 +910,8 @@ const RAW_LORE_ERAS: LoreEra[] = [
       'Jace, como "o Teórico", cria o Echoverse, um Multiverso alternativo com versões distorcidas dos heróis (como a Liliana de branco e a escola sombria Hexhaven). A colisão entre os dois Multiversos só termina quando Vraska, a pedido de Jace, o mata com uma adaga ochrana. A centelha de Jace passa para Tam, que convoca Emrakul para devorar o Echoverse.',
     storyChronicle: [
       'Convencido de que os Omenpaths levariam a uma guerra sem fim, Jace — agora chamado de "o Teórico" — usou o que obteve com Loot e com a gema de Ugin para criar o Echoverse, um Multiverso alternativo moldado à sua visão, com contrapartes distorcidas dos personagens e Hexhaven, um espelho sombrio de Strixhaven.',
-      'A existência do Echoverse ameaçou colidir com o Multiverso real. No episódio 7, Liliana se liberta e Vraska passa a reunir os fragmentos de Jace; as aberrações tentam sobrepujar o Teórico.',
+      'Uma Liliana do Echoverse, vestida de branco, capturou a original e a levou ao Arcavios do Echoverse, onde o Teórico queria explorar seu conhecimento sobre morte e almas. Enquanto isso, Zimone Wola detectou uma anomalia centrada em Arcavios; Chandra e Ajani levaram a notícia a Vraska em Vryn, buscaram Garruk em Muraganda (o único capaz de ver através das ilusões de Jace) e os quatro atravessaram um Omenpath até o Echoverse.',
+      'O Echoverse precisaria suplantar e destruir o Multiverso original para existir. Tam, ao saber disso pela Liliana presa, passou a duvidar do plano. No episódio 7, Liliana se liberta e Vraska passa a reunir os fragmentos de Jace, que havia se partido em várias personalidades, das quais o Teórico se tornou a dominante.',
       'No episódio 9 ("Unafraid"), Jace pede a Vraska que o mate para impedir a colisão. Ela crava uma adaga ochrana no coração dele; os fragmentos se reúnem e ele morre como Jace Beleren. No episódio 10 ("Happy Birthday"), Jace é enterrado em Vryn; sua centelha passa para Tam, criada por ele como salvaguarda e sucessora. Tam, agora planeswalker, convoca Emrakul para devorar o Echoverse, e a história termina em Vryn com Tam reunida a Vraska e Loot.',
     ],
     sceneCards: [
@@ -917,7 +926,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
       { title: 'A Centelha de Tam', detail: 'No episódio 10, Tam herda a centelha de Jace e usa Emrakul para devorar o Echoverse.' },
     ],
     impact: 'Morte de Jace Beleren; Tam torna-se a nova planeswalker; o Echoverse é destruído.',
-    keyPlaneswalkers: ['jace', 'vraska', 'liliana', 'tam', 'loot', 'chandra', 'ajani'],
+    keyPlaneswalkers: ['jace', 'vraska', 'liliana', 'tam', 'loot', 'chandra', 'ajani', 'garruk'],
     iconicCards: ['Jace Reawakened', 'Vraska, the Silencer', 'Emrakul, the Promised End'],
     verification: 'verificado',
     lastVerified: '2026-11-28',
@@ -930,6 +939,8 @@ const RAW_LORE_ERAS: LoreEra[] = [
       { label: 'Magic Story — Reality Fracture ep. 10 "Happy Birthday" (Wizards)', url: 'https://magic.wizards.com/en/news/magic-story/reality-fracture-episode-10-happy-birthday' },
       { label: 'Star City Games — Episódio 7', url: 'https://articles.starcitygames.com/magic-the-gathering/liliana-breaks-free-vraska-collects-jaces-in-magics-reality-fracture-episode-7/' },
       { label: 'Card Kingdom — O que aconteceu em Reality Fracture', url: 'https://blog.cardkingdom.com/what-happened-in-reality-fracture/' },
+      { label: 'MTG Wiki — Liliana Vess', url: 'https://mtg.wiki/page/Liliana_Vess' },
+      { label: 'MTG Wiki — Garruk Wildspeaker', url: 'https://mtg.wiki/page/Garruk_Wildspeaker' },
     ],
   },
 ];
@@ -1108,7 +1119,7 @@ const BASE_LORE_PLANESWALKERS: LorePlaneswalker[] = [
     bio: 'Traumatizada por crescer em um mundo oprimido por Phyrexia, buscou um lar em Bant, Theros e Nova Capenna. Foi traída por Heliod e morta, mas retornou do Submundo e ascendeu como Arcanja para derrotar Elesh Norn.',
     deeds: [
       { era: 'Theros', title: 'Campeã do Sol e Retorno', description: 'Derrotou Xenagos, foi morta por Heliod, e escapou do Submundo com a Lança Sombria.' },
-      { era: 'Marcha das Máquinas', title: 'Ascensão Angelical', description: 'Absorveu a explosão do Sylex nas Eternidades Cegas, renasceu como Arcanja e derrotou Elesh Norn.' },
+      { era: 'Marcha das Máquinas', title: 'Ascensão Angelical', description: 'Despertou nas Eternidades Cegas, recebeu de Serra o poder de arcanjo e derrotou Elesh Norn.' },
     ],
     allies: [
       { id: 'ajani', name: 'Ajani Goldmane', relation: 'Melhor Amigo', reason: 'Ajani foi sua âncora emocional em Bant e Theros e lutou por sua memória quando ela morreu.' },
@@ -2224,9 +2235,6 @@ const BASE_LORE_PLANESWALKERS: LorePlaneswalker[] = [
   },
 ];
 
-// Personagens com fatos de 2024–2026 revisados contra fontes em LORE_LAST_REVIEW.
-const REVIEWED_CHARACTERS = new Set(['jace', 'vraska', 'tam', 'loot']);
-
 const wikiSource = (name: string): LoreSource => ({
   label: `MTG Wiki — ${name}`,
   url: `https://mtg.fandom.com/wiki/${encodeURIComponent(name.replace(/ /g, '_'))}`,
@@ -2234,7 +2242,7 @@ const wikiSource = (name: string): LoreSource => ({
 
 export const LORE_PLANESWALKERS: LorePlaneswalker[] = [...BASE_LORE_PLANESWALKERS, ...LORE_LEGENDS].map(
   (pw) => {
-    pw = { ...pw, sources: pw.sources ?? [wikiSource(pw.name)], lastVerified: pw.lastVerified ?? (REVIEWED_CHARACTERS.has(pw.id) ? LORE_LAST_REVIEW : undefined) };
+    pw = { ...pw, sources: pw.sources ?? [wikiSource(pw.name)], lastVerified: pw.lastVerified };
     const soul = LORE_CHARACTER_SOUL[pw.id];
     if (!soul) {
       return {
@@ -2252,7 +2260,7 @@ export const LORE_PLANESWALKERS: LorePlaneswalker[] = [...BASE_LORE_PLANESWALKER
       bio: soul.richBio || pw.bio,
     };
   }
-);
+).map(applyVerified);
 
 export function findLorePlaneswalkerByCardName(cardName: string): LorePlaneswalker | null {
   if (!cardName) return null;

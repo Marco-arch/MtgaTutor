@@ -557,6 +557,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                   { id: 'Desacesa (Omenpaths)', label: 'Desacesa' },
                   { id: 'Falecido / Sacrificada', label: 'Falecido' },
                   { id: 'Sem Centelha (Lenda)', label: 'Lenda' },
+                  { id: 'Desconhecido', label: 'Desconhecido' },
                 ].map((s) => (
                   <button
                     key={s.id}
