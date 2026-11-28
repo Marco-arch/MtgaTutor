@@ -406,7 +406,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
           <div
             role="tablist"
             aria-label="Seções de Lore do Multiverso"
-            className="flex items-center gap-1 bg-zinc-950/80 border border-white/[0.08] p-1 rounded-xl self-start lg:self-auto overflow-x-auto max-w-full no-scrollbar"
+            className="flex items-center gap-1 bg-zinc-950/80 border border-white/[0.08] p-1 rounded-xl self-start lg:self-auto overflow-x-auto max-w-full no-scrollbar pr-6 sm:pr-1 [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:[mask-image:none]"
           >
             <button
               type="button"

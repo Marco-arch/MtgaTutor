@@ -227,7 +227,7 @@ export const ScryfallFilterBar: React.FC<ScryfallFilterBarProps> = ({
               setRawText(e.target.value);
               onChange({ ...criteria, rawQuery: e.target.value });
             }}
-            placeholder="Buscar nome do deck ou carta..."
+            placeholder="Buscar deck ou carta..."
             className="w-full bg-elevated border border-white/[0.08] rounded-xl pl-9 pr-8 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-hidden focus:border-accent-500/60 transition-colors"
           />
           {rawText && (
