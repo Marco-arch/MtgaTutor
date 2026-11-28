@@ -131,6 +131,183 @@ export const VERIFIED_CHARACTERS: Record<string, VerifiedCharacter> = {
     sources: [wiki('Tam'), PW_LIST_SOURCE],
     lastVerified: D,
   },
+
+  // ---------- Bloco 2: Oldwalkers e vilões ----------
+  urza: {
+    sparkStatus: 'Falecido / Sacrificada',
+    homePlane: 'Dominária (Terisiare)',
+    bio: 'Artífice humano de Terisiare, um dos Nove Titãs. Ganhou o apelido de Destruidor de Dominária pelos cataclismos do Sylex de Golgotha, que acendeu sua centelha. Fundou a Academia Tolariana como "Mestre Malzra" e dedicou milênios à luta contra Yawgmoth, criando o Legado e o projeto de linhagens que gerou Gerrard. Sacrificou-se para ativar a Arma do Legado.',
+    extraDeeds: [
+      { era: 'Invasão Phyrexiana', title: 'A Traição de Tevash Szat', description: 'Quando Tevash Szat traiu os Nove Titãs em Phyrexia, Urza o derrotou e usou sua força vital para carregar as bombas de alma contra Phyrexia.' },
+    ],
+    sources: [wiki('Urza'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  karn: {
+    sparkStatus: 'Desacesa (Omenpaths)',
+    bio: 'Golem de prata viajante do tempo, criado por Urza em Dominária. Como líder relutante de Nova Phyrexia, foi chamado de Pai das Máquinas e depois de Falso Patriarca. Foi planeswalker duas vezes, com as centelhas herdadas de Urza e de Venser, e nas duas acabou abrindo mão dela pelo bem maior. Controla as cinco cores de mana.',
+    extraDeeds: [
+      { era: 'Phyrexia: All Will Be One', title: 'Dissecado em Nova Phyrexia', description: 'Preso numa laje que bloqueava sua viagem planar, foi dissecado pelos Sacerdotes da Sutura com o machado de Ajani cravado no peito. Tezzeret o levou ao Panóptico e depois o remontou.' },
+      { era: 'Pós-invasão', title: 'Olhando para o Futuro', description: 'Deixou Zhalfir para reencontrar velhos amigos e caçar vestígios de Phyrexia, sentindo-se obrigado a reparar seu papel na invasão.' },
+    ],
+    sources: [wiki('Karn'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  nicol_bolas: {
+    sparkStatus: 'Desacesa (Omenpaths)',
+    bio: 'O mais jovem e infame dos sete Dragões Anciãos sobreviventes da Guerra dos Dragões Anciãos, também chamado de Serpente Eterna, Deus-Imperador de Madara e Deus-Faraó de Amonkhet. Na Guerra da Centelha virou brevemente um Dragão-Deus quase onipotente; derrotado e sem centelha, teve todos os nomes e títulos tirados por Ugin e foi preso no Reino de Meditação enquanto o Multiverso o julgava morto.',
+    currentDilemma: 'Livre desde Tarkir: Dragonstorm (2025): escapou do Reino de Meditação no caos causado por Jace.',
+    extraDeeds: [
+      { era: 'Guerra da Centelha', title: 'Sem Nome e Preso', description: 'Ugin pediu que Jace criasse a ilusão de sua morte: prender Bolas era mais seguro do que matá-lo, já que ele já havia enganado a morte antes.' },
+      { era: 'Tarkir: Dragonstorm (2025)', title: 'Redescoberto', description: 'Jace e Vraska chegaram ao Reino de Meditação por um Omenpath de Tarkir; ali estavam os dois dragões selados. No colapso, Bolas escapou.' },
+    ],
+    sources: [wiki('Nicol_Bolas'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  ugin: {
+    sparkStatus: 'Ativa',
+    extraDeeds: [
+      { era: 'Forsaken', title: 'A Gema-Espírito', description: 'Pela Gema-Espírito, apareceu a Liliana e a Araithia Shokta em Caligo; Liliana largou o Véu Metálico ao segurar a gema.' },
+      { era: 'Tarkir: Dragonstorm (2025)', title: 'Redescoberto', description: 'Jace, Vraska, Narset e Elspeth encontraram Ugin selado no Reino de Meditação. Sua magia vazando pelo Omenpath era a causa das tempestades de dragões.' },
+    ],
+    sources: [wiki('Ugin'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  sorin: {
+    sparkStatus: 'Desconhecido',
+    extraDeeds: [
+      { era: 'Contra Nova Phyrexia', title: 'Defesa de Innistrad', description: 'Com Arlinn Kord, preparou as defesas de Innistrad contra a invasão e informou Geralf Cecani e Ludevic sobre a natureza do inimigo.' },
+    ],
+    sources: [wiki('Sorin_Markov'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  nahiri: {
+    sparkStatus: 'Desacesa (Omenpaths)',
+    extraDeeds: [
+      { era: 'Marcha das Máquinas', title: 'Chamando o Quebra-Reinos', description: 'Completada, foi enviada por Elesh Norn para conquistar Zendikar, reativou o Skyclave de Emeria, realinhou os edros para chamar o Quebra-Reinos e fundiu-se às pedras.' },
+      { era: 'Pós-invasão', title: 'A Centelha no Edro', description: 'Acordou nas ruínas do Skyclave livre da corrupção, talvez pela perda da centelha e pelo Halo. Removeu as partes phyrexianas, perdeu a maior parte do poder e descobriu que a centelha, guardada num pequeno edro, havia se protegido sozinha.' },
+    ],
+    sources: [wiki('Nahiri'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  tezzeret: {
+    sparkStatus: 'Ativa',
+    homePlane: 'Alara (Esper, Tidehollow)',
+    extraDeeds: [
+      { era: 'Phyrexia: All Will Be One', title: 'O Corpo Prometido', description: 'Norn cumpriu o trato e Jin-Gitaxias forjou seu corpo de darksteel, mas o amarrou para convertê-lo em blightsteel. Tezzeret fugiu para Esper.' },
+      { era: 'Edge of Eternities (2025)', title: 'O Consórcio da Borda', description: 'Preso na Borda, fora do Multiverso, montou um consórcio criminoso (bens roubados, naves adulteradas, monopólio da água-gelo) e contratou Sami e Tannuk para investigar Sigma\'s Reach em busca da Endstone.' },
+    ],
+    sources: [wiki('Tezzeret'), wiki('Mission_for_the_Endstone'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  garruk: {
+    sparkStatus: 'Ativa',
+    homePlane: 'Desconhecido',
+    extraDeeds: [
+      { era: 'Reality Fracture (2026)', title: 'O Caçador que Vê Através de Ilusões', description: 'Quatro anos depois de ser libertado em Eldraine, vivia em Muraganda. Aceitou ajudar Chandra e Ajani a deter Jace por ser o único capaz de ver através de suas ilusões.' },
+    ],
+    sources: [wiki('Garruk_Wildspeaker'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  oko: {
+    sparkStatus: 'Ativa',
+    homePlane: 'Lorwyn-Shadowmoor',
+    bio: 'Fada planeswalker de Lorwyn-Shadowmoor, primeira criação de Oona, irmão de Maralen e pai do meio-feérico Kellan. Carismático, vaidoso e enganador; manteve a centelha na Desacensão. Transformou o Alto Rei Algenus Kenrith em alce e fez de Garruk seu guarda-costas "Dog" em Eldraine, liderou o assalto a Maag Taranau e, em 2026, provocou o desequilíbrio de Lorwyn-Shadowmoor.',
+    sources: [wiki('Oko'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  ashiok: {
+    sparkStatus: 'Ativa',
+    deeds: [
+      { era: 'Theros', title: 'Pesadelos em Theros', description: 'Tecelão de pesadelos de gênero e origem desconhecidos, atuou em Theros e depois na Guerra da Centelha.' },
+      { era: 'Phyrexia: All Will Be One', title: 'O Teste em Elesh Norn', description: 'Influenciou os sonhos dos mirranos e enganou Norn fingindo uma completação falha. Quando Norn atacou, conjurou uma Elspeth com a armadura dela e fugiu.' },
+      { era: 'Wilds of Eldraine (2023)', title: 'Conselheiro de Eriette', description: 'Um dos poucos que mantiveram a centelha. Trouxe os pesadelos dos adormecidos para o mundo desperto, aliou-se a Eriette e fugiu após ser contido por Kellan e atingido por um raio de gelo de Will.' },
+      { era: 'Outlaws of Thunder Junction (2024)', title: 'Identidade Roubada', description: 'Jace usou a imagem de Ashiok como disfarce para libertar Eriette e montar a equipe do assalto a Maag Taranau.' },
+    ],
+    sources: [wiki('Ashiok'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  ob_nixilis: {
+    sparkStatus: 'Desacesa (Omenpaths)',
+    homePlane: 'Plano sem nome de guerra eterna',
+    currentDilemma: 'Sem centelha desde a invasão e preso em Nova Capenna, à mercê das cinco famílias que querem vingança.',
+    extraDeeds: [
+      { era: 'Marcha das Máquinas', title: 'Esperando o Vencedor', description: 'Voltou a Nova Capenna, mas não defendeu o plano na invasão, preferindo esperar para ficar do lado do vencedor. Perdeu a centelha em seguida.' },
+    ],
+    sources: [wiki('Ob_Nixilis'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  tibalt: {
+    sparkStatus: 'Falecido / Sacrificada',
+    bio: 'Planeswalker humano meio-diabo de Innistrad, empata especializado em dor. Em Kaldheim assumiu a identidade de Valki, Deus das Mentiras, depois de prender o verdadeiro Valki em Karfell. Foi completado em Phyrexia: All Will Be One e morto por Tyvar Kell.',
+    sources: [wiki('Tibalt'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  venser: {
+    sparkStatus: 'Falecido / Sacrificada',
+    extraDeeds: [
+      { era: 'Invasão de Dominária (2022–2023)', title: 'Cadáver Reanimado', description: 'Na Segunda Invasão Phyrexiana de Dominária e em Phyrexia: All Will Be One, seu cadáver foi reanimado como phyrexiano.' },
+    ],
+    sources: [wiki('Venser'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  freyalise: { sparkStatus: 'Falecido / Sacrificada', sources: [wiki('Freyalise'), PW_LIST_SOURCE], lastVerified: D },
+  serra: {
+    sparkStatus: 'Falecido / Sacrificada',
+    homePlane: 'Plano não revelado (criadora do Reino de Serra)',
+    bio: 'Planeswalker humana dos tempos antigos, poderosa o bastante para criar o próprio plano, o Reino de Serra, que povoou com anjos. A Igreja de Serra em Dominária a venerava como deusa. Viveu com Feroz em Ulgrotha e deixou-se assassinar por um planeswalker desconhecido em Dominária por volta de 3780 AR. Em Marcha das Máquinas, sua voz deu a Elspeth o poder de arcanjo.',
+    sources: [wiki('Serra'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  windgrace: {
+    sparkStatus: 'Falecido / Sacrificada',
+    bio: 'Guerreiro pantera de Urborg, em Dominária, e um dos Nove Titãs reunidos por Urza contra Phyrexia. Sacrificou-se para selar uma fenda temporal na crise de Espiral Temporal e depois tornou-se um Avatar protetor de Urborg.',
+    sources: [wiki('Lord_Windgrace'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  jeska: { sparkStatus: 'Falecido / Sacrificada', sources: [wiki('Jeska'), PW_LIST_SOURCE], lastVerified: D },
+  jaya: {
+    sparkStatus: 'Falecido / Sacrificada',
+    extraDeeds: [
+      { era: 'Dominária Unida', title: 'Morta por Ajani', description: 'Foi morta por Ajani, então um agente adormecido phyrexiano, durante a Segunda Invasão Phyrexiana de Dominária.' },
+    ],
+    sources: [wiki('Jaya_Ballard'), PW_LIST_SOURCE],
+    lastVerified: D,
+  },
+  dovin: { sparkStatus: 'Falecido / Sacrificada', sources: [wiki('Dovin_Baan'), PW_LIST_SOURCE], lastVerified: D },
+  yawgmoth: { sources: [wiki('Yawgmoth')], lastVerified: D },
+  elesh_norn: {
+    extraDeeds: [
+      { era: 'Marcha das Máquinas', title: 'A Batalha Final', description: 'Chandra, Wrenn e Koth invadiram as esferas internas e foram derrotados por Nissa e Jin-Gitaxias. Quando Norn ia completá-los, Elspeth surgiu das Eternidades Cegas como arcanjo e duelou com ela.' },
+    ],
+    sources: [wiki('Elesh_Norn')],
+    lastVerified: D,
+  },
+  gerrard: { sources: [wiki('Gerrard_Capashen')], lastVerified: D },
+  niv_mizzet: {
+    extraDeeds: [
+      { era: 'Murders at Karlov Manor (2024)', title: 'O Projeto Omenpath', description: 'Vendo os Omenpaths como ameaça, planejou regular o acesso a eles para fazer de Ravnica um centro do Multiverso. Seu pesquisador Kylox foi morto por Oba, e Alquist Proft descobriu o plano.' },
+    ],
+    sources: [wiki('Niv-Mizzet')],
+    lastVerified: D,
+  },
+  valgavoth: {
+    extraDeeds: [
+      { era: 'Aetherdrift (2025)', title: 'A Equipe de Duskmourn', description: 'Inscreveu Speed Demon e Winter no Grande Prêmio para trazer o Aetherspark a Duskmourn, dando Loot a Winter. Quando Winter perdeu a corrida e Loot, Valgavoth abriu uma porta de Avishkar para Duskmourn e o arrastou de volta.' },
+      { era: '4565 AR', title: 'Expansão Contida', description: 'Duskmourn continua se espalhando, mas com alcance limitado.' },
+    ],
+    sources: [wiki('Valgavoth')],
+    lastVerified: D,
+  },
+  loot: {
+    bio: 'Jovem criatura de espécie e época desconhecidas, aparentemente o único de sua espécie, encontrada em estase por Jace dentro de Maag Taranau, em Thunder Junction. Sua ligação com os Fomori e com o Império da Moeda foi insinuada, mas não esclarecida. Tem pelo laranja, chifres escuros, grandes olhos verdes e um mapa mental do Multiverso, incluindo os Omenpaths.',
+    extraDeeds: [
+      { era: 'Antes de 2024', title: 'A Mente no Cofre', description: 'Por volta de 4554 AR, Tezzeret mandou Jace investigar Maag Taranau, onde Bolas temia algo; Jace sentiu uma mente infantil adormecida. Anos depois, Tamiyo lhe contou sobre a criatura.' },
+      { era: 'Bloomburrow → Duskmourn (2024)', title: 'Pela Porta das Mariposas', description: 'Viajou com Jace e Vraska por Bloomburrow e entrou numa porta coberta de mariposas que levava a Duskmourn.' },
+    ],
+    sources: [wiki('Loot'), wiki('Valgavoth')],
+    lastVerified: D,
+  },
 };
 
 export function applyVerified(pw: LorePlaneswalker): LorePlaneswalker {

@@ -675,18 +675,18 @@ const RAW_LORE_ERAS: LoreEra[] = [
     storyChronicle: [
       'Com o desligamento das centelhas e a abertura dos Omenpaths, qualquer criatura passou a poder viajar entre mundos. Em Wilds of Eldraine, a bruxa Eriette mergulhou o reino no Sono Amaldiçoado; Will e Rowan Kenrith seguiram caminhos opostos e o jovem Kellan partiu pelos Omenpaths em busca do pai, Oko.',
       'Em The Lost Caverns of Ixalan, o arqueólogo loxodon Quintorius Kand teve sua centelha acesa — um dos raros novos planeswalkers do pós-invasão. Em Murders at Karlov Manor, uma série de assassinatos em Ravnica foi ligada ao trauma da invasão phyrexiana.',
-      'Em Outlaws of Thunder Junction, Oko reuniu uma gangue (Kellan, Annie Flash, Vraska e outros) para roubar o Cofre Fomori de Akul. O contratante "Ashiok" era Jace Beleren disfarçado — Jace havia protegido a própria mente e a de Vraska da phyresis. O alvo real era Loot, uma pequena criatura cuja mente contém um mapa do Multiverso, incluindo os Omenpaths. No epílogo, Jace e Vraska concluem que os Omenpaths são uma ameaça existencial que precisa ser fechada.',
+      'Em Outlaws of Thunder Junction, Oko e "Ashiok" reuniram uma gangue (Vraska, Eriette, Gisa e Geralf, Kaervek, Rakdos, Satoru Umezawa, Tinybones, Breeches e Malcolm, além de Kellan e Annie Flash, que via através de ilusões) para roubar Maag Taranau, o cofre do dragão Akul. O contratante "Ashiok" era Jace Beleren disfarçado — Jace havia protegido a própria mente e a de Vraska da phyresis. O alvo real era Loot, uma pequena criatura cuja mente contém um mapa do Multiverso, incluindo os Omenpaths. No epílogo, Jace e Vraska concluem que os Omenpaths são uma ameaça existencial que precisa ser fechada.',
     ],
     sceneCards: [
       { cardName: 'Jace Reawakened', caption: 'Jace ressurgindo em Thunder Junction após sobreviver à invasão.' },
       { cardName: 'Quintorius Kand', caption: 'Quintorius, um dos novos planeswalkers do pós-invasão.' },
-      { cardName: 'Oko, the Ringleader', caption: 'Oko lidera a gangue do assalto ao Cofre Fomori.' },
+      { cardName: 'Oko, the Ringleader', caption: 'Oko lidera a gangue do assalto a Maag Taranau.' },
     ],
     events: [
       { title: 'Wilds of Eldraine', detail: 'Eriette lança o Sono Amaldiçoado; Rowan e Will Kenrith divergem; Kellan parte pelos Omenpaths.' },
       { title: 'The Lost Caverns of Ixalan', detail: 'Quintorius Kand acende sua centelha nas cavernas de Ixalan.' },
       { title: 'Murders at Karlov Manor', detail: 'Assassinatos em Ravnica expõem o trauma da invasão phyrexiana.' },
-      { title: 'O Assalto ao Cofre Fomori', detail: 'Jace, disfarçado de Ashiok, contrata Oko; ao fim, Jace e Vraska partem com Loot.' },
+      { title: 'O Assalto a Maag Taranau', detail: 'Jace, disfarçado de Ashiok, contrata Oko; ao fim, Jace e Vraska partem com Loot.' },
     ],
     impact: 'Início do arco de Jace: com Loot, ele e Vraska passam a buscar uma forma de fechar os Omenpaths.',
     keyPlaneswalkers: ['quintorius', 'jace', 'vraska', 'oko', 'ashiok', 'kaya', 'loot'],
@@ -731,7 +731,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     verification: 'parcial',
     lastVerified: '2026-11-28',
     unverifiedNotes: [
-      'Uma fonte secundária diz que Valgavoth captura Loot no fim de Duskmourn; os resumos dos episódios não confirmam.',
+      'Corrigido: Valgavoth não captura Loot em Duskmourn. Ele entrega Loot a Winter no Grande Prêmio de Ghirapur, e Winter o perde (MTG Wiki — Valgavoth).',
     ],
     sources: [
       { label: 'Draftsim — História de Duskmourn', url: 'https://draftsim.com/mtg-duskmourn-house-of-horror-story/' },
@@ -751,7 +751,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     storyChronicle: [
       'Aetherdrift (fevereiro de 2025) acontece em Avishkar (antiga Kaladesh), Amonkhet e Muraganda: o Grande Prêmio de Ghirapur é uma corrida interplanar pelos Omenpaths, e o prêmio é o Aetherspark, que guardaria uma centelha. Chandra corre para devolver a Nissa o poder perdido na invasão; a equipe de Duskmourn, liderada por Winter, planeja usar Loot para trapacear.',
       'No fim da corrida, Jace e Vraska sabotam a chegada para recuperar Loot. Jace domina mentalmente os outros líderes de equipe para atacar Chandra — o ataque mental que a deixa ferida até Strixhaven — e leva Loot. Um ataque de dragão encerra a corrida, e Elspeth enfrenta a criatura.',
-      'Em Tarkir: Dragonstorm (abril de 2025), Narset e Elspeth investigam a origem das tempestades de dragões que agora atravessam os Omenpaths. Jace, sem Vraska, usa a magia mental de Loot para alcançar o Reino de Meditação — onde Ugin e Nicol Bolas jazem — e arranca a gema dos chifres de Ugin dizendo que ela vai consertar o Multiverso. O feitiço falha e parece desfazê-lo; quase todos acreditam que Jace morreu. Pior: Nicol Bolas, que havia sobrevivido em segredo à Guerra da Centelha preso no Reino, escapa. Em Tarkir, Ajani, refugiado entre os Abzan, alerta Narset e Elspeth quando Sarkhan Vol vira um dragão corrompido que enlouquece outros dragões, e ajuda a derrotá-lo.',
+      'Em Tarkir: Dragonstorm (abril de 2025), Narset e Elspeth investigam a origem das tempestades de dragões que agora atravessam os Omenpaths. Jace, com Vraska, usa o mapa mental de Loot para alcançar o Reino de Meditação — onde Ugin e Nicol Bolas jazem — e arranca a gema dos chifres de Ugin dizendo que ela vai consertar o Multiverso. O feitiço falha e parece desfazê-lo; quase todos acreditam que Jace morreu. Pior: Nicol Bolas, que havia sobrevivido em segredo à Guerra da Centelha preso no Reino, escapa. Em Tarkir, Ajani, refugiado entre os Abzan, alerta Narset e Elspeth quando Sarkhan Vol vira um dragão corrompido que enlouquece outros dragões, e ajuda a derrotá-lo.',
     ],
     sceneCards: [
       { cardName: 'The Aetherspark', caption: 'O prêmio do Grande Prêmio de Ghirapur.' },
@@ -968,7 +968,7 @@ const BASE_LORE_PLANESWALKERS: LorePlaneswalker[] = [
     deeds: [
       { era: 'Ravnica', title: 'Pacto das Guildas Vivo', description: 'Decifrou o Labirinto Implícito e tornou-se a encarnação mágica da paz entre as dez guildas de Ravnica.' },
       { era: 'Ixalan', title: 'Recuperação da Memória', description: 'Após ser derrotado por Bolas em Amonkhet, recuperou suas memórias suprimidas em Ixalan e se apaixonou por Vraska.' },
-      { era: 'Outlaws of Thunder Junction (2024)', title: 'O Falso Ashiok e Loot', description: 'Protegeu a própria mente e a de Vraska da phyresis; disfarçado de Ashiok, contratou Oko para roubar o Cofre Fomori e saiu com Vraska e Loot.' },
+      { era: 'Outlaws of Thunder Junction (2024)', title: 'O Falso Ashiok e Loot', description: 'Protegeu a própria mente e a de Vraska da phyresis; disfarçado de Ashiok, contratou Oko para roubar o cofre Maag Taranau e saiu com Vraska e Loot.' },
       { era: 'Duskmourn (2024)', title: 'Caçada na Casa', description: 'Entrou na Casa de Valgavoth atrás de Vraska e Loot e abandonou Kaito numa armadilha.' },
       { era: 'Aetherdrift (2025)', title: 'Sabotagem do Grande Prêmio', description: 'Dominou mentalmente os líderes de equipe para atacar Chandra e tomou Loot.' },
       { era: 'Tarkir: Dragonstorm (2025)', title: 'A Gema de Ugin', description: 'Usou Loot para chegar ao Reino de Meditação, arrancou a gema dos chifres de Ugin e foi dado como morto.' },
@@ -1191,7 +1191,7 @@ const BASE_LORE_PLANESWALKERS: LorePlaneswalker[] = [
     bio: 'Golem de prata criado por Urza com o coração de Xantcha. Pacifista por natureza, criou o plano artificial de Argentum (depois Mirrodin), que acabou corrompido pela gota de óleo phyrexiano que carregava sem saber.',
     deeds: [
       { era: 'Invasão Phyrexiana', title: 'Arma do Legado', description: 'Uniu as peças do Legado para destruir Yawgmoth.' },
-      { era: 'Nova Phyrexia', title: 'Sacrifício de Centelhas', description: 'Venser doou sua centelha para curar Karn; depois Karn sacrificou sua própria centelha para curar Ajani e Nissa.' },
+      { era: 'Nova Phyrexia', title: 'Sacrifício de Centelhas', description: 'Venser morreu salvando Karn e lhe deixou a centelha. Karn foi planeswalker duas vezes (centelhas de Urza e de Venser) e, nas duas, acabou abrindo mão dela pelo bem maior.' },
     ],
     allies: [
       { id: 'teferi', name: 'Teferi Akosa', relation: 'Amigo de Infância', reason: 'Companheiros desde os dias da Academia Tolariana.' },
@@ -1212,7 +1212,7 @@ const BASE_LORE_PLANESWALKERS: LorePlaneswalker[] = [
     homePlane: 'Dominária',
     colors: ['U', 'B', 'R'],
     sparkStatus: 'Desacesa (Omenpaths)',
-    bio: 'Um dos cinco Dragões Anciãos sobreviventes da Guerra dos Dragões. Após A Emenda reduzir seu poder divino, passou séculos tramando a Guerra da Centelha para recuperar sua onipotência perdida.',
+    bio: 'O mais jovem dos sete Dragões Anciãos que sobreviveram à Guerra dos Dragões Anciãos. Após A Emenda reduzir seu poder divino, passou séculos tramando a Guerra da Centelha para recuperar sua onipotência perdida.',
     deeds: [
       { era: 'Amonkhet', title: 'Subjugação de Amonkhet', description: 'Massacrou os adultos, reescreveu os deuses e transformou o plano em uma fábrica de guerreiros Eternos.' },
       { era: 'Guerra da Centelha', title: 'O Feitiço dos Anciões', description: 'Quase alcançou a divindade absoluta antes de ser traído por Liliana e aprisionado por Ugin.' },
@@ -1582,8 +1582,8 @@ const BASE_LORE_PLANESWALKERS: LorePlaneswalker[] = [
     sparkStatus: 'Desacesa (Omenpaths)',
     bio: 'Metamorfo feérico anarquista que odeia governantes e ordem rígida. Causou caos em Eldraine ao transformar o Rei Kenrith em um alce e depois liderou o assalto ao cofre Fomori em Thunder Junction.',
     deeds: [
-      { era: 'Eldraine & Thunder Junction', title: 'Rei Alce & O Grande Assalto', description: 'Desencadeou uma guerra em Eldraine e reuniu uma gangue de vilões para roubar o Cofre Fomori de Akul.' },
-      { era: 'Lorwyn Eclipsed (2026)', title: 'O Eclipse de Lorwyn-Shadowmoor', description: 'No retorno a Lorwyn-Shadowmoor, sua natureza dividida manifestou-se diretamente no eclipse entre luz e trevas.' },
+      { era: 'Eldraine & Thunder Junction', title: 'Rei Alce & O Grande Assalto', description: 'Desencadeou uma guerra em Eldraine e reuniu uma gangue de vilões para roubar Maag Taranau, o cofre de Akul.' },
+      { era: 'Lorwyn Eclipsed (2026)', title: 'A Peça em Maralen', description: 'Voltou a Lorwyn-Shadowmoor ao saber que Oona caíra, achou Maralen reinando em Glen Elendra e, para enganá-la, atraiu calouros de Strixhaven ao plano; eles despertaram Isilu antes da hora e Shadowmoor se espalhou de forma antinatural.' },
     ],
     allies: [
       { id: 'vraska', name: 'Vraska', relation: 'Parceira de Assalto', reason: 'Recrutou Vraska para sua equipe em Thunder Junction.' },

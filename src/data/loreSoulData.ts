@@ -690,7 +690,7 @@ export const LORE_LEGENDS: LorePlaneswalker[] = [
     name: 'Loot',
     title: 'A Chave do Império Fomori',
     characterType: 'Lenda do Multiverso',
-    homePlane: 'Desconhecido (Cofre Fomori de Thunder Junction)',
+    homePlane: 'Desconhecido (achado em Maag Taranau, Thunder Junction)',
     colors: ['U', 'R', 'G'],
     sparkStatus: 'Sem Centelha (Lenda)',
     personality: 'Inocente, curioso, mapa vivo do Multiverso',
@@ -701,7 +701,7 @@ export const LORE_LEGENDS: LorePlaneswalker[] = [
     deeds: [
       {
         era: 'Foras da Lei de Thunder Junction',
-        title: 'O Assalto ao Cofre Fomori',
+        title: 'O Assalto a Maag Taranau',
         description: 'Libertado do cofre Fomori e acolhido por Jace e Vraska.',
       },
       {
@@ -712,11 +712,11 @@ export const LORE_LEGENDS: LorePlaneswalker[] = [
     ],
     allies: [
       { id: 'vraska', name: 'Vraska', relation: 'Guardiã Afetuosa', reason: 'Vraska o protegeu com ternura maternal desde Thunder Junction.' },
-      { id: 'jace', name: 'Jace Beleren', relation: 'Tutor Complexo', reason: 'Jace o buscou no Cofre Fomori e usou seu mapa mental no plano que levou ao Echoverse.' },
+      { id: 'jace', name: 'Jace Beleren', relation: 'Tutor Complexo', reason: 'Jace o buscou em Maag Taranau e usou seu mapa mental no plano que levou ao Echoverse.' },
     ],
     rivals: [
       { id: 'oko', name: 'Oko', relation: 'Saqueador', reason: 'Oko tentou roubar o cofre e usar Loot como mercadoria.' },
-      { id: 'valgavoth', name: 'Valgavoth', relation: 'Predador', reason: 'Loot passou por Duskmourn na fuga de Vraska; a captura por Valgavoth não foi confirmada.' },
+      { id: 'valgavoth', name: 'Valgavoth', relation: 'Predador', reason: 'Valgavoth entregou Loot a Winter para vencer o Grande Prêmio de Ghirapur; Winter perdeu a corrida e Loot.' },
     ],
     signatureCards: ['Loot, the Key to Everything', 'Loot, Exuberant Explorer', 'Loot, the Pathfinder'],
     scryfallQuery: 'name:"Loot, the Key to Everything" OR name:"Loot, Exuberant Explorer" OR name:"Loot, the Pathfinder"',
