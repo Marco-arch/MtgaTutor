@@ -75,7 +75,7 @@ export const LifeCounterModal: React.FC<LifeCounterModalProps> = ({ onClose }) =
             <button
               type="button"
               onClick={() => setD20Result(Math.floor(Math.random() * 20) + 1)}
-              className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1"
+              className="px-2.5 py-1 rounded-lg bg-accent-400 hover:bg-accent-300 text-zinc-950 text-xs font-bold flex items-center gap-1"
             >
               <Dices className="w-3.5 h-3.5" />
               <span>{d20Result !== null ? `D20: ${d20Result}` : 'D20'}</span>
@@ -107,7 +107,7 @@ export const LifeCounterModal: React.FC<LifeCounterModalProps> = ({ onClose }) =
                 key={idx}
                 className={`p-4 rounded-2xl border flex flex-col justify-between gap-4 ${
                   idx === 0
-                    ? 'bg-gradient-to-b from-indigo-950/40 to-neutral-950 border-indigo-500/30'
+                    ? 'bg-gradient-to-b from-accent-950/40 to-neutral-950 border-accent-500/30'
                     : 'bg-gradient-to-b from-rose-950/40 to-neutral-950 border-rose-500/30'
                 }`}
               >
@@ -116,7 +116,7 @@ export const LifeCounterModal: React.FC<LifeCounterModalProps> = ({ onClose }) =
                     {p.name}
                   </span>
                   {isDead && (
-                    <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">
+                    <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-bold">
                       Derrotado
                     </span>
                   )}
@@ -164,7 +164,7 @@ export const LifeCounterModal: React.FC<LifeCounterModalProps> = ({ onClose }) =
 
                 <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-white/[0.06] text-[11px]">
                   <div className="p-2 rounded-xl bg-neutral-900/80 border border-white/[0.05] text-center space-y-1">
-                    <div className="text-amber-300 font-semibold flex items-center justify-center gap-1">
+                    <div className="text-accent-300 font-semibold flex items-center justify-center gap-1">
                       <Crown className="w-3 h-3" />
                       <span>Cmd</span>
                     </div>
@@ -180,7 +180,7 @@ export const LifeCounterModal: React.FC<LifeCounterModalProps> = ({ onClose }) =
                       <button
                         type="button"
                         onClick={() => adjust(idx, 'commanderDamage', 1)}
-                        className="px-2 py-0.5 rounded bg-neutral-800 text-amber-300"
+                        className="px-2 py-0.5 rounded bg-neutral-800 text-accent-300"
                       >
                         +
                       </button>
@@ -212,7 +212,7 @@ export const LifeCounterModal: React.FC<LifeCounterModalProps> = ({ onClose }) =
                   </div>
 
                   <div className="p-2 rounded-xl bg-neutral-900/80 border border-white/[0.05] text-center space-y-1">
-                    <div className="text-cyan-300 font-semibold flex items-center justify-center gap-1">
+                    <div className="text-sky-300 font-semibold flex items-center justify-center gap-1">
                       <Zap className="w-3 h-3" />
                       <span>Energia</span>
                     </div>
@@ -228,7 +228,7 @@ export const LifeCounterModal: React.FC<LifeCounterModalProps> = ({ onClose }) =
                       <button
                         type="button"
                         onClick={() => adjust(idx, 'energy', 1)}
-                        className="px-2 py-0.5 rounded bg-neutral-800 text-cyan-300"
+                        className="px-2 py-0.5 rounded bg-neutral-800 text-sky-300"
                       >
                         +
                       </button>

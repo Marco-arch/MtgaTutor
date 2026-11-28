@@ -425,14 +425,14 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
   if (!collection) {
     return (
       <div className="py-16 px-4 flex flex-col items-center justify-center text-center bg-zinc-900/50 border border-white/[0.06] rounded-2xl">
-        <Library className="w-10 h-10 text-indigo-400 mb-3" />
+        <Library className="w-10 h-10 text-accent-400 mb-3" />
         <h3 className="text-base font-bold text-white mb-1">Nenhuma coleção sincronizada</h3>
         <p className="text-xs text-zinc-400 max-w-md mb-4">
           Sincronize sua coleção do MTG Arena pelo PC Sync ou importe seu arquivo para visualizar todas as suas cartas aqui.
         </p>
         <button
           onClick={onOpenSync}
-          className="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold flex items-center gap-2 transition-colors"
+          className="px-4 py-2 rounded-xl bg-accent-400 hover:bg-accent-300 text-zinc-950 text-xs font-bold flex items-center gap-2 transition-colors"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           <span>Sincronizar Coleção</span>
@@ -450,7 +450,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
           <div className="text-lg font-bold text-white mt-0.5">
             {(collection.totalUniqueCards ?? 0).toLocaleString('pt-BR')}
           </div>
-          <div className="text-[10px] text-zinc-500">
+          <div className="text-[11px] text-zinc-500">
             {(totalCopies ?? 0).toLocaleString('pt-BR')} cópias no total
           </div>
         </div>
@@ -466,7 +466,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
               <MtgaRarityIcon rarity="uncommon" className="w-3.5 h-4.5" />
               <span>Incomum: {collection.inventory.wcUncommon}</span>
             </span>
-            <span className="flex items-center gap-1.5 text-amber-300">
+            <span className="flex items-center gap-1.5 text-accent-300">
               <MtgaRarityIcon rarity="rare" className="w-3.5 h-4.5" />
               <span>Rara: {collection.inventory.wcRare}</span>
             </span>
@@ -480,7 +480,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
         <div className="bg-zinc-900/80 border border-white/[0.08] rounded-xl p-3">
           <div className="text-[11px] text-zinc-400 font-medium">Recursos</div>
           <div className="text-sm font-bold text-white mt-2 flex items-center gap-4">
-            <span className="flex items-center gap-1.5 text-amber-300" title="Ouro (Gold)">
+            <span className="flex items-center gap-1.5 text-accent-300" title="Ouro (Gold)">
               <MtgaGoldIcon className="w-6 h-6" />
               {(collection.inventory?.gold ?? 0).toLocaleString('pt-BR')}
             </span>
@@ -498,14 +498,14 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
               {new Date(collection.lastUpdated).toLocaleDateString('pt-BR')}
             </div>
             {isHydrating && (
-              <div className="text-[10px] text-indigo-300 mt-0.5">
+              <div className="text-[11px] text-accent-300 mt-0.5">
                 Carregando dados/imagens...
               </div>
             )}
           </div>
           <button
             onClick={onOpenSync}
-            className="px-2.5 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/30 text-indigo-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+            className="px-2.5 py-1.5 rounded-lg bg-accent-500/20 hover:bg-accent-500/30 border border-accent-500/30 text-accent-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Sync</span>
@@ -525,7 +525,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
       />
 
       {/* Full Search + Filters + View Mode Switcher */}
-      <div className="bg-[#12141c] border border-white/[0.06] rounded-2xl p-3 space-y-2.5">
+      <div className="bg-surface border border-white/[0.06] rounded-2xl p-3 space-y-2.5">
         {/* Row 1: Separate Name Search + General/Syntax Search + Syntax Guide + View Toggle */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
           <div className="relative lg:col-span-4">
@@ -538,7 +538,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
                 setVisibleLimit(48);
               }}
               placeholder="Nome da carta (ex: Circuit Mender)..."
-              className="w-full pl-9 pr-7 py-2 bg-[#181b25] border border-white/[0.08] rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500/50"
+              className="w-full pl-9 pr-7 py-2 bg-elevated border border-white/[0.08] rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-accent-500/50"
             />
             {nameSearch && (
               <button
@@ -564,7 +564,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
                 setVisibleLimit(48);
               }}
               placeholder='Busca geral / texto / sintaxe (ex: layout:transform, o:draw)...'
-              className="w-full pl-9 pr-7 py-2 bg-[#181b25] border border-white/[0.08] rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-sky-500/50"
+              className="w-full pl-9 pr-7 py-2 bg-elevated border border-white/[0.08] rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-sky-500/50"
             />
             {search && (
               <button
@@ -599,7 +599,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
                 onClick={() => setViewMode('grid')}
                 className={`flex-1 px-2 py-1.5 rounded-lg font-semibold flex items-center justify-center gap-1 transition-colors ${
                   viewMode === 'grid'
-                    ? 'bg-indigo-600/30 text-white'
+                    ? 'bg-accent-600/30 text-white'
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -611,7 +611,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
                 onClick={() => setViewMode('binder')}
                 className={`flex-1 px-2 py-1.5 rounded-lg font-semibold flex items-center justify-center gap-1 transition-colors ${
                   viewMode === 'binder'
-                    ? 'bg-amber-600/30 text-amber-200'
+                    ? 'bg-accent-600/30 text-accent-200'
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -709,7 +709,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
                 onClick={() => toggleType(id)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors ${
                   active
-                    ? 'bg-violet-500/20 border-violet-500/40 text-violet-200'
+                    ? 'bg-accent-500/20 border-accent-500/40 text-accent-200'
                     : 'bg-zinc-900/70 border-white/[0.06] text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -734,7 +734,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
                     onClick={() => toggleColor(c.id)}
                     className={`inline-flex items-center justify-center rounded-full p-0.5 transition-all ${
                       isSelected
-                        ? 'ring-2 ring-violet-400 scale-110 opacity-100 shadow-md'
+                        ? 'ring-2 ring-accent-400 scale-110 opacity-100 shadow-md'
                         : 'opacity-45 hover:opacity-90'
                     }`}
                     title={c.label}
@@ -759,8 +759,8 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
                     }}
                     className={`w-6 h-6 rounded-full text-[11px] font-bold border flex items-center justify-center transition-all ${
                       active
-                        ? 'bg-amber-500 text-zinc-950 border-amber-300 scale-110 shadow'
-                        : 'bg-zinc-900 border-white/[0.12] text-zinc-300 hover:border-amber-400/50'
+                        ? 'bg-accent-500 text-zinc-950 border-accent-300 scale-110 shadow'
+                        : 'bg-zinc-900 border-white/[0.12] text-zinc-300 hover:border-accent-400/50'
                     }`}
                     title={`Custo de Mana ${cost}`}
                   >
@@ -779,7 +779,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-violet-300 hover:text-violet-200 font-semibold flex items-center gap-1 transition-colors"
+                className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-accent-300 hover:text-accent-200 font-semibold flex items-center gap-1 transition-colors"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Resetar Filtros</span>
@@ -830,7 +830,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
                       });
                     }
                   }}
-                  className="group relative bg-zinc-900/70 border border-white/[0.08] rounded-xl overflow-hidden hover:border-indigo-500/40 transition-colors cursor-pointer"
+                  className="group relative bg-zinc-900/70 border border-white/[0.08] rounded-xl overflow-hidden hover:border-accent-500/40 transition-colors cursor-pointer"
                 >
                   <CardImage
                     src={cachedUrl}

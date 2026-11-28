@@ -63,7 +63,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ deck, onClose }) => {
       >
         <div className="p-4 bg-neutral-950/80 border-b border-neutral-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Share2 className="w-5 h-5 text-purple-400" />
+            <Share2 className="w-5 h-5 text-accent-400" />
             <h2 className="text-base font-bold text-white">Exportar Deck</h2>
           </div>
           <button
@@ -75,10 +75,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({ deck, onClose }) => {
         </div>
 
         <div className="p-4 space-y-4 flex-1 overflow-y-auto">
-          <div className="p-4 bg-gradient-to-r from-purple-950/70 via-neutral-900 to-indigo-950/70 border border-purple-700/50 rounded-2xl shadow-lg">
+          <div className="p-4 bg-gradient-to-r from-accent-950/70 via-neutral-900 to-accent-950/70 border border-accent-700/50 rounded-2xl shadow-lg">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div>
-                <span className="flex items-center gap-1.5 text-xs font-bold text-purple-300 uppercase tracking-wider">
+                <span className="flex items-center gap-1.5 text-xs font-bold text-accent-300 uppercase tracking-wider">
                   <Sparkles className="w-3.5 h-3.5" />
                   Padrão Oficial Magic Arena
                 </span>
@@ -95,7 +95,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ deck, onClose }) => {
                 className={`w-full sm:w-auto px-5 py-2.5 rounded-xl font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all active:scale-95 ${
                   copiedType === 'mtga'
                     ? 'bg-emerald-600 text-white'
-                    : 'bg-purple-600 hover:bg-purple-500 text-white'
+                    : 'bg-accent-400 hover:bg-accent-300 text-zinc-950'
                 }`}
               >
                 {copiedType === 'mtga' ? (

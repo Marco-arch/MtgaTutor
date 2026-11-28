@@ -162,7 +162,7 @@ export const SearchSyntaxGuideView: React.FC<SearchSyntaxGuideViewProps> = ({
 }) => {
   return (
     <div className="space-y-4">
-      <div className="bg-[#12141c] border border-white/[0.06] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-surface border border-white/[0.06] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-sm font-bold text-white">
             <BookOpen className="w-4 h-4 text-sky-400" />
@@ -187,11 +187,11 @@ export const SearchSyntaxGuideView: React.FC<SearchSyntaxGuideViewProps> = ({
         {SECTIONS.map((sec) => (
           <div
             key={sec.title}
-            className="bg-[#12141c] border border-white/[0.06] rounded-2xl p-4 space-y-3"
+            className="bg-surface border border-white/[0.06] rounded-2xl p-4 space-y-3"
           >
             <div>
               <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <Sparkles className="w-3.5 h-3.5 text-accent-400" />
                 <span>{sec.title}</span>
               </h3>
               <p className="text-xs text-zinc-400 mt-0.5">{sec.description}</p>
@@ -204,7 +204,7 @@ export const SearchSyntaxGuideView: React.FC<SearchSyntaxGuideViewProps> = ({
                   className="bg-zinc-950/80 border border-white/[0.06] rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                 >
                   <div className="space-y-0.5 min-w-0">
-                    <div className="text-xs font-mono font-bold text-amber-300">
+                    <div className="text-xs font-mono font-bold text-accent-300">
                       {item.syntax}
                     </div>
                     <div className="text-[11px] text-zinc-400">{item.meaning}</div>
@@ -214,7 +214,7 @@ export const SearchSyntaxGuideView: React.FC<SearchSyntaxGuideViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onTryInCollection(item.example)}
-                      className="px-2.5 py-1 rounded-lg bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/30 text-violet-200 text-[10px] font-semibold flex items-center gap-1 transition-colors"
+                      className="px-2.5 py-1 rounded-lg bg-accent-500/15 hover:bg-accent-500/25 border border-accent-500/30 text-accent-200 text-[11px] font-semibold flex items-center gap-1 transition-colors"
                       title={`Testar "${item.example}" na Minha Coleção`}
                     >
                       <Search className="w-3 h-3" />
@@ -223,7 +223,7 @@ export const SearchSyntaxGuideView: React.FC<SearchSyntaxGuideViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onTryInCatalog(item.example)}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-200 text-[10px] font-semibold flex items-center gap-1 transition-colors"
+                      className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-200 text-[11px] font-semibold flex items-center gap-1 transition-colors"
                       title={`Testar "${item.example}" na aba Cartas`}
                     >
                       <Search className="w-3 h-3" />

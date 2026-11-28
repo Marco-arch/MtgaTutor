@@ -49,6 +49,7 @@ import { WildcardPlannerView } from './components/WildcardPlannerView';
 import { CommanderHubView } from './components/CommanderHubView';
 import { LoreView } from './components/LoreView';
 import { SidebarNav, type AppTabId } from './components/SidebarNav';
+import { MobileTabBar } from './components/MobileTabBar';
 import { CardHoverPreviewOverlay } from './components/CardHoverPreview';
 import { useDeckBuilder, BUILDER_EVENTS } from './services/deckBuilderStore';
 import { Loader2, RefreshCw, Crown, Layers, Copy, X } from 'lucide-react';
@@ -566,13 +567,12 @@ export function App() {
     activeTab === 'explore' ? filteredMoxfieldDecks.length : filteredLocalDecks.length;
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#0e1015] text-zinc-100 flex flex-col font-sans selection:bg-indigo-500/30 selection:text-white">
+    <div className="min-h-screen overflow-x-clip bg-canvas text-zinc-100 flex flex-col font-sans selection:bg-accent-500/30 selection:text-white">
       <Header
         collection={collection}
         onOpenCollection={() => setShowCollection(true)}
         onOpenVault={() => setShowVault(true)}
         onOpenImport={() => setShowImport(true)}
-        onOpenMobileMenu={() => setMobileMenuOpen(true)}
       />
 
       <div className="flex-1 flex min-w-0">
@@ -596,7 +596,7 @@ export function App() {
           onCloseMobile={() => setMobileMenuOpen(false)}
         />
 
-        <main className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-3 sm:px-4 py-3.5 sm:py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <main className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-3 sm:px-4 py-3.5 sm:py-5 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           {activeDeck ? (
             <DeckView
               deck={activeDeck}
@@ -739,14 +739,14 @@ export function App() {
                 />
               ) : (
                 <div className="py-14 text-center space-y-3 bg-zinc-900/50 border border-white/[0.08] rounded-2xl p-6">
-                  <Crown className="w-8 h-8 text-amber-400 mx-auto" />
+                  <Crown className="w-8 h-8 text-accent-400 mx-auto" />
                   <p className="text-sm font-semibold text-white">Sincronize sua coleção primeiro</p>
                   <p className="text-xs text-zinc-400">
                     Para recomendar decks competitivos com suas cartas, sincronize sua coleção do MTGA.
                   </p>
                   <button
                     onClick={() => setShowCollection(true)}
-                    className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors"
+                    className="px-4 py-2 rounded-xl bg-accent-400 hover:bg-accent-300 text-zinc-950 text-xs font-bold transition-colors"
                   >
                     Sincronizar Coleção
                   </button>
@@ -770,7 +770,7 @@ export function App() {
             ) : activeTab === 'explore' ? (
               isLoadingMoxfield && moxfieldDecks.length === 0 ? (
                 <div className="py-16 flex flex-col items-center justify-center text-zinc-400 space-y-2.5">
-                  <Loader2 className="w-6 h-6 text-indigo-400 animate-spin" />
+                  <Loader2 className="w-6 h-6 text-accent-400 animate-spin" />
                   <span className="text-xs">Buscando decks no Moxfield...</span>
                 </div>
               ) : moxfieldError ? (
@@ -784,7 +784,7 @@ export function App() {
                   </button>
                 </div>
               ) : effectiveCriteria.craftableOnly && !collection ? (
-                <div className="py-12 px-4 bg-[#12141c] border border-white/[0.06] rounded-2xl text-center space-y-3">
+                <div className="py-12 px-4 bg-surface border border-white/[0.06] rounded-2xl text-center space-y-3">
                   <p className="text-sm font-semibold text-zinc-200">
                     Coleção do MTGA não conectada
                   </p>
@@ -794,7 +794,7 @@ export function App() {
                   <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                     <button
                       onClick={() => setShowCollection(true)}
-                      className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-zinc-950 rounded-xl text-xs font-bold transition-colors"
+                      className="px-4 py-2 bg-accent-500 hover:bg-accent-400 text-zinc-950 rounded-xl text-xs font-bold transition-colors"
                     >
                       Sincronizar / Importar Coleção
                     </button>
@@ -809,16 +809,16 @@ export function App() {
               ) : (
                 <div className="space-y-4">
                   {effectiveCriteria.craftableOnly && (isScanningCraftable || craftRateLimited) && (
-                    <div className="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-between gap-2 text-xs text-amber-200">
+                    <div className="px-3 py-2 rounded-xl bg-accent-500/10 border border-accent-500/25 flex items-center justify-between gap-2 text-xs text-accent-200">
                       <div className="flex items-center gap-2">
-                        {isScanningCraftable && <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400 shrink-0" />}
+                        {isScanningCraftable && <Loader2 className="w-3.5 h-3.5 animate-spin text-accent-400 shrink-0" />}
                         <span>
                           {craftRateLimited
                             ? `Aguardando limite temporário do Moxfield (${checkedExploreCount}/${moxfieldDecks.length} analisados)...`
                             : `Analisando craftabilidade em segundo plano (${checkedExploreCount}/${moxfieldDecks.length} analisados)...`}
                         </span>
                       </div>
-                      <span className="text-[11px] font-semibold text-amber-300 shrink-0">
+                      <span className="text-[11px] font-semibold text-accent-300 shrink-0">
                         {filteredMoxfieldDecks.length} craftáveis
                       </span>
                     </div>
@@ -859,7 +859,7 @@ export function App() {
                             disabled={isLoadingMore}
                             className="px-5 py-2.5 bg-zinc-900 hover:bg-zinc-800 border border-white/[0.1] text-zinc-200 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors"
                           >
-                            {isLoadingMore && <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-400" />}
+                            {isLoadingMore && <Loader2 className="w-3.5 h-3.5 animate-spin text-accent-400" />}
                             <span>
                               {isLoadingMore ? 'Carregando mais decks...' : 'Carregar mais decks'}
                             </span>
@@ -869,13 +869,13 @@ export function App() {
                     </>
                   ) : isScanningCraftable ? (
                     <div className="py-16 flex flex-col items-center justify-center text-zinc-400 space-y-2.5">
-                      <Loader2 className="w-6 h-6 text-amber-400 animate-spin" />
+                      <Loader2 className="w-6 h-6 text-accent-400 animate-spin" />
                       <span className="text-xs">
                         Verificando decks craftáveis com sua coleção ({checkedExploreCount}/{moxfieldDecks.length})...
                       </span>
                     </div>
                   ) : effectiveCriteria.craftableOnly ? (
-                    <div className="py-12 px-4 bg-[#12141c] border border-white/[0.06] rounded-2xl text-center space-y-3">
+                    <div className="py-12 px-4 bg-surface border border-white/[0.06] rounded-2xl text-center space-y-3">
                       <p className="text-sm font-semibold text-zinc-200">
                         Nenhum deck 100% craftável nos {checkedExploreCount} analisados
                       </p>
@@ -912,7 +912,7 @@ export function App() {
                 ))}
               </div>
             ) : decks.length === 0 ? (
-              <div className="py-14 px-4 bg-[#12141c] border border-white/[0.06] rounded-2xl text-center space-y-3">
+              <div className="py-14 px-4 bg-surface border border-white/[0.06] rounded-2xl text-center space-y-3">
                 <p className="text-sm font-semibold text-zinc-200">
                   Você ainda não importou nem salvou nenhum deck
                 </p>
@@ -922,7 +922,7 @@ export function App() {
                 <div className="flex items-center justify-center gap-2.5 pt-1">
                   <button
                     onClick={() => setActiveTab('explore')}
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition-colors"
+                    className="px-4 py-2 bg-accent-400 hover:bg-accent-300 text-zinc-950 rounded-xl text-xs font-semibold transition-colors"
                   >
                     Explorar Moxfield
                   </button>
@@ -1014,21 +1014,21 @@ export function App() {
 
       {/* Toast feedback when adding/removing cards from Quick Deck Builder */}
       {builder.lastToast && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-[80] px-4 py-2 rounded-full bg-indigo-600/95 text-white text-xs font-semibold shadow-2xl border border-indigo-400/50 backdrop-blur-md pointer-events-none whitespace-nowrap">
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-[80] px-4 py-2 rounded-full bg-accent-600/95 text-white text-xs font-semibold shadow-2xl border border-accent-400/50 backdrop-blur-md pointer-events-none whitespace-nowrap">
           {builder.lastToast}
         </div>
       )}
 
       {/* Floating Quick Deck Builder Bar (visible while exploring outside DeckView) */}
       {!activeDeck && builder.activeDeck && !builderBarDismissed && (
-        <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-lg bg-zinc-950/95 backdrop-blur-xl border border-indigo-500/40 rounded-2xl px-3.5 py-2.5 shadow-[0_12px_40px_rgba(0,0,0,0.75)] flex items-center justify-between gap-2 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
+        <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-lg bg-zinc-950/95 backdrop-blur-xl border border-accent-500/40 rounded-2xl px-3.5 py-2.5 shadow-[0_12px_40px_rgba(0,0,0,0.75)] flex items-center justify-between gap-2 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
           <div className="min-w-0 flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center shrink-0">
-              <Layers className="w-3.5 h-3.5 text-indigo-300" />
+            <div className="w-7 h-7 rounded-lg bg-accent-500/20 border border-accent-400/40 flex items-center justify-center shrink-0">
+              <Layers className="w-3.5 h-3.5 text-accent-300" />
             </div>
             <div className="min-w-0">
               <p className="text-xs font-bold text-white truncate">{builder.activeDeck.name}</p>
-              <p className="text-[10px] text-zinc-400">
+              <p className="text-[11px] text-zinc-400">
                 {builder.activeDeck.cards.reduce((s, c) => s + c.count, 0)} cartas no deck
               </p>
             </div>
@@ -1037,7 +1037,7 @@ export function App() {
             <button
               type="button"
               onClick={() => setActiveDeck(builder.activeDeck)}
-              className="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold transition-colors"
+              className="px-2.5 py-1.5 rounded-lg bg-accent-400 hover:bg-accent-300 text-zinc-950 text-[11px] font-semibold transition-colors"
             >
               Ver Deck
             </button>
@@ -1062,6 +1062,16 @@ export function App() {
           </div>
         </div>
       )}
+      <MobileTabBar
+        activeTab={activeTab}
+        hasActiveDeck={Boolean(activeDeck)}
+        onSelectTab={(tab) => {
+          setActiveDeck(null);
+          setActiveTab(tab);
+          window.scrollTo({ top: 0 });
+        }}
+        onOpenMore={() => setMobileMenuOpen(true)}
+      />
     </div>
   );
 }

@@ -1,29 +1,70 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens do MtgaTutor.
+ * - 3 superfícies (canvas < surface < elevated) no lugar dos ~30 pretos soltos.
+ * - Um único destaque dourado (accent). As cores de status ficam restritas a
+ *   emerald (sucesso/posse), rose (erro/perigo) e sky (informação);
+ *   as demais cores vêm das cores de mana (WUBRG).
+ * - Inter (corpo) + Cinzel (títulos), self-hosted para funcionar offline no APK.
+ */
+@theme {
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Cinzel", "Trajan Pro", Georgia, serif;
+
+  --color-canvas: #0b0d13;
+  --color-surface: #131620;
+  --color-elevated: #1a1e2b;
+
+  --color-accent-50: #fbf7ec;
+  --color-accent-100: #f6ecd0;
+  --color-accent-200: #eedb9f;
+  --color-accent-300: #e5c66b;
+  --color-accent-400: #dcb047;
+  --color-accent-500: #c7952c;
+  --color-accent-600: #9e7420;
+  --color-accent-700: #7b5a1d;
+  --color-accent-800: #5d441b;
+  --color-accent-900: #402f16;
+  --color-accent-950: #24190b;
+}
+
 @layer base {
   :root {
     color-scheme: only dark;
-    --bg-canvas: #0b0d13;
-    --bg-surface: #131620;
-    --bg-elevated: #191d2a;
+    --bg-canvas: var(--color-canvas);
+    --bg-surface: var(--color-surface);
+    --bg-elevated: var(--color-elevated);
     --border-subtle: rgba(255, 255, 255, 0.08);
-    --bg-dark: #0b0d13;
-    --card-dark: #131620;
-    --border-dark: #252a3b;
   }
 
   body {
-    background-color: var(--bg-canvas);
+    background-color: var(--color-canvas);
     color: #e5e7eb;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Controles não selecionam texto ao tocar; nomes de cartas e listas continuam copiáveis. */
+  button,
+  nav,
+  [role="tab"],
+  img {
     user-select: none;
+    -webkit-user-select: none;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    letter-spacing: 0.01em;
   }
 
   select,
   option {
     color-scheme: dark;
-    background-color: #141720;
+    background-color: var(--color-surface);
     color: #e4e4e7;
   }
 }
@@ -34,7 +75,7 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0f1117;
+  background: var(--color-canvas);
 }
 ::-webkit-scrollbar-thumb {
   background: #272a37;

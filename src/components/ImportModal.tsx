@@ -76,7 +76,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ onClose, onDeckCreated
       >
         <div className="p-4 bg-neutral-950/80 border-b border-neutral-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-purple-400" />
+            <Sparkles className="w-5 h-5 text-accent-400" />
             <h2 className="text-base font-bold text-white">Importar ou Criar Deck</h2>
           </div>
           <button
@@ -92,7 +92,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ onClose, onDeckCreated
             onClick={() => { setTab('moxfield'); setError(null); }}
             className={`flex-1 py-3 px-4 text-xs font-semibold flex items-center justify-center gap-2 border-b-2 transition-all ${
               tab === 'moxfield'
-                ? 'border-purple-500 text-purple-300 bg-purple-950/20'
+                ? 'border-accent-500 text-accent-300 bg-accent-950/20'
                 : 'border-transparent text-neutral-400 hover:text-neutral-200'
             }`}
           >
@@ -103,7 +103,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ onClose, onDeckCreated
             onClick={() => { setTab('text'); setError(null); }}
             className={`flex-1 py-3 px-4 text-xs font-semibold flex items-center justify-center gap-2 border-b-2 transition-all ${
               tab === 'text'
-                ? 'border-purple-500 text-purple-300 bg-purple-950/20'
+                ? 'border-accent-500 text-accent-300 bg-accent-950/20'
                 : 'border-transparent text-neutral-400 hover:text-neutral-200'
             }`}
           >
@@ -132,12 +132,12 @@ export const ImportModal: React.FC<ImportModalProps> = ({ onClose, onDeckCreated
                   onClick={() => setFormat(fmt.id as MTGAFormat)}
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all text-left ${
                     format === fmt.id
-                      ? 'bg-purple-950 text-purple-200 border-purple-500 shadow-xs'
+                      ? 'bg-accent-950 text-accent-200 border-accent-500 shadow-xs'
                       : 'bg-neutral-950/70 text-neutral-400 border-neutral-800 hover:border-neutral-700'
                   }`}
                 >
                   <span className="block truncate">{fmt.label}</span>
-                  <span className="block text-[10px] text-neutral-500">{fmt.badge}</span>
+                  <span className="block text-[11px] text-neutral-500">{fmt.badge}</span>
                 </button>
               ))}
             </div>
@@ -152,7 +152,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ onClose, onDeckCreated
               placeholder="Ex: Atraxa cBrawl Combo"
               value={deckName}
               onChange={e => setDeckName(e.target.value)}
-              className="w-full px-3 py-2 bg-neutral-950 border border-neutral-800 rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-hidden focus:border-purple-500"
+              className="w-full px-3 py-2 bg-neutral-950 border border-neutral-800 rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-hidden focus:border-accent-500"
             />
           </div>
 
@@ -169,7 +169,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ onClose, onDeckCreated
                   onChange={e => setMoxfieldUrl(e.target.value)}
                   disabled={loading}
                   required
-                  className="w-full px-3 py-2 bg-neutral-950 border border-neutral-800 rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-hidden focus:border-purple-500"
+                  className="w-full px-3 py-2 bg-neutral-950 border border-neutral-800 rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-hidden focus:border-accent-500"
                 />
                 <p className="text-[11px] text-neutral-500 mt-1">
                   Dica: Você também pode usar a aba "Texto do MTGA" caso prefira copiar do botão Export do Moxfield.
@@ -184,7 +184,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ onClose, onDeckCreated
                   </div>
                   <div className="w-full bg-neutral-800 h-2 rounded-full overflow-hidden">
                     <div
-                      className="bg-purple-600 h-full rounded-full transition-all duration-150"
+                      className="bg-accent-600 h-full rounded-full transition-all duration-150"
                       style={{ width: `${(progress.current / progress.total) * 100}%` }}
                     />
                   </div>
@@ -194,7 +194,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ onClose, onDeckCreated
               <button
                 type="submit"
                 disabled={loading || !moxfieldUrl.trim()}
-                className="w-full py-2.5 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-md flex items-center justify-center gap-2 transition-all"
+                className="w-full py-2.5 bg-accent-400 hover:bg-accent-300 disabled:opacity-50 text-zinc-950 rounded-xl text-xs font-bold shadow-md flex items-center justify-center gap-2 transition-all"
               >
                 {loading ? (
                   <>
@@ -219,7 +219,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ onClose, onDeckCreated
                   rows={8}
                   disabled={loading}
                   required
-                  className="w-full p-3 font-mono text-xs bg-neutral-950 border border-neutral-800 rounded-xl text-neutral-200 placeholder-neutral-600 focus:outline-hidden focus:border-purple-500"
+                  className="w-full p-3 font-mono text-xs bg-neutral-950 border border-neutral-800 rounded-xl text-neutral-200 placeholder-neutral-600 focus:outline-hidden focus:border-accent-500"
                 />
               </div>
 
@@ -231,7 +231,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ onClose, onDeckCreated
                   </div>
                   <div className="w-full bg-neutral-800 h-2 rounded-full overflow-hidden">
                     <div
-                      className="bg-purple-600 h-full rounded-full transition-all duration-150"
+                      className="bg-accent-600 h-full rounded-full transition-all duration-150"
                       style={{ width: `${(progress.current / progress.total) * 100}%` }}
                     />
                   </div>
@@ -241,7 +241,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ onClose, onDeckCreated
               <button
                 type="submit"
                 disabled={loading || !rawText.trim()}
-                className="w-full py-2.5 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-md flex items-center justify-center gap-2 transition-all"
+                className="w-full py-2.5 bg-accent-400 hover:bg-accent-300 disabled:opacity-50 text-zinc-950 rounded-xl text-xs font-bold shadow-md flex items-center justify-center gap-2 transition-all"
               >
                 {loading ? (
                   <>

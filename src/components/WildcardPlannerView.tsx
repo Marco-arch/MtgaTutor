@@ -70,7 +70,7 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
   if (!collection) {
     return (
       <div className="py-14 text-center space-y-3 bg-zinc-900/50 border border-white/[0.08] rounded-2xl p-6">
-        <TrendingUp className="w-8 h-8 text-amber-400 mx-auto" />
+        <TrendingUp className="w-8 h-8 text-accent-400 mx-auto" />
         <p className="text-sm font-semibold text-white">Sincronize sua coleção primeiro</p>
         <p className="text-xs text-zinc-400 max-w-md mx-auto">
           Para calcular quais curingas destravam mais decks da sua conta, conecte ou importe sua coleção do MTG Arena.
@@ -79,7 +79,7 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
           <button
             type="button"
             onClick={onOpenSync}
-            className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors"
+            className="px-4 py-2 rounded-xl bg-accent-400 hover:bg-accent-300 text-zinc-950 text-xs font-bold transition-colors"
           >
             Sincronizar Coleção
           </button>
@@ -93,11 +93,11 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Header & Wildcard Balance Banner */}
-      <div className="bg-[#12141c] border border-white/[0.07] rounded-2xl p-4 space-y-3.5">
+      <div className="bg-surface border border-white/[0.07] rounded-2xl p-4 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-white flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-amber-400" />
+              <TrendingUp className="w-5 h-5 text-accent-400" />
               <span>Planejador de Curingas (Wildcard ROI)</span>
             </h2>
             <p className="text-xs text-zinc-400 mt-0.5">
@@ -112,7 +112,7 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
               <MtgaRarityIcon rarity="mythic" className="w-3.5 h-4" />
               {inv.wcMythic}
             </span>
-            <span className="inline-flex items-center gap-1 font-bold text-amber-300" title="Curingas Raros">
+            <span className="inline-flex items-center gap-1 font-bold text-accent-300" title="Curingas Raros">
               <MtgaRarityIcon rarity="rare" className="w-3.5 h-4" />
               {inv.wcRare}
             </span>
@@ -136,7 +136,7 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar carta, tipo ou deck..."
-              className="w-full bg-[#181b25] border border-white/[0.08] rounded-xl pl-9 pr-8 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-hidden focus:border-amber-500/60"
+              className="w-full bg-elevated border border-white/[0.08] rounded-xl pl-9 pr-8 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-hidden focus:border-accent-500/60"
             />
             {searchQuery && (
               <button
@@ -166,7 +166,7 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
                 onClick={() => setRarityFilter(r.id)}
                 className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition-colors ${
                   rarityFilter === r.id
-                    ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
+                    ? 'bg-accent-500/20 border-accent-400/50 text-accent-200'
                     : 'bg-zinc-900 border-white/[0.07] text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -194,7 +194,7 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
                 onClick={() => setCategoryFilter(cat.id)}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
                   categoryFilter === cat.id
-                    ? 'bg-indigo-600/25 border-indigo-500/50 text-indigo-200'
+                    ? 'bg-accent-600/25 border-accent-500/50 text-accent-200'
                     : 'bg-zinc-900/70 border-white/[0.06] text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -220,7 +220,7 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
               onClick={() => setOnlyUnlocksDeck((p) => !p)}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
                 onlyUnlocksDeck
-                  ? 'bg-amber-500/20 border-amber-500/45 text-amber-200'
+                  ? 'bg-accent-500/20 border-accent-500/45 text-accent-200'
                   : 'bg-zinc-900 border-white/[0.07] text-zinc-400 hover:text-zinc-200'
               }`}
             >
@@ -231,7 +231,7 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
               onClick={() => setIncludeMeta((p) => !p)}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
                 includeMeta
-                  ? 'bg-violet-500/20 border-violet-500/40 text-violet-200'
+                  ? 'bg-accent-500/20 border-accent-500/40 text-accent-200'
                   : 'bg-zinc-900 border-white/[0.07] text-zinc-400 hover:text-zinc-200'
               }`}
             >
@@ -251,7 +251,7 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
 
       {/* Ranked Cards Grid */}
       {rankedItems.length === 0 ? (
-        <div className="py-12 text-center bg-[#15171e] border border-white/[0.06] rounded-2xl p-6 text-xs text-zinc-400">
+        <div className="py-12 text-center bg-surface border border-white/[0.06] rounded-2xl p-6 text-xs text-zinc-400">
           Nenhuma carta faltante encontrada com os filtros selecionados.
         </div>
       ) : (
@@ -263,7 +263,7 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
             return (
               <div
                 key={`${item.card.name}-${idx}`}
-                className="bg-[#15171e] border border-white/[0.08] hover:border-amber-500/40 rounded-2xl p-3.5 flex gap-3.5 transition-colors shadow-md"
+                className="bg-surface border border-white/[0.08] hover:border-accent-500/40 rounded-2xl p-3.5 flex gap-3.5 transition-colors shadow-md"
               >
                 {/* Left Thumbnail */}
                 <div
@@ -273,9 +273,9 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
                   <CardImage
                     card={item.card}
                     alt={item.card.name}
-                    className="w-24 aspect-[488/680] rounded-xl object-cover bg-zinc-950 ring-1 ring-white/10 group-hover:ring-amber-400/50 transition-all"
+                    className="w-24 aspect-[488/680] rounded-xl object-cover bg-zinc-950 ring-1 ring-white/10 group-hover:ring-accent-400/50 transition-all"
                   />
-                  <div className="absolute -top-2 -left-2 px-2 py-0.5 rounded-full bg-amber-500 text-zinc-950 font-extrabold text-[11px] shadow">
+                  <div className="absolute -top-2 -left-2 px-2 py-0.5 rounded-full bg-accent-500 text-zinc-950 font-extrabold text-[11px] shadow">
                     #{idx + 1}
                   </div>
                 </div>
@@ -287,7 +287,7 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setInspectedCard(item.card)}
-                        className="text-sm font-bold text-white hover:text-amber-300 text-left truncate"
+                        className="text-sm font-bold text-white hover:text-accent-300 text-left truncate"
                       >
                         {item.card.name}
                       </button>
@@ -300,7 +300,7 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                      <span className="px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-500/30 text-indigo-200 font-semibold">
+                      <span className="px-2 py-0.5 rounded-md bg-accent-500/15 border border-accent-500/30 text-accent-200 font-semibold">
                         {item.categoryLabel}
                       </span>
 
@@ -316,7 +316,7 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
                       )}
 
                       {item.unlocksDecksCount > 0 && (
-                        <span className="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold flex items-center gap-1">
+                        <span className="px-2 py-0.5 rounded-md bg-accent-500/20 border border-accent-400/40 text-accent-200 font-bold flex items-center gap-1">
                           <Sparkles className="w-3 h-3" />
                           <span>Destrava {item.unlocksDecksCount} deck!</span>
                         </span>
@@ -336,7 +336,7 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
                     {userUsages.length > 0 && (
                       <div className="space-y-1">
                         <div className="text-[11px] text-zinc-300 font-semibold flex items-center gap-1">
-                          <Layers className="w-3 h-3 text-amber-400" />
+                          <Layers className="w-3 h-3 text-accent-400" />
                           <span>
                             Falta em {userUsages.length}{' '}
                             {userUsages.length === 1 ? 'deck seu' : 'decks seus'}:
@@ -350,18 +350,18 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
                                 key={u.deckId}
                                 type="button"
                                 onClick={() => matchedDeck && onOpenDeck?.(matchedDeck)}
-                                className="px-2 py-0.5 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-[10px] text-zinc-200 flex items-center gap-1 transition-colors max-w-[180px]"
+                                className="px-2 py-0.5 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-[11px] text-zinc-200 flex items-center gap-1 transition-colors max-w-[180px]"
                                 title={`Abrir ${u.deckName} (${u.deckCompletenessPct}% completo)`}
                               >
                                 <span className="truncate">{u.deckName}</span>
-                                <span className="text-amber-300 font-bold shrink-0">
+                                <span className="text-accent-300 font-bold shrink-0">
                                   ({u.deckCompletenessPct}%)
                                 </span>
                               </button>
                             );
                           })}
                           {userUsages.length > 4 && (
-                            <span className="text-[10px] text-zinc-500 self-center">
+                            <span className="text-[11px] text-zinc-500 self-center">
                               +{userUsages.length - 4} mais
                             </span>
                           )}
@@ -370,8 +370,8 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
                     )}
 
                     {metaUsages.length > 0 && (
-                      <div className="text-[10px] text-zinc-400 flex items-center gap-1 truncate">
-                        <Crown className="w-3 h-3 text-violet-400 shrink-0" />
+                      <div className="text-[11px] text-zinc-400 flex items-center gap-1 truncate">
+                        <Crown className="w-3 h-3 text-accent-400 shrink-0" />
                         <span className="truncate">
                           Meta Tier 1: {metaUsages.map((m) => m.deckName).join(', ')}
                         </span>

@@ -503,13 +503,13 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
 
   const avgRows = dossier
     ? [
-        { label: 'Terrenos', val: dossier.averages.land, color: 'bg-amber-400' },
+        { label: 'Terrenos', val: dossier.averages.land, color: 'bg-accent-400' },
         { label: 'Criaturas', val: dossier.averages.creature, color: 'bg-emerald-400' },
         { label: 'Instantâneas', val: dossier.averages.instant, color: 'bg-sky-400' },
         { label: 'Feitiços', val: dossier.averages.sorcery, color: 'bg-rose-400' },
         { label: 'Artefatos', val: dossier.averages.artifact, color: 'bg-zinc-300' },
-        { label: 'Encantamentos', val: dossier.averages.enchantment, color: 'bg-violet-400' },
-        { label: 'Planeswalkers', val: dossier.averages.planeswalker, color: 'bg-indigo-400' },
+        { label: 'Encantamentos', val: dossier.averages.enchantment, color: 'bg-accent-400' },
+        { label: 'Planeswalkers', val: dossier.averages.planeswalker, color: 'bg-accent-400' },
       ].filter((r) => r.val > 0)
     : [];
 
@@ -554,7 +554,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
               onClick={() => setHubArenaFilter((v) => !v)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                 hubArenaFilter
-                  ? 'bg-indigo-500/20 border-indigo-400/50 text-indigo-200'
+                  ? 'bg-accent-500/20 border-accent-400/50 text-accent-200'
                   : 'bg-zinc-950/70 border-white/[0.08] text-zinc-400 hover:text-zinc-200'
               }`}
             >
@@ -747,7 +747,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                             alt={item.name}
                             className="w-full h-full object-cover"
                           />
-                          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-600/95 text-white shadow">
+                          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-rose-600/95 text-white shadow">
                             #{idx + 1} • Salt {item.salt.toFixed(2)}
                           </span>
                           <OwnershipBadge
@@ -765,8 +765,8 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                             title={builder.activeDeck ? `Adicionar a "${builder.activeDeck.name}"` : 'Criar deck e adicionar'}
                             className={`absolute bottom-1.5 right-1.5 h-7 px-2 rounded-lg text-[11px] font-bold flex items-center gap-1 shadow-lg border transition-all ${
                               inDeck > 0
-                                ? 'bg-indigo-600 text-white border-indigo-400'
-                                : 'bg-black/80 hover:bg-indigo-600 text-zinc-100 border-white/20 sm:opacity-0 sm:group-hover:opacity-100'
+                                ? 'bg-accent-400 text-zinc-950 border-accent-400'
+                                : 'bg-black/80 hover:bg-accent-600 text-zinc-100 border-white/20 sm:opacity-0 sm:group-hover:opacity-100'
                             }`}
                           >
                             <Plus className="w-3.5 h-3.5" />
@@ -822,19 +822,19 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
 
                       <div className="absolute top-2 left-2 flex items-center gap-1.5">
                         {cmd.ownedCount > 0 && (
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-600/90 text-white shadow">
+                          <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-600/90 text-white shadow">
                             Na Coleção
                           </span>
                         )}
                         {cmd.decksUsingCount > 0 && (
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/90 text-zinc-950 shadow">
+                          <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-accent-500/90 text-zinc-950 shadow">
                             {cmd.decksUsingCount} {cmd.decksUsingCount === 1 ? 'deck' : 'decks'}
                           </span>
                         )}
                       </div>
 
                       {cmd.numDecks > 0 && (
-                        <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/75 border border-white/10 text-zinc-100 backdrop-blur-sm">
+                        <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md text-[11px] font-bold bg-black/75 border border-white/10 text-zinc-100 backdrop-blur-sm">
                           {cmd.numDecks.toLocaleString('pt-BR')} decks
                         </span>
                       )}
@@ -922,7 +922,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
 
               <div className="flex-1 min-w-0 space-y-3.5 w-full">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 border border-amber-400/40 text-amber-200 inline-flex items-center gap-1">
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-accent-500/20 border border-accent-400/40 text-accent-200 inline-flex items-center gap-1">
                     <Crown className="w-3 h-3" />
                     EDHREC Dossiê
                   </span>
@@ -938,7 +938,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                     </span>
                   )}
                   {dossier.rank && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/15 border border-indigo-400/30 text-indigo-200">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-accent-500/15 border border-accent-400/30 text-accent-200">
                       Rank #{dossier.rank}
                     </span>
                   )}
@@ -951,7 +951,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setActiveSection('combos')}
-                      className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/40 text-violet-200 transition-colors"
+                      className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-accent-500/20 hover:bg-accent-500/30 border border-accent-400/40 text-accent-200 transition-colors"
                     >
                       {dossier.combosCount} combos
                     </button>
@@ -997,7 +997,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                           }`}
                         >
                           {t.label}{' '}
-                          <span className="text-zinc-500 text-[10px]">({t.count})</span>
+                          <span className="text-zinc-500 text-[11px]">({t.count})</span>
                         </button>
                       ))}
                       {dossier.themes.length > 6 && (
@@ -1042,7 +1042,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onRecommendWithCommander(dossier.commanderCard!)}
-                      className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-zinc-950 inline-flex items-center gap-1.5 transition-colors"
+                      className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-accent-500 hover:bg-accent-400 text-zinc-950 inline-flex items-center gap-1.5 transition-colors"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       Montar Deck Adaptado
@@ -1052,7 +1052,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenInMoxfield(dossier.commanderName)}
-                    className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-400/40 text-indigo-100 inline-flex items-center gap-1.5 transition-colors"
+                    className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-accent-600/25 hover:bg-accent-600/40 border border-accent-400/40 text-accent-100 inline-flex items-center gap-1.5 transition-colors"
                   >
                     <Globe className="w-3.5 h-3.5" />
                     Ver Listas no Moxfield
@@ -1068,7 +1068,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
             <div className="bg-zinc-900/70 border border-white/[0.08] rounded-2xl p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-amber-400" />
+                  <Layers className="w-3.5 h-3.5 text-accent-400" />
                   Média do Deck
                 </h3>
                 <span className="text-[11px] text-zinc-500">
@@ -1110,10 +1110,10 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                       key={bin.cmc}
                       className="flex-1 flex flex-col items-center gap-1 h-full justify-end"
                     >
-                      <span className="text-[10px] font-mono text-zinc-400">{bin.count}</span>
+                      <span className="text-[11px] font-mono text-zinc-400">{bin.count}</span>
                       <div className="w-full flex items-end justify-center h-20">
                         <div
-                          className="w-full max-w-[26px] rounded-t-md bg-gradient-to-t from-sky-600/80 to-cyan-400/90"
+                          className="w-full max-w-[26px] rounded-t-md bg-gradient-to-t from-sky-600/80 to-sky-400/90"
                           style={{ height: `${pct}%` }}
                         />
                       </div>
@@ -1209,7 +1209,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                   onClick={() => setActiveSection('combos')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
                     activeSection === 'combos'
-                      ? 'bg-violet-500/20 text-violet-200 border border-violet-400/40'
+                      ? 'bg-accent-500/20 text-accent-200 border border-accent-400/40'
                       : 'text-zinc-400 hover:text-white'
                   }`}
                 >
@@ -1222,7 +1222,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                   onClick={() => setActiveSection('similar')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
                     activeSection === 'similar'
-                      ? 'bg-indigo-500/20 text-indigo-200 border border-indigo-400/40'
+                      ? 'bg-accent-500/20 text-accent-200 border border-accent-400/40'
                       : 'text-zinc-400 hover:text-white'
                   }`}
                 >
@@ -1248,7 +1248,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                       onClick={() => setOwnershipFilter(opt.id)}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
                         ownershipFilter === opt.id
-                          ? 'bg-indigo-600/30 text-white'
+                          ? 'bg-accent-600/30 text-white'
                           : 'text-zinc-400 hover:text-zinc-200'
                       }`}
                     >
@@ -1274,14 +1274,14 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
 
           {/* Arena Filter Notice */}
           {hubArenaFilter && dossier.hiddenByArenaCount > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-indigo-500/10 border border-indigo-400/25 text-xs text-indigo-200">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-accent-500/10 border border-accent-400/25 text-xs text-accent-200">
               <span>
                 Modo <strong>Só Arena</strong> ativo: <strong>{dossier.hiddenByArenaCount}</strong> cartas exclusivas de Commander (Papel) estão ocultas.
               </span>
               <button
                 type="button"
                 onClick={() => setHubArenaFilter(false)}
-                className="font-bold text-white underline underline-offset-2 hover:text-indigo-100"
+                className="font-bold text-white underline underline-offset-2 hover:text-accent-100"
               >
                 Mostrar lista completa do EDHREC
               </button>
@@ -1292,17 +1292,17 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
           {activeSection === 'combos' && (
             <div className="space-y-3">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Zap className="w-4 h-4 text-violet-400" />
+                <Zap className="w-4 h-4 text-accent-400" />
                 Combos Populares com {dossier.commanderName}
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {dossier.combos.map((combo, idx) => (
                   <div
                     key={`${combo.title}-${idx}`}
-                    className="bg-zinc-900/75 border border-white/[0.08] hover:border-violet-400/40 rounded-xl p-3.5 flex items-center justify-between gap-3 transition-colors"
+                    className="bg-zinc-900/75 border border-white/[0.08] hover:border-accent-400/40 rounded-xl p-3.5 flex items-center justify-between gap-3 transition-colors"
                   >
                     <div className="space-y-1.5 min-w-0">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 block">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 block">
                         Combo de {combo.cards.length} cartas
                       </span>
                       <div className="flex flex-wrap gap-1.5">
@@ -1324,7 +1324,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                                 rarity: 'rare',
                               })
                             }
-                            className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-violet-500/15 hover:bg-violet-500/30 border border-violet-400/30 text-violet-100 transition-colors"
+                            className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-accent-500/15 hover:bg-accent-500/30 border border-accent-400/30 text-accent-100 transition-colors"
                             title={`Ver carta ${piece}`}
                           >
                             {piece}
@@ -1354,7 +1354,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
           {activeSection === 'similar' && (
             <div className="space-y-3">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Flame className="w-4 h-4 text-amber-400" />
+                <Flame className="w-4 h-4 text-accent-400" />
                 Comandantes Similares
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
@@ -1376,7 +1376,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/20 to-transparent" />
                       {sim.ownedCount > 0 && (
-                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-600/90 text-white shadow">
+                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-600/90 text-white shadow">
                           Na Coleção
                         </span>
                       )}
@@ -1478,7 +1478,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                           className="absolute top-1.5 right-1.5"
                         />
                         {item.salt !== undefined && item.salt > 0 && (
-                          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-rose-600/90 text-white shadow">
+                          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-rose-600/90 text-white shadow">
                             Salt {item.salt}
                           </span>
                         )}
@@ -1491,8 +1491,8 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                           title={builder.activeDeck ? `Adicionar a "${builder.activeDeck.name}"` : 'Criar deck e adicionar'}
                           className={`absolute bottom-1.5 right-1.5 h-7 px-2 rounded-lg text-[11px] font-bold flex items-center gap-1 shadow-lg border transition-all ${
                             inDeck > 0
-                              ? 'bg-indigo-600 text-white border-indigo-400'
-                              : 'bg-black/80 hover:bg-indigo-600 text-zinc-100 border-white/20 sm:opacity-0 sm:group-hover:opacity-100'
+                              ? 'bg-accent-400 text-zinc-950 border-accent-400'
+                              : 'bg-black/80 hover:bg-accent-600 text-zinc-100 border-white/20 sm:opacity-0 sm:group-hover:opacity-100'
                           }`}
                         >
                           <Plus className="w-3.5 h-3.5" />
@@ -1504,7 +1504,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                         <p className="text-[11px] font-semibold text-zinc-100 truncate">
                           {item.name}
                         </p>
-                        <div className="flex items-center justify-between gap-1.5 text-[10px] tabular-nums">
+                        <div className="flex items-center justify-between gap-1.5 text-[11px] tabular-nums">
                           {item.inclusionPct !== undefined ? (
                             <span
                               className="inline-flex items-center gap-1 text-zinc-300"
@@ -1525,7 +1525,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                             <span
                               className={`inline-flex items-center gap-0.5 font-semibold ${
                                 item.synergyPct >= 30
-                                  ? 'text-amber-300'
+                                  ? 'text-accent-300'
                                   : item.synergyPct >= 0
                                     ? 'text-emerald-300/90'
                                     : 'text-zinc-500'
@@ -1539,7 +1539,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                         {item.inclusionPct !== undefined && (
                           <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-white/[0.03]">
                             <div
-                              className="h-full bg-gradient-to-r from-sky-400/80 via-indigo-400/80 to-amber-300/80"
+                              className="h-full bg-gradient-to-r from-sky-400/80 via-accent-400/80 to-accent-300/80"
                               style={{ width: `${Math.min(100, Math.max(6, item.inclusionPct))}%` }}
                             />
                           </div>

@@ -368,7 +368,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Hero Header */}
-      <div className="relative rounded-2xl overflow-hidden bg-[#15171e] border border-white/[0.07] shadow-sm">
+      <div className="relative rounded-2xl overflow-hidden bg-surface border border-white/[0.07] shadow-sm">
         {heroCard && (
           <div className="absolute inset-0 h-40 w-full overflow-hidden">
             <CardImage
@@ -379,7 +379,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
               className="w-full h-full object-cover filter brightness-[0.45] blur-[1px]"
               fallback={null}
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#15171e]/70 to-[#15171e]" />
+            <div className="absolute inset-0 bg-gradient-to-b from-transparent via-surface/70 to-surface" />
           </div>
         )}
 
@@ -413,11 +413,11 @@ export const DeckView: React.FC<DeckViewProps> = ({
                   onBlur={handleSaveName}
                   onKeyDown={e => e.key === 'Enter' && handleSaveName()}
                   autoFocus
-                  className="px-3 py-1.5 bg-black/60 border border-violet-500 rounded-xl text-lg font-bold text-white w-full focus:outline-hidden"
+                  className="px-3 py-1.5 bg-black/60 border border-accent-500 rounded-xl text-lg font-bold text-white w-full focus:outline-hidden"
                 />
                 <button
                   onClick={handleSaveName}
-                  className="px-3 py-1.5 bg-violet-600 text-white rounded-xl text-xs font-semibold"
+                  className="px-3 py-1.5 bg-accent-400 text-zinc-950 rounded-xl text-xs font-semibold"
                 >
                   Salvar
                 </button>
@@ -499,12 +499,12 @@ export const DeckView: React.FC<DeckViewProps> = ({
                 onClick={() => setActiveTab('suggestions')}
                 className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all shrink-0 whitespace-nowrap ${
                   activeTab === 'suggestions'
-                    ? 'bg-amber-500/20 text-amber-200 border border-amber-500/35 shadow-xs'
+                    ? 'bg-accent-500/20 text-accent-200 border border-accent-500/35 shadow-xs'
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
                 title="Cartas com maior sinergia no EDHREC válidas para este deck no Arena"
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <Sparkles className="w-3.5 h-3.5 text-accent-400" />
                 <span>Sugestões (EDHREC)</span>
               </button>
               <button
@@ -533,7 +533,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
               {!isSaved && (
                 <button
                   onClick={() => onUpdateDeck(deck)}
-                  className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors"
+                  className="px-3 py-1.5 bg-accent-500 hover:bg-accent-400 text-zinc-950 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors"
                   title="Salvar em Meus Decks"
                 >
                   <Bookmark className="w-3.5 h-3.5" />
@@ -576,7 +576,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
                 className="px-3 py-1.5 bg-zinc-800/80 hover:bg-zinc-700 text-zinc-200 rounded-xl text-xs font-medium flex items-center gap-1.5 border border-white/[0.06] transition-colors"
                 title="Simulador de Mão Bo1"
               >
-                <Dice6 className="w-3.5 h-3.5 text-violet-400" />
+                <Dice6 className="w-3.5 h-3.5 text-accent-400" />
                 <span>Playtest</span>
               </button>
 
@@ -586,7 +586,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
                   .reduce((s, c) => s + c.count, 0) > 100 && (
                 <button
                   onClick={() => setOptimizerMode('trim_brawl')}
-                  className="px-3 py-1.5 bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/40 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                  className="px-3 py-1.5 bg-accent-600/20 hover:bg-accent-600/30 text-accent-300 border border-accent-500/40 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
                   title="Reduzir deck Brawl para exatamente 100 cartas"
                 >
                   <Scissors className="w-3.5 h-3.5" />
@@ -607,7 +607,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
 
               <button
                 onClick={() => setShowExport(true)}
-                className="px-3 py-1.5 bg-violet-600 hover:bg-violet-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors"
+                className="px-3 py-1.5 bg-accent-400 hover:bg-accent-300 text-zinc-950 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors"
                 title="Copiar para MTGA"
               >
                 <Share2 className="w-3.5 h-3.5" />
@@ -645,11 +645,11 @@ export const DeckView: React.FC<DeckViewProps> = ({
         />
       ) : activeTab === 'suggestions' ? (
         <div className="space-y-4">
-          <div className="bg-[#15171e] border border-white/[0.06] rounded-2xl p-3.5 space-y-3">
+          <div className="bg-surface border border-white/[0.06] rounded-2xl p-3.5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-amber-400" />
+                  <Sparkles className="w-4 h-4 text-accent-400" />
                   <span>Cartas Legais para Este Deck (EDHREC + Arena)</span>
                 </h3>
                 <p className="text-[11px] text-zinc-400 mt-0.5">
@@ -689,7 +689,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
                   onClick={() => setEdhCat(cat.id)}
                   className={`px-2.5 py-1 rounded-lg border font-medium transition-colors ${
                     edhCat === cat.id
-                      ? 'bg-indigo-600/25 border-indigo-500/45 text-indigo-200'
+                      ? 'bg-accent-600/25 border-accent-500/45 text-accent-200'
                       : 'bg-zinc-900/70 border-white/[0.06] text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
@@ -701,7 +701,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
 
           {isLoadingEdhSuggestions ? (
             <div className="py-14 flex flex-col items-center justify-center gap-2 text-xs text-zinc-400">
-              <Loader2 className="w-6 h-6 animate-spin text-amber-400" />
+              <Loader2 className="w-6 h-6 animate-spin text-accent-400" />
               <span>Consultando EDHREC e validando legalidade no Arena...</span>
             </div>
           ) : (() => {
@@ -712,7 +712,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
             });
             if (filtered.length === 0) {
               return (
-                <div className="py-12 text-center text-xs text-zinc-400 bg-[#15171e] border border-white/[0.06] rounded-2xl">
+                <div className="py-12 text-center text-xs text-zinc-400 bg-surface border border-white/[0.06] rounded-2xl">
                   Nenhuma sugestão encontrada com esses filtros para este deck.
                 </div>
               );
@@ -722,7 +722,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
                 {filtered.slice(0, 60).map((s) => (
                   <div
                     key={s.card.id}
-                    className="group bg-zinc-900/80 border border-white/[0.08] hover:border-amber-500/45 rounded-xl overflow-hidden flex flex-col justify-between transition-colors"
+                    className="group bg-zinc-900/80 border border-white/[0.08] hover:border-accent-500/45 rounded-xl overflow-hidden flex flex-col justify-between transition-colors"
                   >
                     <button
                       type="button"
@@ -738,11 +738,11 @@ export const DeckView: React.FC<DeckViewProps> = ({
                           className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform"
                         />
                         {s.ownedCount > 0 && (
-                          <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-emerald-600/90 text-white text-[10px] font-bold shadow">
+                          <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-emerald-600/90 text-white text-[11px] font-bold shadow">
                             {s.ownedCount}× posse
                           </div>
                         )}
-                        <div className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/80 border border-white/15 text-[9px] font-semibold text-zinc-200">
+                        <div className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/80 border border-white/15 text-[11px] font-semibold text-zinc-200">
                           {s.categoryLabel}
                         </div>
                       </div>
@@ -750,9 +750,9 @@ export const DeckView: React.FC<DeckViewProps> = ({
                         <div className="text-xs font-semibold text-white truncate" title={s.card.name}>
                           {s.card.name}
                         </div>
-                        <div className="flex flex-wrap items-center gap-1 text-[10px] text-zinc-400">
+                        <div className="flex flex-wrap items-center gap-1 text-[11px] text-zinc-400">
                           {s.synergyPct !== undefined && s.synergyPct > 0 && (
-                            <span className="text-amber-300 font-semibold">+{s.synergyPct}% sin.</span>
+                            <span className="text-accent-300 font-semibold">+{s.synergyPct}% sin.</span>
                           )}
                           {s.inclusionPct !== undefined && (
                             <span>• {s.inclusionPct}% decks</span>
@@ -765,7 +765,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleAddCard(s.card, 'main')}
-                        className="w-full py-1.5 rounded-lg bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-500/40 text-indigo-100 text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors"
+                        className="w-full py-1.5 rounded-lg bg-accent-600/25 hover:bg-accent-600/40 border border-accent-500/40 text-accent-100 text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors"
                       >
                         <Plus className="w-3 h-3" />
                         <span>Adicionar</span>
@@ -780,7 +780,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
       ) : (
         <div className="space-y-4">
           {/* Controls Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-[#15171e] border border-white/[0.06] rounded-xl p-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-surface border border-white/[0.06] rounded-xl p-2.5">
             <div className="flex items-center gap-1 text-xs">
               {(['type', 'cmc', 'rarity'] as GroupByMode[]).map(mode => (
                 <button
@@ -824,7 +824,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
                   onClick={() => setShowSearch(true)}
                   className="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/[0.08] rounded-xl text-xs font-medium transition-all active:scale-95"
                 >
-                  <Plus className="w-3.5 h-3.5 text-violet-400" />
+                  <Plus className="w-3.5 h-3.5 text-accent-400" />
                   <span>Adicionar Cartas</span>
                 </button>
               )}
@@ -852,7 +852,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
                       return (
                         <div
                           key={`${item.card.id}-${idx}`}
-                          className="group flex items-center justify-between p-2 rounded-xl bg-[#15171e]/90 hover:bg-[#1a1c25] border border-white/[0.05] hover:border-white/[0.1] transition-all"
+                          className="group flex items-center justify-between p-2 rounded-xl bg-surface/90 hover:bg-elevated border border-white/[0.05] hover:border-white/[0.1] transition-all"
                         >
                           <div
                             className="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer"
@@ -862,16 +862,16 @@ export const DeckView: React.FC<DeckViewProps> = ({
                               {item.count}×
                             </span>
 
-                            <span className="text-xs font-medium text-white group-hover:text-violet-300 transition-colors truncate">
+                            <span className="text-xs font-medium text-white group-hover:text-accent-300 transition-colors truncate">
                               {item.card.name}
                             </span>
 
                             {collection && !isBasic && (
                               <span
-                                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 flex items-center gap-1 ${
+                                className={`px-1.5 py-0.5 rounded text-[11px] font-semibold shrink-0 flex items-center gap-1 ${
                                   isComplete
                                     ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-500/20'
-                                    : 'bg-zinc-800 text-amber-300 border border-amber-500/20'
+                                    : 'bg-zinc-800 text-accent-300 border border-accent-500/20'
                                 }`}
                                 title={
                                   isComplete
@@ -897,7 +897,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
                                   e.stopPropagation();
                                   openSubstitutions(item);
                                 }}
-                                className="px-1.5 py-0.5 rounded bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 text-[10px] font-medium flex items-center gap-1 shrink-0 transition-colors"
+                                className="px-1.5 py-0.5 rounded bg-accent-500/15 hover:bg-accent-500/25 border border-accent-500/30 text-accent-300 text-[11px] font-medium flex items-center gap-1 shrink-0 transition-colors"
                                 title="Ver sugestões de cartas parecidas"
                               >
                                 <ArrowLeftRight className="w-2.5 h-2.5" />
@@ -909,7 +909,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
                           </div>
 
                           <div className="flex items-center gap-1 shrink-0 ml-2">
-                            <span className="text-[10px] text-zinc-500 font-mono hidden sm:inline mr-2">
+                            <span className="text-[11px] text-zinc-500 font-mono hidden sm:inline mr-2">
                               {item.card.set} #{item.card.collector_number}
                             </span>
                             {(!isSaved || deck.isCustom) && (
@@ -946,7 +946,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
                       return (
                         <div
                           key={`${item.card.id}-${idx}`}
-                          className="group relative flex flex-col rounded-xl overflow-hidden border border-white/[0.08] bg-zinc-950 hover:border-violet-500 transition-all cursor-pointer shadow-sm"
+                          className="group relative flex flex-col rounded-xl overflow-hidden border border-white/[0.08] bg-zinc-950 hover:border-accent-500 transition-all cursor-pointer shadow-sm"
                           onClick={() => setSelectedCard(item.card)}
                         >
                           <div className="aspect-[5/7] relative overflow-hidden bg-zinc-900">
@@ -964,10 +964,10 @@ export const DeckView: React.FC<DeckViewProps> = ({
 
                             {collection && !isBasic && (
                               <div
-                                className={`absolute top-1 right-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold backdrop-blur-md border ${
+                                className={`absolute top-1 right-1 px-1.5 py-0.5 rounded-md text-[11px] font-semibold backdrop-blur-md border ${
                                   isComplete
                                     ? 'bg-emerald-950/90 text-emerald-300 border-emerald-500/30'
-                                    : 'bg-zinc-900/90 text-amber-300 border-amber-500/30'
+                                    : 'bg-zinc-900/90 text-accent-300 border-accent-500/30'
                                 }`}
                               >
                                 {isComplete ? '✓' : `Falta ${item.count - owned}`}
@@ -981,7 +981,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
                                   e.stopPropagation();
                                   openSubstitutions(item);
                                 }}
-                                className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-indigo-600/90 hover:bg-indigo-500 text-white text-[10px] font-semibold flex items-center gap-1 shadow-md transition-colors"
+                                className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-accent-600/90 hover:bg-accent-400 text-zinc-950 text-[11px] font-semibold flex items-center gap-1 shadow-md transition-colors"
                                 title="Substituir carta por alternativa similar"
                               >
                                 <ArrowLeftRight className="w-2.5 h-2.5" />
@@ -990,7 +990,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
                             )}
                           </div>
 
-                          <div className="p-2 bg-[#15171e] flex items-center justify-between text-xs">
+                          <div className="p-2 bg-surface flex items-center justify-between text-xs">
                             <span className="font-medium text-zinc-200 truncate max-w-[70%]">
                               {item.card.name}
                             </span>
@@ -1079,13 +1079,13 @@ export const DeckView: React.FC<DeckViewProps> = ({
           onClick={() => setSubTarget(null)}
         >
           <div
-            className="bg-[#12141c] border border-white/[0.1] rounded-2xl w-full max-w-lg max-h-[85vh] overflow-hidden flex flex-col shadow-2xl"
+            className="bg-surface border border-white/[0.1] rounded-2xl w-full max-w-lg max-h-[85vh] overflow-hidden flex flex-col shadow-2xl"
             onClick={e => e.stopPropagation()}
           >
             <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between">
               <div className="min-w-0">
                 <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <ArrowLeftRight className="w-4 h-4 text-indigo-400 shrink-0" />
+                  <ArrowLeftRight className="w-4 h-4 text-accent-400 shrink-0" />
                   <span>Substituir: {subTarget.card.name}</span>
                 </h3>
                 <p className="text-[11px] text-zinc-400 mt-0.5">
@@ -1104,7 +1104,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
             <div className="p-4 overflow-y-auto space-y-2.5">
               {isLoadingSubs ? (
                 <div className="py-10 flex flex-col items-center justify-center gap-2 text-zinc-400 text-xs">
-                  <Loader2 className="w-5 h-5 animate-spin text-indigo-400" />
+                  <Loader2 className="w-5 h-5 animate-spin text-accent-400" />
                   <span>Analisando função da carta e buscando substitutas no Arena...</span>
                 </div>
               ) : subSuggestions.length > 0 ? (
@@ -1113,7 +1113,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
                   return (
                     <div
                       key={sug.card.id}
-                      className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-zinc-900/70 border border-white/[0.07] hover:border-indigo-500/40 transition-colors"
+                      className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-zinc-900/70 border border-white/[0.07] hover:border-accent-500/40 transition-colors"
                     >
                       <div
                         className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer"
@@ -1135,14 +1135,14 @@ export const DeckView: React.FC<DeckViewProps> = ({
                             </span>
                             <ManaSymbols manaCost={sug.card.mana_cost} size="sm" />
                           </div>
-                          <span className="text-[10px] text-zinc-400 block truncate mt-0.5">
+                          <span className="text-[11px] text-zinc-400 block truncate mt-0.5">
                             {sug.card.type_line}
                           </span>
                           <span
-                            className={`inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                            className={`inline-block mt-1 px-1.5 py-0.5 rounded text-[11px] font-semibold ${
                               sug.ownedCount > 0
                                 ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                                : 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30'
+                                : 'bg-accent-500/15 text-accent-300 border border-accent-500/30'
                             }`}
                           >
                             {sug.reason}
@@ -1152,7 +1152,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleReplaceCard(sug.card)}
-                        className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shrink-0 transition-colors"
+                        className="px-3 py-1.5 bg-accent-400 hover:bg-accent-300 text-zinc-950 rounded-lg text-xs font-semibold shrink-0 transition-colors"
                       >
                         Trocar
                       </button>

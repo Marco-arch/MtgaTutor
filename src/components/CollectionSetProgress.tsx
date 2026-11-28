@@ -240,16 +240,16 @@ export const CollectionSetProgress: React.FC<CollectionSetProgressProps> = ({
   const displayedSets = expanded ? setStats : setStats.slice(0, 3);
 
   return (
-    <div className="bg-[#12141c] border border-white/[0.08] rounded-2xl overflow-hidden">
+    <div className="bg-surface border border-white/[0.08] rounded-2xl overflow-hidden">
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
         className="w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-white/[0.02] transition-colors"
       >
         <div className="flex items-center gap-2 text-xs font-bold text-zinc-200 min-w-0">
-          <Package className="w-4 h-4 text-cyan-400 shrink-0" />
+          <Package className="w-4 h-4 text-sky-400 shrink-0" />
           <span className="truncate">Progresso por Coleção (Sets)</span>
-          <span className="px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-[10px] text-cyan-200 font-semibold whitespace-nowrap shrink-0">
+          <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-[11px] text-sky-200 font-semibold whitespace-nowrap shrink-0">
             {setStats.length} coleções
           </span>
         </div>
@@ -284,8 +284,8 @@ export const CollectionSetProgress: React.FC<CollectionSetProgressProps> = ({
               onClick={() => onSelectSet(isSelected ? '' : st.code)}
               className={`p-2.5 rounded-xl border text-left transition-all flex items-center gap-3 ${
                 isSelected
-                  ? 'bg-cyan-500/15 border-cyan-400/80 ring-1 ring-cyan-400/60 shadow-[0_0_22px_rgba(34,211,238,0.35)]'
-                  : 'bg-zinc-950/65 border-white/[0.07] hover:border-cyan-400/40 hover:bg-zinc-900/80'
+                  ? 'bg-sky-500/15 border-sky-400/80 ring-1 ring-sky-400/60 shadow-[0_0_22px_rgba(34,211,238,0.35)]'
+                  : 'bg-zinc-950/65 border-white/[0.07] hover:border-sky-400/40 hover:bg-zinc-900/80'
               }`}
             >
               {/* MTGA Circular Medallion Ring */}
@@ -323,29 +323,29 @@ export const CollectionSetProgress: React.FC<CollectionSetProgressProps> = ({
                       loading="lazy"
                     />
                   ) : (
-                    <span className="text-[9px] font-bold text-zinc-200">{st.code}</span>
+                    <span className="text-[11px] font-bold text-zinc-200">{st.code}</span>
                   )}
                 </div>
               </div>
 
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className={`font-semibold truncate ${isSelected ? 'text-cyan-100' : 'text-zinc-100'}`}>
+                  <span className={`font-semibold truncate ${isSelected ? 'text-sky-100' : 'text-zinc-100'}`}>
                     {st.name}
                   </span>
-                  <span className={`font-bold shrink-0 ${isSelected ? 'text-cyan-300' : 'text-zinc-300'}`}>
+                  <span className={`font-bold shrink-0 ${isSelected ? 'text-sky-300' : 'text-zinc-300'}`}>
                     {st.pct}%
                   </span>
                 </div>
                 <div className="w-full h-1.5 bg-zinc-800/90 rounded-full overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all bg-gradient-to-r from-cyan-500 to-sky-300 ${
+                    className={`h-full rounded-full transition-all bg-gradient-to-r from-sky-500 to-sky-300 ${
                       isSelected ? 'shadow-[0_0_8px_rgba(34,211,238,0.85)]' : ''
                     }`}
                     style={{ width: `${Math.max(2, st.pct)}%` }}
                   />
                 </div>
-                <div className="flex items-center justify-between text-[10px] text-zinc-400">
+                <div className="flex items-center justify-between text-[11px] text-zinc-400">
                   <span>{st.code}</span>
                   <span className="font-mono">
                     {st.ownedCopies.toLocaleString('pt-BR')}/{st.totalCopies.toLocaleString('pt-BR')}
@@ -359,7 +359,7 @@ export const CollectionSetProgress: React.FC<CollectionSetProgressProps> = ({
 
       {/* MTGA Detailed Breakdown for Selected Set */}
       {activeSet && activeBreakdown && (
-        <div className="px-4 py-3.5 border-t border-cyan-500/25 bg-gradient-to-b from-cyan-950/25 to-zinc-950/80 space-y-3">
+        <div className="px-4 py-3.5 border-t border-sky-500/25 bg-gradient-to-b from-sky-950/25 to-zinc-950/80 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               {activeSet.iconUrl && (
@@ -372,7 +372,7 @@ export const CollectionSetProgress: React.FC<CollectionSetProgressProps> = ({
               <div>
                 <h4 className="text-sm font-bold text-white flex items-center gap-2">
                   <span>{activeSet.name}</span>
-                  <span className="text-xs font-semibold text-cyan-300">{activeBreakdown.pct}%</span>
+                  <span className="text-xs font-semibold text-sky-300">{activeBreakdown.pct}%</span>
                 </h4>
                 {activeSet.releasedAt && (
                   <p className="text-[11px] text-zinc-400">
@@ -383,7 +383,7 @@ export const CollectionSetProgress: React.FC<CollectionSetProgressProps> = ({
             </div>
 
             <div className="flex items-center gap-2 text-xs font-mono text-zinc-300">
-              {loadingTotals && <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />}
+              {loadingTotals && <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400" />}
               <span>
                 {activeSet.ownedCopies.toLocaleString('pt-BR')} / {activeBreakdown.totalCopies.toLocaleString('pt-BR')} cópias
               </span>
@@ -405,7 +405,7 @@ export const CollectionSetProgress: React.FC<CollectionSetProgressProps> = ({
                     </span>
                     <div className="flex-1 h-2 bg-zinc-900 rounded-full overflow-hidden border border-white/[0.06]">
                       <div
-                        className="h-full bg-gradient-to-r from-cyan-500 to-sky-300 shadow-[0_0_8px_rgba(34,211,238,0.65)] rounded-full transition-all"
+                        className="h-full bg-gradient-to-r from-sky-500 to-sky-300 shadow-[0_0_8px_rgba(34,211,238,0.65)] rounded-full transition-all"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -428,7 +428,7 @@ export const CollectionSetProgress: React.FC<CollectionSetProgressProps> = ({
                     </span>
                     <div className="flex-1 h-2 bg-zinc-900 rounded-full overflow-hidden border border-white/[0.06]">
                       <div
-                        className="h-full bg-gradient-to-r from-cyan-500 to-sky-300 shadow-[0_0_8px_rgba(34,211,238,0.65)] rounded-full transition-all"
+                        className="h-full bg-gradient-to-r from-sky-500 to-sky-300 shadow-[0_0_8px_rgba(34,211,238,0.65)] rounded-full transition-all"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -441,13 +441,13 @@ export const CollectionSetProgress: React.FC<CollectionSetProgressProps> = ({
       )}
 
       {expanded && packRoi.length > 0 && (
-        <div className="px-4 py-3 border-t border-white/[0.06] bg-amber-950/15 space-y-2">
+        <div className="px-4 py-3 border-t border-white/[0.06] bg-accent-950/15 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-accent-300 flex items-center gap-1.5">
               <Coins className="w-3.5 h-3.5" />
               Onde Gastar Ouro (Melhores Pacotes p/ Seus Decks)
             </span>
-            <span className="text-[10px] text-zinc-400">Toque para filtrar a coleção</span>
+            <span className="text-[11px] text-zinc-400">Toque para filtrar a coleção</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             {packRoi.map((roi) => (
@@ -455,19 +455,19 @@ export const CollectionSetProgress: React.FC<CollectionSetProgressProps> = ({
                 key={roi.setCode}
                 type="button"
                 onClick={() => onSelectSet(roi.setCode)}
-                className="text-left p-2.5 rounded-xl bg-zinc-950/70 hover:bg-zinc-900 border border-amber-500/25 hover:border-amber-400/50 transition-colors space-y-1"
+                className="text-left p-2.5 rounded-xl bg-zinc-950/70 hover:bg-zinc-900 border border-accent-500/25 hover:border-accent-400/50 transition-colors space-y-1"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-white truncate">
                     {roi.setCode} — {roi.setName}
                   </span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold shrink-0">
+                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-accent-500/20 text-accent-300 font-bold shrink-0">
                     {roi.decksImpacted} deck(s)
                   </span>
                 </div>
-                <div className="text-[10px] text-zinc-400">
-                  Faltam <strong className="text-amber-300">{roi.missingMythics}M</strong> •{' '}
-                  <strong className="text-amber-200">{roi.missingRares}R</strong> ({roi.sampleCards.slice(0, 2).join(', ')})
+                <div className="text-[11px] text-zinc-400">
+                  Faltam <strong className="text-accent-300">{roi.missingMythics}M</strong> •{' '}
+                  <strong className="text-accent-200">{roi.missingRares}R</strong> ({roi.sampleCards.slice(0, 2).join(', ')})
                 </div>
               </button>
             ))}

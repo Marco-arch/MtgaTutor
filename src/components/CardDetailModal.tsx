@@ -327,7 +327,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-xs animate-in fade-in duration-150 touch-none"
     >
       <div
-        className="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto overscroll-contain touch-pan-y bg-[#15171e] border border-white/[0.1] rounded-2xl shadow-2xl p-4 sm:p-5 text-zinc-200 space-y-5"
+        className="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto overscroll-contain touch-pan-y bg-surface border border-white/[0.1] rounded-2xl shadow-2xl p-4 sm:p-5 text-zinc-200 space-y-5"
         onClick={e => e.stopPropagation()}
       >
         {/* Top bar */}
@@ -390,7 +390,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
             {onFindSubstitutions && currentCard && (
               <button
                 onClick={() => onFindSubstitutions(currentCard)}
-                className="px-2.5 py-1 rounded-lg bg-violet-600/20 hover:bg-violet-600/30 border border-violet-500/30 text-violet-300 text-xs font-medium flex items-center gap-1.5 transition-colors"
+                className="px-2.5 py-1 rounded-lg bg-accent-600/20 hover:bg-accent-600/30 border border-accent-500/30 text-accent-300 text-xs font-medium flex items-center gap-1.5 transition-colors"
                 title="Ver boas substituições para esta carta"
               >
                 <Sparkles className="w-3.5 h-3.5" />
@@ -440,7 +440,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                 onClick={() => setFaceIdx(prev => (prev === 0 ? 1 : 0))}
                 className="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-white/[0.08] text-[11px] font-semibold text-zinc-200 flex items-center gap-1.5 transition-colors"
               >
-                <RefreshCw className="w-3 h-3 text-indigo-400" />
+                <RefreshCw className="w-3 h-3 text-accent-400" />
                 <span>Virar carta ({faceIdx === 0 ? 'Frente' : 'Verso'})</span>
               </button>
             )}
@@ -469,7 +469,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                   </span>
                 )}
                 {currentCard.loyalty && (
-                  <span className="px-2.5 py-1 bg-purple-950/70 text-purple-300 rounded-lg border border-purple-800">
+                  <span className="px-2.5 py-1 bg-accent-950/70 text-accent-300 rounded-lg border border-accent-800">
                     Lealdade: {currentCard.loyalty}
                   </span>
                 )}
@@ -507,7 +507,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                     owned > 0
                       ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
                       : wcAvail > 0
-                      ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+                      ? 'bg-accent-500/10 border-accent-500/30 text-accent-200'
                       : 'bg-red-500/10 border-red-500/30 text-red-200'
                   }`}
                 >
@@ -525,10 +525,10 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
 
             {Object.keys(legalities).length > 0 && (
               <div className="pt-1">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 block mb-1.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 block mb-1.5">
                   Legalidade MTGA
                 </span>
-                <div className="grid grid-cols-4 gap-1.5 text-[10px]">
+                <div className="grid grid-cols-4 gap-1.5 text-[11px]">
                   {[
                     { name: 'Comp. Brawl', key: 'competitivebrawl' },
                     { name: 'Std Brawl', key: 'standardbrawl' },
@@ -562,7 +562,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
               {isOriginalCard && onAddCard && (
                 <button
                   onClick={() => onAddCard(currentCard)}
-                  className="flex-1 py-2 px-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                  className="flex-1 py-2 px-3 bg-accent-400 hover:bg-accent-300 text-zinc-950 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Adicionar ({countInDeck})</span>
@@ -599,15 +599,15 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
 
             {/* Global Quick Deck Builder (available anywhere outside DeckView) */}
             {!onAddCard && (
-              <div className="p-3 rounded-xl bg-indigo-950/25 border border-indigo-500/25 space-y-2.5">
+              <div className="p-3 rounded-xl bg-accent-950/25 border border-accent-500/25 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-300">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-accent-300">
                     Montando Deck
                   </span>
                   <button
                     type="button"
                     onClick={() => builder.createDeck()}
-                    className="px-2 py-0.5 rounded-md bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/40 text-[11px] font-semibold text-indigo-200 transition-colors"
+                    className="px-2 py-0.5 rounded-md bg-accent-500/20 hover:bg-accent-500/35 border border-accent-400/40 text-[11px] font-semibold text-accent-200 transition-colors"
                   >
                     + Novo Deck
                   </button>
@@ -617,7 +617,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                   <select
                     value={builder.activeDeck?.id || builder.decks[0]?.id || ''}
                     onChange={(e) => builder.setActiveDeckId(e.target.value || null)}
-                    className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-white/[0.1] text-xs text-white focus:outline-none focus:border-indigo-400"
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-white/[0.1] text-xs text-white focus:outline-none focus:border-accent-400"
                   >
                     {builder.decks.map((d) => (
                       <option key={d.id} value={d.id}>
@@ -642,7 +642,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                         onClick={() =>
                           builder.addCard(currentCard, { deckId: targetDeck?.id })
                         }
-                        className="flex-1 py-2 px-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                        className="flex-1 py-2 px-3 bg-accent-400 hover:bg-accent-300 text-zinc-950 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
                       >
                         <Plus className="w-4 h-4" />
                         <span>
@@ -672,7 +672,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                               asCommander: true,
                             })
                           }
-                          className="py-2 px-2.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition-colors"
+                          className="py-2 px-2.5 bg-accent-500/20 hover:bg-accent-500/30 text-accent-200 border border-accent-400/40 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition-colors"
                           title="Definir como Comandante deste deck"
                         >
                           <Compass className="w-3.5 h-3.5" />
@@ -720,7 +720,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenLore(lorePw.id)}
-                    className="py-2 px-3 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                    className="py-2 px-3 bg-accent-500/20 hover:bg-accent-500/30 border border-accent-400/40 text-accent-200 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <BookOpen className="w-3.5 h-3.5" />
                     <span>Lore: {lorePw.name}</span>
@@ -736,18 +736,18 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
           <div className="pt-4 border-t border-white/[0.08] space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-amber-400" />
-                <h4 className="text-xs font-bold uppercase tracking-wider text-amber-200">
+                <BookOpen className="w-4 h-4 text-accent-400" />
+                <h4 className="text-xs font-bold uppercase tracking-wider text-accent-200">
                   Spellbook, Conjure & Cartas Mencionadas
                 </h4>
                 {relatedCards.length > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-[10px] font-bold text-amber-300">
+                  <span className="px-1.5 py-0.5 rounded-full bg-accent-500/15 border border-accent-400/30 text-[11px] font-bold text-accent-300">
                     {relatedCards.length}
                   </span>
                 )}
               </div>
               {isLoadingRelated && (
-                <Loader2 className="w-3.5 h-3.5 text-amber-400 animate-spin" />
+                <Loader2 className="w-3.5 h-3.5 text-accent-400 animate-spin" />
               )}
             </div>
 
@@ -786,7 +786,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                           });
                         }
                       }}
-                      className="group text-left bg-zinc-900/80 hover:bg-zinc-800/90 border border-white/[0.08] hover:border-amber-400/40 rounded-xl overflow-hidden transition-all flex flex-col"
+                      className="group text-left bg-zinc-900/80 hover:bg-zinc-800/90 border border-white/[0.08] hover:border-accent-400/40 rounded-xl overflow-hidden transition-all flex flex-col"
                     >
                       <div className="relative aspect-[5/7] w-full bg-zinc-950 overflow-hidden">
                         <CardImage
@@ -796,7 +796,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                           version="normal"
                           className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform"
                         />
-                        <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-amber-500/90 text-zinc-950 shadow">
+                        <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-accent-500/90 text-zinc-950 shadow">
                           {catLabel}
                         </span>
                         {col && rel.category !== 'token' && (
@@ -813,7 +813,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                           {rel.name}
                         </p>
                         {rel.typeLine && (
-                          <p className="text-[10px] text-zinc-400 truncate">{rel.typeLine}</p>
+                          <p className="text-[11px] text-zinc-400 truncate">{rel.typeLine}</p>
                         )}
                       </div>
                     </button>
@@ -833,11 +833,11 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                 onClick={() => setDetailTab('synergies')}
                 className={`px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1.5 transition-colors ${
                   detailTab === 'synergies'
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-accent-400 text-zinc-950'
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                <Sparkles className="w-3.5 h-3.5 text-accent-300" />
                 <span>Sinergias (EDHREC)</span>
               </button>
               <button
@@ -845,11 +845,11 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                 onClick={() => setDetailTab('combos')}
                 className={`px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1.5 transition-colors ${
                   detailTab === 'combos'
-                    ? 'bg-amber-600/30 text-amber-100 border border-amber-500/40'
+                    ? 'bg-accent-600/30 text-accent-100 border border-accent-500/40'
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                <Zap className="w-3.5 h-3.5 text-amber-400" />
+                <Zap className="w-3.5 h-3.5 text-accent-400" />
                 <span>Combos</span>
               </button>
               <button
@@ -865,7 +865,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                 <span>Regras (Rulings)</span>
               </button>
             </div>
-            <span className="text-[10px] text-zinc-500">
+            <span className="text-[11px] text-zinc-500">
               {detailTab === 'synergies'
                 ? arenaOnly ? 'EDHREC • Filtrado MTGA' : 'EDHREC • Geral'
                 : detailTab === 'combos'
@@ -877,7 +877,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
           {detailTab === 'synergies' ? (
             isLoadingSynergy ? (
               <div className="py-6 flex items-center justify-center gap-2 text-xs text-zinc-400">
-                <Loader2 className="w-4 h-4 animate-spin text-indigo-400" />
+                <Loader2 className="w-4 h-4 animate-spin text-accent-400" />
                 <span>Buscando cartas com maior sinergia...</span>
               </div>
             ) : synergySections.length > 0 ? (
@@ -890,7 +890,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                         onClick={() => setActiveSectionIdx(idx)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 transition-colors ${
                           activeSectionIdx === idx
-                            ? 'bg-indigo-600 text-white font-semibold'
+                            ? 'bg-accent-400 text-zinc-950 font-semibold'
                             : 'bg-zinc-900 border border-white/[0.06] text-zinc-400 hover:text-zinc-200'
                         }`}
                       >
@@ -917,7 +917,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                             key={item.id + item.name}
                             onClick={() => handleInspectSynergyCard(item)}
                             disabled={loadingSynergyCardName === item.name}
-                            className="rounded-xl bg-zinc-900/70 hover:bg-zinc-800 border border-white/[0.07] hover:border-indigo-500/50 overflow-hidden flex flex-col text-left transition-all group"
+                            className="rounded-xl bg-zinc-900/70 hover:bg-zinc-800 border border-white/[0.07] hover:border-accent-500/50 overflow-hidden flex flex-col text-left transition-all group"
                           >
                             <div className="w-full aspect-[5/7] bg-zinc-950 relative overflow-hidden">
                               <CardImage
@@ -930,23 +930,23 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                                 className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                               />
                               {ownedQty > 0 && (
-                                <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-emerald-600/90 text-white text-[10px] font-bold shadow">
+                                <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-emerald-600/90 text-white text-[11px] font-bold shadow">
                                   {ownedQty}× posse
                                 </div>
                               )}
                               {loadingSynergyCardName === item.name && (
                                 <div className="absolute inset-0 bg-black/70 flex items-center justify-center">
-                                  <Loader2 className="w-5 h-5 text-indigo-400 animate-spin" />
+                                  <Loader2 className="w-5 h-5 text-accent-400 animate-spin" />
                                 </div>
                               )}
                             </div>
                             <div className="p-2 w-full space-y-1">
-                              <span className="text-xs font-semibold text-zinc-100 group-hover:text-indigo-300 line-clamp-1 block">
+                              <span className="text-xs font-semibold text-zinc-100 group-hover:text-accent-300 line-clamp-1 block">
                                 {item.name}
                               </span>
-                              <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                                 {item.synergyPct !== undefined && item.synergyPct > 0 && (
-                                  <span className="px-1.5 py-0.5 bg-amber-500/15 text-amber-300 border border-amber-500/25 rounded font-semibold">
+                                  <span className="px-1.5 py-0.5 bg-accent-500/15 text-accent-300 border border-accent-500/25 rounded font-semibold">
                                     +{item.synergyPct}% sinergia
                                   </span>
                                 )}
@@ -972,7 +972,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
           ) : detailTab === 'combos' ? (
             isLoadingCombos ? (
               <div className="py-6 flex items-center justify-center gap-2 text-xs text-zinc-400">
-                <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+                <Loader2 className="w-4 h-4 animate-spin text-accent-400" />
                 <span>Buscando combos no Commander Spellbook...</span>
               </div>
             ) : cardCombos.length === 0 ? (
@@ -999,7 +999,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                       ))}
                     </div>
                     {combo.produces.length > 0 && (
-                      <div className="text-[11px] text-amber-300 font-medium">
+                      <div className="text-[11px] text-accent-300 font-medium">
                         Resultado: {combo.produces.join(' • ')}
                       </div>
                     )}
@@ -1025,7 +1025,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
             <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
               {rulings.map((r, i) => (
                 <div key={i} className="p-2.5 rounded-xl bg-zinc-950/75 border border-white/[0.06] space-y-1">
-                  <div className="text-[10px] font-semibold text-sky-400">{r.published_at}</div>
+                  <div className="text-[11px] font-semibold text-sky-400">{r.published_at}</div>
                   <p className="text-xs text-zinc-300 leading-relaxed">{r.comment}</p>
                 </div>
               ))}

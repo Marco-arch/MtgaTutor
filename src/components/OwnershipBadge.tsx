@@ -18,7 +18,7 @@ export const OwnershipBadge: React.FC<OwnershipBadgeProps> = ({
   if (ownedCount > 0) {
     return (
       <span
-        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-600/95 text-white border border-emerald-400/40 shadow-sm tabular-nums ${className}`}
+        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-600/95 text-white border border-emerald-400/40 shadow-sm tabular-nums ${className}`}
         title={`Você possui ${ownedCount}x na coleção`}
       >
         {ownedCount}x
@@ -35,7 +35,7 @@ export const OwnershipBadge: React.FC<OwnershipBadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-zinc-950/90 text-rose-200 border border-rose-500/40 shadow-sm ${className}`}
+      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-zinc-950/90 text-rose-200 border border-rose-500/40 shadow-sm ${className}`}
       title="Carta faltando na sua coleção"
     >
       {validRarity && <MtgaRarityIcon rarity={validRarity} className="w-3 h-3 shrink-0" />}

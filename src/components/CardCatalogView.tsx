@@ -19,13 +19,13 @@ import { scryfallFetch } from '../services/scryfallClient';
 const SCRYFALL_SEARCH = 'https://api.scryfall.com/cards/search';
 
 const COLORS = [
-  { id: 'W', label: 'W', title: 'Branco', bg: 'bg-amber-100 text-amber-950 border-amber-300' },
+  { id: 'W', label: 'W', title: 'Branco', bg: 'bg-accent-100 text-accent-950 border-accent-300' },
   { id: 'U', label: 'U', title: 'Azul', bg: 'bg-blue-600 text-white border-blue-400' },
   { id: 'B', label: 'B', title: 'Preto', bg: 'bg-zinc-800 text-zinc-100 border-zinc-500' },
   { id: 'R', label: 'R', title: 'Vermelho', bg: 'bg-red-600 text-white border-red-400' },
   { id: 'G', label: 'G', title: 'Verde', bg: 'bg-emerald-600 text-white border-emerald-400' },
   { id: 'C', label: 'C', title: 'Incolor', bg: 'bg-zinc-600 text-white border-zinc-400' },
-  { id: 'M', label: 'M', title: 'Multicolorido (Dourado)', bg: 'bg-gradient-to-br from-[#D4AF37] to-[#8B6508] text-amber-950 border-[#F5D061]' },
+  { id: 'M', label: 'M', title: 'Multicolorido (Dourado)', bg: 'bg-gradient-to-br from-[#D4AF37] to-[#8B6508] text-accent-950 border-[#F5D061]' },
 ];
 
 const RARITIES = [
@@ -342,7 +342,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Filter Panel */}
-      <div className="bg-[#12141b] border border-white/[0.08] rounded-2xl p-3.5 space-y-2.5">
+      <div className="bg-surface border border-white/[0.08] rounded-2xl p-3.5 space-y-2.5">
         {/* Row 1: Card Name Search + General/Syntax Search + Syntax Guide + MTGA Toggle */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
           <div className="relative lg:col-span-4">
@@ -352,7 +352,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
               value={nameQuery}
               onChange={e => setNameQuery(e.target.value)}
               placeholder="Nome exato/trecho da carta (ex: Tamiyo)..."
-              className="w-full pl-9 pr-8 py-2 bg-zinc-900/90 border border-white/[0.08] rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-violet-500/60"
+              className="w-full pl-9 pr-8 py-2 bg-zinc-900/90 border border-white/[0.08] rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-accent-500/60"
             />
             {nameQuery && (
               <button
@@ -391,7 +391,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
               onClick={() => setShowFilters(prev => !prev)}
               className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-colors ${
                 showFilters || activeFilterCount > 0
-                  ? 'bg-violet-500/15 border-violet-500/40 text-violet-200'
+                  ? 'bg-accent-500/15 border-accent-500/40 text-accent-200'
                   : 'bg-zinc-900 border-white/[0.08] text-zinc-300 hover:text-white'
               }`}
               title="Mostrar ou ocultar filtros avançados"
@@ -515,7 +515,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
                       title={label}
                       className={`px-2.5 py-1.5 rounded-xl text-xs font-medium border flex items-center gap-1.5 transition-all ${
                         active
-                          ? 'bg-violet-600/25 border-violet-500/60 text-violet-200 shadow-xs'
+                          ? 'bg-accent-600/25 border-accent-500/60 text-accent-200 shadow-xs'
                           : 'bg-zinc-900 border-white/[0.08] text-zinc-400 hover:text-zinc-200 hover:border-white/20'
                       }`}
                     >
@@ -567,7 +567,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
                         title={c.title}
                         className={`w-7 h-7 rounded-full flex items-center justify-center border transition-all ${
                           active
-                            ? 'border-violet-400 bg-violet-500/20 scale-110 shadow-sm'
+                            ? 'border-accent-400 bg-accent-500/20 scale-110 shadow-sm'
                             : 'bg-zinc-900 border-white/[0.08] opacity-60 hover:opacity-100'
                         }`}
                       >
@@ -589,8 +589,8 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
                         onClick={() => setCmc(active ? '' : cost)}
                         className={`w-6 h-6 rounded-full text-[11px] font-bold border flex items-center justify-center transition-all ${
                           active
-                            ? 'bg-amber-500 text-zinc-950 border-amber-300 scale-110 shadow'
-                            : 'bg-zinc-900 border-white/[0.12] text-zinc-300 hover:border-amber-400/50'
+                            ? 'bg-accent-500 text-zinc-950 border-accent-300 scale-110 shadow'
+                            : 'bg-zinc-900 border-white/[0.12] text-zinc-300 hover:border-accent-400/50'
                         }`}
                         title={`Custo de Mana ${cost}`}
                       >
@@ -618,7 +618,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="px-2.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] rounded-xl text-xs font-semibold text-amber-300 hover:text-amber-200 flex items-center gap-1 transition-colors"
+                  className="px-2.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] rounded-xl text-xs font-semibold text-accent-300 hover:text-accent-200 flex items-center gap-1 transition-colors"
                 >
                   <RotateCcw className="w-3 h-3" />
                   <span>Resetar Filtros</span>
@@ -645,7 +645,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
       {/* Results */}
       {isLoading ? (
         <div className="flex flex-col items-center justify-center py-16 text-zinc-400">
-          <Loader2 className="w-7 h-7 animate-spin text-violet-500 mb-2" />
+          <Loader2 className="w-7 h-7 animate-spin text-accent-500 mb-2" />
           <p className="text-sm">Carregando catálogo de cartas...</p>
         </div>
       ) : errorMsg ? (
@@ -671,7 +671,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
                       setSelectedCard(card);
                     }
                   }}
-                  className="group relative aspect-[5/7] rounded-xl overflow-hidden bg-zinc-900 border border-white/[0.06] hover:border-violet-500/50 transition-all shadow-sm cursor-pointer"
+                  className="group relative aspect-[5/7] rounded-xl overflow-hidden bg-zinc-900 border border-white/[0.06] hover:border-accent-500/50 transition-all shadow-sm cursor-pointer"
                 >
                   <CardImage card={card} alt={card.name} version="normal" />
                   <button
@@ -683,8 +683,8 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
                     title={builder.activeDeck ? `Adicionar a "${builder.activeDeck.name}"` : 'Criar deck e adicionar carta'}
                     className={`absolute bottom-1.5 right-1.5 h-7 px-2 rounded-lg text-[11px] font-bold flex items-center gap-1 shadow-lg border transition-all ${
                       inDeck > 0
-                        ? 'bg-indigo-600 text-white border-indigo-400'
-                        : 'bg-black/80 hover:bg-indigo-600 text-zinc-100 border-white/20 sm:opacity-0 sm:group-hover:opacity-100'
+                        ? 'bg-accent-400 text-zinc-950 border-accent-400'
+                        : 'bg-black/80 hover:bg-accent-600 text-zinc-100 border-white/20 sm:opacity-0 sm:group-hover:opacity-100'
                     }`}
                   >
                     <Plus className="w-3.5 h-3.5" />

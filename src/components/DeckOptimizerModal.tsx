@@ -189,14 +189,14 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
 
   return (
     <div onClick={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4 touch-none">
-      <div onClick={e => e.stopPropagation()} className="bg-[#12141b] border border-white/[0.1] rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden overscroll-contain touch-pan-y">
+      <div onClick={e => e.stopPropagation()} className="bg-surface border border-white/[0.1] rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden overscroll-contain touch-pan-y">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.08]">
           <div className="flex items-center gap-2.5">
             {mode === 'trim_brawl' ? (
-              <Scissors className="w-5 h-5 text-amber-400" />
+              <Scissors className="w-5 h-5 text-accent-400" />
             ) : (
-              <Sparkles className="w-5 h-5 text-violet-400" />
+              <Sparkles className="w-5 h-5 text-accent-400" />
             )}
             <div>
               <h3 className="text-sm font-bold text-white">
@@ -225,7 +225,7 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
             <>
               <div className="flex items-center justify-between bg-zinc-900/80 border border-white/[0.08] rounded-xl p-3 text-xs">
                 <span className="text-zinc-300">
-                  Total atual: <strong className="text-amber-300">{brawlTrim.totalBefore} cartas</strong>
+                  Total atual: <strong className="text-accent-300">{brawlTrim.totalBefore} cartas</strong>
                 </span>
                 <ArrowRight className="w-4 h-4 text-zinc-500" />
                 <span className="text-zinc-300">
@@ -280,7 +280,7 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
                     onClick={() => setOwnedOnly(false)}
                     className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${
                       !ownedOnly
-                        ? 'bg-violet-500/20 text-violet-300'
+                        ? 'bg-accent-500/20 text-accent-300'
                         : 'text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
@@ -291,7 +291,7 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
 
               {isLoading ? (
                 <div className="py-12 flex flex-col items-center justify-center gap-2 text-xs text-zinc-400">
-                  <Loader2 className="w-6 h-6 animate-spin text-violet-400" />
+                  <Loader2 className="w-6 h-6 animate-spin text-accent-400" />
                   <span>Analisando sinergias e buscando substituições...</span>
                 </div>
               ) : error ? (
@@ -308,7 +308,7 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
                       onClick={() => toggleSuggestion(idx)}
                       className={`flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
                         item.selected
-                          ? 'bg-violet-500/10 border-violet-500/40'
+                          ? 'bg-accent-500/10 border-accent-500/40'
                           : 'bg-zinc-900/50 border-white/[0.06] opacity-65'
                       }`}
                     >
@@ -316,7 +316,7 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
                         <div
                           className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 ${
                             item.selected
-                              ? 'bg-violet-600 border-violet-500 text-white'
+                              ? 'bg-accent-600 border-accent-500 text-white'
                               : 'border-zinc-600 bg-zinc-950'
                           }`}
                         >
@@ -350,7 +350,7 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
                             <div className="text-xs font-semibold text-white truncate">
                               {item.original.count}x {item.replacement.card.name}
                             </div>
-                            <div className="text-[10px] text-zinc-400 truncate">
+                            <div className="text-[11px] text-zinc-400 truncate">
                               {item.replacement.reason}
                             </div>
                           </div>
@@ -375,7 +375,7 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
           {mode === 'trim_brawl' ? (
             <button
               onClick={handleApplyBrawlTrim}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white flex items-center gap-1.5 transition-colors"
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-accent-400 hover:bg-accent-300 text-zinc-950 flex items-center gap-1.5 transition-colors"
             >
               <Save className="w-3.5 h-3.5" />
               <span>Aplicar e Salvar (100 cartas)</span>
@@ -384,7 +384,7 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
             <button
               onClick={handleApplyUpgrades}
               disabled={isLoading || suggestions.filter((s) => s.selected).length === 0}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-white flex items-center gap-1.5 transition-colors"
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-accent-400 hover:bg-accent-300 disabled:opacity-40 text-zinc-950 flex items-center gap-1.5 transition-colors"
             >
               <Save className="w-3.5 h-3.5" />
               <span>Salvar Deck Otimizado</span>

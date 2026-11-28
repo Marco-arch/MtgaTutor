@@ -100,11 +100,11 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
         <div className="px-4 py-3 bg-neutral-950/90 border-b border-neutral-800 flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <Dice6 className="w-5 h-5 text-purple-400 shrink-0" />
+              <Dice6 className="w-5 h-5 text-accent-400 shrink-0" />
               <h2 className="text-sm sm:text-base font-bold text-white truncate">
                 Playtest Turno a Turno (Goldfish)
               </h2>
-              <span className="px-2 py-0.5 rounded-full bg-purple-600/20 border border-purple-500/40 text-purple-300 text-[11px] font-bold">
+              <span className="px-2 py-0.5 rounded-full bg-accent-600/20 border border-accent-500/40 text-accent-300 text-[11px] font-bold">
                 Turno {state.turn}
               </span>
             </div>
@@ -121,7 +121,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                 onClick={() => setIsBo1Smoother(true)}
                 className={`px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1 transition-all ${
                   isBo1Smoother
-                    ? 'bg-purple-600 text-white'
+                    ? 'bg-accent-400 text-zinc-950'
                     : 'text-neutral-400 hover:text-neutral-200'
                 }`}
               >
@@ -133,7 +133,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                 onClick={() => setIsBo1Smoother(false)}
                 className={`px-2.5 py-1 rounded-lg font-semibold transition-all ${
                   !isBo1Smoother
-                    ? 'bg-purple-600 text-white'
+                    ? 'bg-accent-400 text-zinc-950'
                     : 'text-neutral-400 hover:text-neutral-200'
                 }`}
               >
@@ -191,7 +191,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
             <button
               type="button"
               onClick={handleMulligan}
-              className="flex items-center gap-1 px-2.5 py-1.5 bg-amber-950/60 hover:bg-amber-900/60 text-amber-300 rounded-lg text-xs font-semibold border border-amber-800/60 transition-colors"
+              className="flex items-center gap-1 px-2.5 py-1.5 bg-accent-950/60 hover:bg-accent-900/60 text-accent-300 rounded-lg text-xs font-semibold border border-accent-800/60 transition-colors"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Mulligan
@@ -199,7 +199,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
             <button
               type="button"
               onClick={handleRestart}
-              className="px-2.5 py-1.5 bg-purple-600/80 hover:bg-purple-500 text-white rounded-lg text-xs font-semibold transition-colors"
+              className="px-2.5 py-1.5 bg-accent-600/80 hover:bg-accent-400 text-zinc-950 rounded-lg text-xs font-semibold transition-colors"
             >
               Nova Partida
             </button>
@@ -235,7 +235,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
               onClick={() => setDrawerZone((z) => (z === 'exile' ? null : 'exile'))}
               className={`px-2 py-1 rounded-lg border font-semibold flex items-center gap-1 transition-colors ${
                 drawerZone === 'exile'
-                  ? 'bg-indigo-950/80 border-indigo-500 text-indigo-200'
+                  ? 'bg-accent-950/80 border-accent-500 text-accent-200'
                   : 'bg-neutral-800/80 border-neutral-700 text-neutral-300 hover:border-neutral-500'
               }`}
             >
@@ -247,9 +247,9 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
 
         {/* Mulligan bottom prompt */}
         {state.bottomPending > 0 && (
-          <div className="px-4 py-2 bg-amber-950/60 border-b border-amber-700/50 flex items-center justify-between gap-2 text-xs text-amber-200">
+          <div className="px-4 py-2 bg-accent-950/60 border-b border-accent-700/50 flex items-center justify-between gap-2 text-xs text-accent-200">
             <span className="flex items-center gap-2 font-medium">
-              <ArrowDownToLine className="w-4 h-4 text-amber-400 shrink-0" />
+              <ArrowDownToLine className="w-4 h-4 text-accent-400 shrink-0" />
               London Mulligan: toque em <strong>{state.bottomPending}</strong> carta(s) da sua mão para devolver ao fundo do grimório.
             </span>
           </div>
@@ -336,7 +336,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                         <button
                           type="button"
                           onClick={() => onSelectCard(inst.card)}
-                          className="text-[10px] text-purple-300 hover:underline shrink-0"
+                          className="text-[11px] text-accent-300 hover:underline shrink-0"
                         >
                           Ver
                         </button>
@@ -347,7 +347,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                           onClick={() =>
                             setState((prev) => moveCardZone(prev, inst.uid, 'hand'))
                           }
-                          className="px-1.5 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-[10px] text-neutral-200"
+                          className="px-1.5 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-[11px] text-neutral-200"
                         >
                           Mão
                         </button>
@@ -364,7 +364,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                               )
                             )
                           }
-                          className="px-1.5 py-0.5 rounded bg-emerald-950/70 hover:bg-emerald-900 text-[10px] text-emerald-300"
+                          className="px-1.5 py-0.5 rounded bg-emerald-950/70 hover:bg-emerald-900 text-[11px] text-emerald-300"
                         >
                           Campo
                         </button>
@@ -374,7 +374,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                             onClick={() =>
                               setState((prev) => moveCardZone(prev, inst.uid, 'commandZone'))
                             }
-                            className="px-1.5 py-0.5 rounded bg-amber-950/70 hover:bg-amber-900 text-[10px] text-amber-300"
+                            className="px-1.5 py-0.5 rounded bg-accent-950/70 hover:bg-accent-900 text-[11px] text-accent-300"
                           >
                             Cmd
                           </button>
@@ -390,8 +390,8 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
           {/* Command Zone + Battlefield Permanents */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
             {state.commandZone.length > 0 && (
-              <div className="lg:col-span-3 p-3 rounded-xl bg-amber-950/20 border border-amber-700/30 space-y-2">
-                <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-amber-300">
+              <div className="lg:col-span-3 p-3 rounded-xl bg-accent-950/20 border border-accent-700/30 space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-accent-300">
                   <span className="flex items-center gap-1">
                     <Crown className="w-3.5 h-3.5" />
                     Zona de Comando
@@ -402,7 +402,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                   {state.commandZone.map((inst) => (
                     <div
                       key={inst.uid}
-                      className="flex items-center gap-2.5 p-2 rounded-lg bg-neutral-950/80 border border-amber-700/40"
+                      className="flex items-center gap-2.5 p-2 rounded-lg bg-neutral-950/80 border border-accent-700/40"
                     >
                       <div
                         className="w-12 aspect-[5/7] rounded overflow-hidden shrink-0 cursor-pointer"
@@ -418,13 +418,13 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                       </div>
                       <div className="min-w-0 flex-1 space-y-1">
                         <p className="text-xs font-bold text-white truncate">{inst.card.name}</p>
-                        <p className="text-[11px] text-amber-300/90">
+                        <p className="text-[11px] text-accent-300/90">
                           Custo total: {(inst.card.cmc || 0) + state.commanderTax}
                         </p>
                         <button
                           type="button"
                           onClick={() => setState((prev) => castCommander(prev, inst.uid))}
-                          className="w-full py-1 rounded bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold transition-colors"
+                          className="w-full py-1 rounded bg-accent-400 hover:bg-accent-300 text-zinc-950 text-[11px] font-bold transition-colors"
                         >
                           Conjurar
                         </button>
@@ -442,7 +442,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
             >
               <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-neutral-400">
                 <span>Campo de Batalha — Permanentes ({state.battlefieldPermanents.length})</span>
-                <span className="text-[10px] font-normal text-neutral-500">
+                <span className="text-[11px] font-normal text-neutral-500">
                   Toque na carta para virar/desvirar • Toque em "Ações" para mover/marcadores
                 </span>
               </div>
@@ -460,8 +460,8 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                           onClick={() => setState((prev) => toggleTap(prev, inst.uid))}
                           className={`group relative aspect-[5/7] rounded-lg overflow-hidden border cursor-pointer transition-all duration-150 ${
                             inst.tapped
-                              ? 'rotate-6 opacity-65 border-amber-500/60'
-                              : 'border-purple-500/40 hover:border-purple-400'
+                              ? 'rotate-6 opacity-65 border-accent-500/60'
+                              : 'border-accent-500/40 hover:border-accent-400'
                           }`}
                         >
                           <CardImage
@@ -472,12 +472,12 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                             className="w-full h-full object-cover"
                           />
                           {inst.counters > 0 && (
-                            <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold shadow">
+                            <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[11px] font-bold shadow">
                               +{inst.counters}
                             </span>
                           )}
                           {inst.tapped && (
-                            <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-black/80 text-amber-300 text-[9px] font-bold">
+                            <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-black/80 text-accent-300 text-[11px] font-bold">
                               Virado
                             </span>
                           )}
@@ -487,7 +487,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                               e.stopPropagation();
                               onSelectCard(inst.card);
                             }}
-                            className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-black/75 text-white text-[9px] opacity-90 hover:bg-black"
+                            className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-black/75 text-white text-[11px] opacity-90 hover:bg-black"
                           >
                             Ver
                           </button>
@@ -498,13 +498,13 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                           onClick={() =>
                             setSelectedPermUid((prev) => (prev === inst.uid ? null : inst.uid))
                           }
-                          className="text-[10px] py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 truncate px-1"
+                          className="text-[11px] py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 truncate px-1"
                         >
                           {showActions ? 'Fechar ações' : 'Ações'}
                         </button>
 
                         {showActions && (
-                          <div className="p-1.5 rounded-lg bg-neutral-900 border border-neutral-700 flex flex-wrap gap-1 text-[10px]">
+                          <div className="p-1.5 rounded-lg bg-neutral-900 border border-neutral-700 flex flex-wrap gap-1 text-[11px]">
                             <button
                               type="button"
                               onClick={() => setState((prev) => adjustCounters(prev, inst.uid, 1))}
@@ -533,7 +533,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                               onClick={() =>
                                 setState((prev) => moveCardZone(prev, inst.uid, 'exile'))
                               }
-                              className="px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300"
+                              className="px-1.5 py-0.5 rounded bg-accent-950 text-accent-300"
                             >
                               Exíl.
                             </button>
@@ -552,7 +552,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                                 onClick={() =>
                                   setState((prev) => moveCardZone(prev, inst.uid, 'commandZone'))
                                 }
-                                className="px-1.5 py-0.5 rounded bg-amber-950 text-amber-300"
+                                className="px-1.5 py-0.5 rounded bg-accent-950 text-accent-300"
                               >
                                 Cmd
                               </button>
@@ -571,7 +571,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
           <div className="p-3 rounded-xl bg-emerald-950/15 border border-emerald-800/30 space-y-2">
             <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-emerald-300">
               <span>Terrenos ({state.battlefieldLands.length})</span>
-              <span className="text-[10px] font-normal text-emerald-400/80">
+              <span className="text-[11px] font-normal text-emerald-400/80">
                 Toque no terreno para virar/desvirar mana
               </span>
             </div>
@@ -585,7 +585,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                     onClick={() => setState((prev) => toggleTap(prev, inst.uid))}
                     className={`group relative w-20 sm:w-24 rounded-lg overflow-hidden border cursor-pointer transition-all duration-150 ${
                       inst.tapped
-                        ? 'rotate-6 opacity-60 border-amber-500/60'
+                        ? 'rotate-6 opacity-60 border-accent-500/60'
                         : 'border-emerald-600/60 hover:border-emerald-400'
                     }`}
                   >
@@ -604,7 +604,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                           setState((prev) => moveCardZone(prev, inst.uid, 'graveyard'));
                         }}
                         title="Enviar para o cemitério (Fetch/Sacrifício)"
-                        className="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-black/80 text-rose-300 text-[9px] opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-black/80 text-rose-300 text-[11px] opacity-0 group-hover:opacity-100 transition-opacity"
                       >
                         Cem.
                       </button>
@@ -648,13 +648,13 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                       onClick={() => handleCardInHandClick(inst)}
                       className={`group relative flex flex-col rounded-xl overflow-hidden border transition-all duration-150 cursor-pointer ${
                         state.bottomPending > 0
-                          ? 'border-amber-500/70 hover:border-amber-300'
+                          ? 'border-accent-500/70 hover:border-accent-300'
                           : isLand
                           ? canCastWithMana
                             ? 'border-emerald-500/80 hover:border-emerald-300 shadow-md shadow-emerald-950/40'
                             : 'border-emerald-900/50 opacity-85'
                           : canCastWithMana
-                          ? 'border-purple-500/80 hover:border-purple-300 shadow-md shadow-purple-950/40'
+                          ? 'border-accent-500/80 hover:border-accent-300 shadow-md shadow-accent-950/40'
                           : 'border-neutral-800 hover:border-neutral-600'
                       }`}
                     >
@@ -673,7 +673,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                             e.stopPropagation();
                             onSelectCard(inst.card);
                           }}
-                          className="absolute top-1 right-1 px-1.5 py-0.5 bg-black/75 hover:bg-black text-white rounded text-[10px] opacity-90"
+                          className="absolute top-1 right-1 px-1.5 py-0.5 bg-black/75 hover:bg-black text-white rounded text-[11px] opacity-90"
                         >
                           Ver
                         </button>
@@ -684,7 +684,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                               e.stopPropagation();
                               setState((prev) => playCardFromHand(prev, inst.uid, true));
                             }}
-                            className="absolute bottom-1 left-1 px-1.5 py-0.5 bg-emerald-700/90 hover:bg-emerald-600 text-white rounded text-[9px] font-bold"
+                            className="absolute bottom-1 left-1 px-1.5 py-0.5 bg-emerald-700/90 hover:bg-emerald-600 text-white rounded text-[11px] font-bold"
                           >
                             Como Terreno
                           </button>
@@ -698,7 +698,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                         >
                           {inst.card.name}
                         </span>
-                        <div className="flex items-center justify-between gap-1 text-[10px] text-neutral-400">
+                        <div className="flex items-center justify-between gap-1 text-[11px] text-neutral-400">
                           <div className="truncate">
                             <ManaSymbols
                               manaCost={(inst.card.mana_cost || '').split('//')[0].trim()}

@@ -105,7 +105,7 @@ const RecommendationCardTile: React.FC<RecCardTileProps> = ({
   const rareMythicSaved = item.wildcardsSaved.rare + item.wildcardsSaved.mythic;
 
   return (
-    <div className="bg-zinc-900/80 border border-white/[0.08] hover:border-amber-500/45 rounded-2xl p-3.5 flex flex-col justify-between gap-3 transition-colors shadow-lg">
+    <div className="bg-zinc-900/80 border border-white/[0.08] hover:border-accent-500/45 rounded-2xl p-3.5 flex flex-col justify-between gap-3 transition-colors shadow-lg">
       <div className="space-y-3">
         {/* Header: Cover Art + Title + Badges */}
         <div className="flex items-start gap-3">
@@ -113,11 +113,11 @@ const RecommendationCardTile: React.FC<RecCardTileProps> = ({
             <CardImage
               card={item.coverCard}
               alt={item.coverCard.name}
-              className="w-24 aspect-[488/680] rounded-xl object-cover bg-zinc-950 ring-1 ring-amber-400/35 shadow-md"
+              className="w-24 aspect-[488/680] rounded-xl object-cover bg-zinc-950 ring-1 ring-accent-400/35 shadow-md"
             />
             {item.roleInDeck === 'commander' && (
               <div
-                className="absolute -top-1.5 -left-1.5 p-1 rounded-full bg-amber-500 text-zinc-950 shadow"
+                className="absolute -top-1.5 -left-1.5 p-1 rounded-full bg-accent-500 text-zinc-950 shadow"
                 title="Comandante"
               >
                 <Crown className="w-3 h-3" />
@@ -128,10 +128,10 @@ const RecommendationCardTile: React.FC<RecCardTileProps> = ({
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex items-center justify-between gap-1.5 flex-wrap">
               <div className="flex items-center gap-1.5">
-                <span className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-[10px] font-bold text-amber-300">
+                <span className="px-2 py-0.5 rounded-md bg-accent-500/15 border border-accent-500/30 text-[11px] font-bold text-accent-300">
                   Score {item.score}
                 </span>
-                <span className="px-1.5 py-0.5 rounded-md bg-zinc-800 border border-white/[0.08] text-[10px] font-medium text-zinc-300">
+                <span className="px-1.5 py-0.5 rounded-md bg-zinc-800 border border-white/[0.08] text-[11px] font-medium text-zinc-300">
                   {item.sourceLabel}
                 </span>
               </div>
@@ -143,14 +143,14 @@ const RecommendationCardTile: React.FC<RecCardTileProps> = ({
             </h4>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-500/30 text-[10px] font-semibold text-indigo-200">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-accent-500/15 border border-accent-500/30 text-[11px] font-semibold text-accent-200">
                 {item.health.archetypeLabel}
               </span>
               {useAdapted && (
                 <button
                   type="button"
                   onClick={() => setShowDiffs((s) => !s)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/25 transition-colors"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/25 transition-colors"
                   title="Clique para ver as substituições feitas pela sua coleção"
                 >
                   <Sparkles className="w-2.5 h-2.5" />
@@ -172,11 +172,11 @@ const RecommendationCardTile: React.FC<RecCardTileProps> = ({
                 ) : activeReport.canCraft ? (
                   <span className="text-emerald-300 font-medium">• Craftável agora</span>
                 ) : (
-                  <span className="text-amber-300">• Faltam {totalMissingWc}</span>
+                  <span className="text-accent-300">• Faltam {totalMissingWc}</span>
                 )}
               </div>
               {totalMissingWc > 0 && (
-                <div className="text-[10px] text-zinc-400">
+                <div className="text-[11px] text-zinc-400">
                   Coringas: <span className="text-zinc-200 font-semibold">{m.mythic}M • {m.rare}R • {m.uncommon}U • {m.common}C</span>
                 </div>
               )}
@@ -185,7 +185,7 @@ const RecommendationCardTile: React.FC<RecCardTileProps> = ({
         </div>
 
         {/* Deck Health Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-950/75 border border-white/[0.06] text-[10px] text-zinc-400">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-950/75 border border-white/[0.06] text-[11px] text-zinc-400">
           <span>
             <strong className="text-zinc-200">{item.health.lands}</strong> Terr.
           </span>
@@ -209,7 +209,7 @@ const RecommendationCardTile: React.FC<RecCardTileProps> = ({
 
         {/* Optional expandable substitution list & Future Upgrade Priority */}
         {showDiffs && item.substitutions.length > 0 && (
-          <div className="bg-zinc-950/90 border border-emerald-500/25 rounded-xl p-2 space-y-1 max-h-40 overflow-y-auto text-[10px]">
+          <div className="bg-zinc-950/90 border border-emerald-500/25 rounded-xl p-2 space-y-1 max-h-40 overflow-y-auto text-[11px]">
             <div className="font-semibold text-emerald-300 mb-1 flex items-center justify-between">
               <span>Substituições aplicadas (Ordem de Upgrade Futuro):</span>
             </div>
@@ -235,11 +235,11 @@ const RecommendationCardTile: React.FC<RecCardTileProps> = ({
                       <span className="text-emerald-300 font-medium">{sub.replacementName}</span>
                     </span>
                     <span
-                      className={`shrink-0 px-1.5 py-0.2 rounded text-[9px] font-bold ${
+                      className={`shrink-0 px-1.5 py-0.2 rounded text-[11px] font-bold ${
                         upgLabel === '1º Alta'
-                          ? 'bg-amber-500/20 text-amber-300'
+                          ? 'bg-accent-500/20 text-accent-300'
                           : upgLabel === '2º Média'
-                            ? 'bg-indigo-500/20 text-indigo-300'
+                            ? 'bg-accent-500/20 text-accent-300'
                             : 'bg-zinc-800 text-zinc-400'
                       }`}
                       title={`Prioridade para voltar a carta original (${sub.reason})`}
@@ -255,7 +255,7 @@ const RecommendationCardTile: React.FC<RecCardTileProps> = ({
         {/* Key Cards Miniatures */}
         {item.highlights.length > 0 && (
           <div className="bg-zinc-950/70 border border-white/[0.06] rounded-xl p-2 space-y-1.5">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
               Cartas-Chave ({useAdapted ? 'Adaptado' : 'Original'})
             </div>
             <div className="grid grid-cols-5 gap-1.5">
@@ -265,7 +265,7 @@ const RecommendationCardTile: React.FC<RecCardTileProps> = ({
                   <div
                     key={`${kc.name}-${imgTick}`}
                     className={`relative aspect-[488/680] rounded-md overflow-hidden bg-zinc-900 ring-1 ${
-                      kc.owned ? 'ring-emerald-500/60' : 'ring-amber-500/40'
+                      kc.owned ? 'ring-emerald-500/60' : 'ring-accent-500/40'
                     }`}
                     title={`${kc.name} (${kc.owned ? 'Na coleção' : 'Faltando'})`}
                   >
@@ -291,7 +291,7 @@ const RecommendationCardTile: React.FC<RecCardTileProps> = ({
           <button
             type="button"
             onClick={() => onOpenDeck(activeDeck)}
-            className="flex-1 py-2 rounded-xl bg-amber-600/25 hover:bg-amber-600/35 border border-amber-500/45 text-amber-100 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+            className="flex-1 py-2 rounded-xl bg-accent-600/25 hover:bg-accent-600/35 border border-accent-500/45 text-accent-100 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
           >
             <Eye className="w-3.5 h-3.5" />
             <span>Abrir Deck ({item.health.totalCards})</span>
@@ -414,8 +414,8 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
 
   const formatOptions: SelectOption[] = useMemo(() => {
     const base: SelectOption[] = [
-      { value: 'brawl', label: 'Competitive Brawl (100)', iconNode: <MtgaBrawlIcon className="w-3.5 h-3.5 text-amber-400" /> },
-      { value: 'standard_brawl', label: 'Standard Brawl (60)', iconNode: <MtgaBrawlIcon className="w-3.5 h-3.5 text-amber-400" /> },
+      { value: 'brawl', label: 'Competitive Brawl (100)', iconNode: <MtgaBrawlIcon className="w-3.5 h-3.5 text-accent-400" /> },
+      { value: 'standard_brawl', label: 'Standard Brawl (60)', iconNode: <MtgaBrawlIcon className="w-3.5 h-3.5 text-accent-400" /> },
       { value: 'standard', label: 'Standard (60)' },
       { value: 'historic', label: 'Historic (60)' },
       { value: 'explorer', label: 'Pioneer / Explorer (60)' },
@@ -690,18 +690,18 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Top Mode & Adaptation Mode Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#12141c] border border-white/[0.06] rounded-2xl p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-surface border border-white/[0.06] rounded-2xl p-3">
         <div className="flex items-center gap-1.5 bg-zinc-950/70 p-1 rounded-xl border border-white/[0.06]">
           <button
             type="button"
             onClick={() => setMode('collection')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
               mode === 'collection'
-                ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40'
+                ? 'bg-accent-500/20 text-accent-200 border border-accent-500/40'
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            <Crown className="w-3.5 h-3.5 text-amber-400" />
+            <Crown className="w-3.5 h-3.5 text-accent-400" />
             <span>Por Coleção</span>
           </button>
           <button
@@ -709,11 +709,11 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
             onClick={() => setMode('by_card')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
               mode === 'by_card'
-                ? 'bg-indigo-500/20 text-indigo-200 border border-indigo-500/40'
+                ? 'bg-accent-500/20 text-accent-200 border border-accent-500/40'
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            <Search className="w-3.5 h-3.5 text-indigo-400" />
+            <Search className="w-3.5 h-3.5 text-accent-400" />
             <span>Por Carta + Partida</span>
           </button>
         </div>
@@ -757,7 +757,7 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
 
       {/* Mode Filters */}
       {mode === 'collection' ? (
-        <div className="bg-[#12141c] border border-white/[0.06] rounded-2xl p-3 space-y-2.5">
+        <div className="bg-surface border border-white/[0.06] rounded-2xl p-3 space-y-2.5">
           {/* Row 1 */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
             <div className="relative">
@@ -767,7 +767,7 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
                 value={cmdSearch}
                 onChange={(e) => setCmdSearch(e.target.value)}
                 placeholder={spec.hasCommander ? 'Buscar comandante...' : 'Buscar deck ou carta...'}
-                className="w-full pl-9 pr-7 py-2 bg-[#181b25] border border-white/[0.08] rounded-xl text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amber-500/50"
+                className="w-full pl-9 pr-7 py-2 bg-elevated border border-white/[0.08] rounded-xl text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-accent-500/50"
               />
               {cmdSearch && (
                 <button
@@ -838,7 +838,7 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
                       onClick={() => toggleColor(c.id)}
                       className={`rounded-full p-0.5 transition-all ${
                         isSelected
-                          ? 'ring-2 ring-amber-400 scale-110 opacity-100 shadow-md'
+                          ? 'ring-2 ring-accent-400 scale-110 opacity-100 shadow-md'
                           : 'opacity-45 hover:opacity-90'
                       }`}
                       title={c.label}
@@ -861,8 +861,8 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
                         onClick={() => setCmdCmc(active ? '' : cost)}
                         className={`w-6 h-6 rounded-full text-[11px] font-bold border flex items-center justify-center transition-all ${
                           active
-                            ? 'bg-amber-500 text-zinc-950 border-amber-300 scale-110 shadow'
-                            : 'bg-zinc-900 border-white/[0.12] text-zinc-300 hover:border-amber-400/50'
+                            ? 'bg-accent-500 text-zinc-950 border-accent-300 scale-110 shadow'
+                            : 'bg-zinc-900 border-white/[0.12] text-zinc-300 hover:border-accent-400/50'
                         }`}
                         title={`Custo do Comandante ${cost}`}
                       >
@@ -877,13 +877,13 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
             <div className="flex flex-wrap items-center gap-2 text-xs">
               {spec.hasCommander && (
                 <div className="relative w-full sm:w-44">
-                  <Users className="w-3.5 h-3.5 text-indigo-400/80 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Users className="w-3.5 h-3.5 text-accent-400/80 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={partnerFilter}
                     onChange={(e) => setPartnerFilter(e.target.value)}
                     placeholder="Companion / Partner..."
-                    className="w-full pl-8 pr-6 py-1.5 bg-[#181b25] border border-white/[0.08] rounded-xl text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500/60"
+                    className="w-full pl-8 pr-6 py-1.5 bg-elevated border border-white/[0.08] rounded-xl text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-accent-500/60"
                   />
                   {partnerFilter && (
                     <button
@@ -946,7 +946,7 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
                     setBudgetFilter('all');
                     setSortBy('score');
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-amber-300 hover:text-amber-200 text-[11px] font-semibold flex items-center gap-1 transition-colors"
+                  className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-accent-300 hover:text-accent-200 text-[11px] font-semibold flex items-center gap-1 transition-colors"
                 >
                   <RotateCcw className="w-3 h-3" />
                   <span>Resetar</span>
@@ -956,7 +956,7 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
           </div>
         </div>
       ) : (
-        <div className="bg-[#12141c] border border-white/[0.06] rounded-2xl p-3 space-y-2.5">
+        <div className="bg-surface border border-white/[0.06] rounded-2xl p-3 space-y-2.5">
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
             <div className="relative sm:col-span-5">
               <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5 pointer-events-none" />
@@ -972,7 +972,7 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
                   }
                 }}
                 placeholder="Digite o nome de uma carta (ex: Delney, Sheoldred)..."
-                className="w-full bg-[#181b25] border border-white/[0.08] rounded-xl pl-9 pr-20 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-hidden focus:border-indigo-500/60"
+                className="w-full bg-elevated border border-white/[0.08] rounded-xl pl-9 pr-20 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-hidden focus:border-accent-500/60"
               />
               {cardQuery && (
                 <button
@@ -997,13 +997,13 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
                     setSelectedCardName(cardQuery.trim());
                   }
                 }}
-                className="absolute right-1.5 top-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold"
+                className="absolute right-1.5 top-1 px-2.5 py-1 rounded-lg bg-accent-400 hover:bg-accent-300 text-zinc-950 text-[11px] font-semibold"
               >
                 Buscar
               </button>
 
               {cardSuggestions.length > 0 && (
-                <div className="absolute left-0 right-0 mt-1 bg-[#181b24] border border-white/[0.12] rounded-xl shadow-2xl overflow-hidden z-40 max-h-56 overflow-y-auto">
+                <div className="absolute left-0 right-0 mt-1 bg-elevated border border-white/[0.12] rounded-xl shadow-2xl overflow-hidden z-40 max-h-56 overflow-y-auto">
                   {cardSuggestions.map((name) => (
                     <button
                       key={name}
@@ -1063,7 +1063,7 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
                       onClick={() => setRoleFilter(r.id)}
                       className={`px-2 py-1 rounded-md font-medium transition-colors ${
                         roleFilter === r.id
-                          ? 'bg-indigo-500/25 text-indigo-200 border border-indigo-500/40'
+                          ? 'bg-accent-500/25 text-accent-200 border border-accent-500/40'
                           : 'text-zinc-400 hover:text-zinc-200'
                       }`}
                     >
@@ -1102,9 +1102,9 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
                 type="button"
                 onClick={handleGenerateSynergyDeck}
                 disabled={isSearchingCardDecks}
-                className="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-200 text-[11px] font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                className="px-3 py-1.5 rounded-xl bg-accent-500/15 hover:bg-accent-500/25 border border-accent-500/35 text-accent-200 text-[11px] font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50"
               >
-                <Wand2 className="w-3.5 h-3.5 text-amber-400" />
+                <Wand2 className="w-3.5 h-3.5 text-accent-400" />
                 <span>Gerar Deck Sinérgico p/ Coleção</span>
               </button>
             )}
@@ -1143,7 +1143,7 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
                       key={validFmt}
                       type="button"
                       onClick={() => setFormat(validFmt)}
-                      className="px-2 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-200 text-[10px] font-semibold transition-colors"
+                      className="px-2 py-1 rounded-lg bg-accent-500/20 hover:bg-accent-500/30 border border-accent-500/40 text-accent-200 text-[11px] font-semibold transition-colors"
                     >
                       Ir para {FORMAT_LABELS[validFmt]}
                     </button>
@@ -1159,7 +1159,7 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
       {mode === 'collection' ? (
         isLoadingCol ? (
           <div className="py-16 flex flex-col items-center justify-center gap-2 text-xs text-zinc-400">
-            <Loader2 className="w-6 h-6 animate-spin text-amber-400" />
+            <Loader2 className="w-6 h-6 animate-spin text-accent-400" />
             <span>Montando & validando decks reais compatíveis com sua coleção...</span>
           </div>
         ) : colError ? (
@@ -1192,7 +1192,7 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
                   disabled={isLoadingMoreCol}
                   className="px-5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/[0.1] text-xs font-semibold text-zinc-200 flex items-center gap-2 transition-colors disabled:opacity-50"
                 >
-                  {isLoadingMoreCol && <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400" />}
+                  {isLoadingMoreCol && <Loader2 className="w-3.5 h-3.5 animate-spin text-accent-400" />}
                   <span>{isLoadingMoreCol ? 'Carregando mais decks...' : 'Carregar mais recomendações'}</span>
                 </button>
               </div>
@@ -1200,8 +1200,8 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
           </>
         )
       ) : !selectedCardName ? (
-        <div className="py-14 px-4 bg-[#12141c] border border-white/[0.06] rounded-2xl text-center space-y-2">
-          <Layers className="w-8 h-8 text-indigo-400 mx-auto" />
+        <div className="py-14 px-4 bg-surface border border-white/[0.06] rounded-2xl text-center space-y-2">
+          <Layers className="w-8 h-8 text-accent-400 mx-auto" />
           <p className="text-sm font-semibold text-zinc-200">
             Pesquise uma carta para encontrar ou gerar decks coesos
           </p>
@@ -1211,7 +1211,7 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
         </div>
       ) : isSearchingCardDecks ? (
         <div className="py-16 flex flex-col items-center justify-center gap-2 text-xs text-zinc-400">
-          <Loader2 className="w-6 h-6 animate-spin text-indigo-400" />
+          <Loader2 className="w-6 h-6 animate-spin text-accent-400" />
           <span>Analisando decks reais & adaptações para "{selectedCardName}"...</span>
         </div>
       ) : cardSearchError ? (
@@ -1225,7 +1225,7 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
             <button
               type="button"
               onClick={handleGenerateSynergyDeck}
-              className="px-4 py-2 rounded-xl bg-amber-600/25 hover:bg-amber-600/35 border border-amber-500/45 text-amber-100 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+              className="px-4 py-2 rounded-xl bg-accent-600/25 hover:bg-accent-600/35 border border-accent-500/45 text-accent-100 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
             >
               <Wand2 className="w-3.5 h-3.5" />
               <span>Gerar Deck Sinérgico Agora</span>
@@ -1251,10 +1251,10 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
       {/* Copy / Export Modal */}
       {exportModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4">
-          <div className="bg-[#12141b] border border-white/[0.1] rounded-2xl w-full max-w-xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+          <div className="bg-surface border border-white/[0.1] rounded-2xl w-full max-w-xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.08]">
               <div className="flex items-center gap-2 min-w-0">
-                <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+                <Sparkles className="w-4 h-4 text-accent-400 shrink-0" />
                 <h3 className="text-sm font-bold text-white truncate">
                   {exportModal.deck.name}
                 </h3>
@@ -1278,7 +1278,7 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
                 </span>
                 <span>
                   Coringas necessários:{' '}
-                  <strong className="text-amber-300">
+                  <strong className="text-accent-300">
                     {exportModal.report.missingByRarity.mythic}M •{' '}
                     {exportModal.report.missingByRarity.rare}R •{' '}
                     {exportModal.report.missingByRarity.uncommon}U •{' '}
@@ -1295,7 +1295,7 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
             <div className="px-5 py-3 border-t border-white/[0.08] flex justify-end gap-2">
               <button
                 onClick={() => handleCopy(exportModal.mtgaText)}
-                className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
+                className="px-4 py-2 rounded-xl bg-accent-400 hover:bg-accent-300 text-zinc-950 text-xs font-bold flex items-center gap-1.5 transition-colors"
               >
                 {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copied ? 'Copiado para o MTGA!' : 'Copiar para MTGA'}</span>

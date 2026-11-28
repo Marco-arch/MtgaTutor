@@ -330,11 +330,11 @@ export const LoreView: React.FC<LoreViewProps> = ({
   return (
     <div className="space-y-5 pb-10">
       {/* Header & Mode Switcher */}
-      <div className="bg-[#131620] border border-white/[0.08] rounded-2xl p-4 space-y-3.5">
+      <div className="bg-surface border border-white/[0.08] rounded-2xl p-4 space-y-3.5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center shrink-0">
-              <BookOpen className="w-4.5 h-4.5 text-amber-300" />
+            <div className="w-9 h-9 rounded-xl bg-accent-500/15 border border-accent-400/30 flex items-center justify-center shrink-0">
+              <BookOpen className="w-4.5 h-4.5 text-accent-300" />
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-bold text-white leading-tight">
@@ -361,7 +361,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
               }}
               className={`relative shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors border-b-2 ${
                 mode === 'timeline' && !selectedPw
-                  ? 'bg-amber-500/20 text-amber-100 border-amber-400'
+                  ? 'bg-accent-500/20 text-accent-100 border-accent-400'
                   : 'text-zinc-400 hover:text-white border-transparent'
               }`}
             >
@@ -375,7 +375,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
               onClick={() => setMode('planeswalkers')}
               className={`relative shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors border-b-2 ${
                 mode === 'planeswalkers'
-                  ? 'bg-indigo-500/25 text-indigo-100 border-indigo-400'
+                  ? 'bg-accent-500/25 text-accent-100 border-accent-400'
                   : 'text-zinc-400 hover:text-white border-transparent'
               }`}
             >
@@ -435,7 +435,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                   ? 'Buscar Plano do Multiverso ou facção (ex: Ravnica, Kamigawa, Dimir)...'
                   : 'Buscar termo no glossário (ex: Centelha, Omenpaths, Sylex, Halo)...'
               }
-              className="w-full pl-9 pr-4 py-2 rounded-xl bg-zinc-950/80 border border-white/[0.1] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400/60"
+              className="w-full pl-9 pr-4 py-2 rounded-xl bg-zinc-950/80 border border-white/[0.1] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-accent-400/60"
             />
           </div>
         )}
@@ -458,7 +458,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                 onClick={() => setPhaseFilter(ph.id)}
                 className={`px-3 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 border transition-colors ${
                   phaseFilter === ph.id
-                    ? 'bg-amber-500/20 border-amber-400/50 text-amber-100'
+                    ? 'bg-accent-500/20 border-accent-400/50 text-accent-100'
                     : 'bg-zinc-950/60 border-white/[0.08] text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -485,7 +485,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                     onClick={() => setPwTypeFilter(t.id)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 border transition-colors ${
                       pwTypeFilter === t.id
-                        ? 'bg-amber-500/20 border-amber-400/50 text-amber-100'
+                        ? 'bg-accent-500/20 border-accent-400/50 text-accent-100'
                         : 'bg-zinc-950/60 border-white/[0.08] text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
@@ -508,7 +508,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                     onClick={() => setPwSparkFilter(s.id)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 border transition-colors ${
                       pwSparkFilter === s.id
-                        ? 'bg-indigo-500/20 border-indigo-400/50 text-indigo-100'
+                        ? 'bg-accent-500/20 border-accent-400/50 text-accent-100'
                         : 'bg-zinc-950/60 border-white/[0.08] text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
@@ -575,7 +575,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
       {/* VIEW 1: CHAPTER READER TIMELINE */}
       {mode === 'timeline' && !selectedPw && (
         filteredEras.length === 0 ? (
-          <div className="bg-[#131620] border border-white/[0.08] rounded-2xl p-8 text-center space-y-3">
+          <div className="bg-surface border border-white/[0.08] rounded-2xl p-8 text-center space-y-3">
             <p className="text-sm font-semibold text-zinc-200">
               Nenhum capítulo encontrado para os filtros atuais.
             </p>
@@ -585,7 +585,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                 setQuery('');
                 setPhaseFilter('all');
               }}
-              className="px-3.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-xs font-semibold text-amber-200 inline-flex items-center gap-1.5 transition-colors"
+              className="px-3.5 py-1.5 rounded-xl bg-accent-500/20 hover:bg-accent-500/30 border border-accent-400/40 text-xs font-semibold text-accent-200 inline-flex items-center gap-1.5 transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Limpar filtros</span>
@@ -594,9 +594,9 @@ export const LoreView: React.FC<LoreViewProps> = ({
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Chapter Index (All matching Eras visible for instant jump & scannability) */}
-            <aside className="lg:col-span-4 bg-[#131620] border border-white/[0.08] rounded-2xl p-3 space-y-2 lg:sticky lg:top-4 max-h-[340px] lg:max-h-[calc(100vh-140px)] overflow-y-auto">
+            <aside className="lg:col-span-4 bg-surface border border-white/[0.08] rounded-2xl p-3 space-y-2 lg:sticky lg:top-4 max-h-[340px] lg:max-h-[calc(100vh-140px)] overflow-y-auto">
               <div className="px-2 py-1 flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300/90">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-accent-300/90">
                   Capítulos da Saga ({filteredEras.length})
                 </span>
               </div>
@@ -610,15 +610,15 @@ export const LoreView: React.FC<LoreViewProps> = ({
                       onClick={() => openEraInTimeline(era.id)}
                       className={`w-full text-left p-2.5 rounded-xl border transition-all flex items-start gap-2.5 ${
                         isActive
-                          ? 'bg-amber-500/15 border-amber-400/50 shadow-sm'
+                          ? 'bg-accent-500/15 border-accent-400/50 shadow-sm'
                           : 'bg-zinc-950/60 border-white/[0.06] hover:bg-zinc-900 hover:border-white/[0.15]'
                       }`}
                     >
                       <span
-                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 mt-0.5 ${
+                        className={`px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 mt-0.5 ${
                           isActive
-                            ? 'bg-amber-400 text-zinc-950'
-                            : 'bg-white/[0.06] text-amber-200'
+                            ? 'bg-accent-400 text-zinc-950'
+                            : 'bg-white/[0.06] text-accent-200'
                         }`}
                       >
                         Era #{era.order}
@@ -631,7 +631,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                         >
                           {era.title}
                         </p>
-                        <p className="text-[10px] text-zinc-400 truncate mt-0.5">
+                        <p className="text-[11px] text-zinc-400 truncate mt-0.5">
                           {era.periodLabel}
                         </p>
                       </div>
@@ -645,7 +645,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
             {activeEra && (
               <article
                 id="lore-chapter-reader"
-                className="lg:col-span-8 bg-[#131620] border border-white/[0.08] rounded-2xl overflow-hidden shadow-xl scroll-mt-4"
+                className="lg:col-span-8 bg-surface border border-white/[0.08] rounded-2xl overflow-hidden shadow-xl scroll-mt-4"
               >
                 {(() => {
                   const heroSceneName =
@@ -664,10 +664,10 @@ export const LoreView: React.FC<LoreViewProps> = ({
                           className="absolute inset-0 w-full h-full object-cover object-[50%_25%] opacity-55 scale-[1.02]"
                         />
                       )}
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#131620] via-[#131620]/75 to-black/30" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-surface via-surface/75 to-black/30" />
                       <div className="relative p-5 sm:p-7 space-y-3">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 border border-amber-400/40 text-amber-200 backdrop-blur-xs">
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-accent-500/20 border border-accent-400/40 text-accent-200 backdrop-blur-xs">
                             Era #{activeEra.order} • {activeEra.periodLabel}
                           </span>
                         </div>
@@ -675,8 +675,8 @@ export const LoreView: React.FC<LoreViewProps> = ({
                           {activeEra.title}
                         </h3>
                         {activeEra.epigraph && (
-                          <blockquote className="border-l-2 border-amber-400/70 pl-3.5 py-0.5 select-text">
-                            <p className="text-xs sm:text-sm italic text-amber-100/95 leading-relaxed">
+                          <blockquote className="border-l-2 border-accent-400/70 pl-3.5 py-0.5 select-text">
+                            <p className="text-xs sm:text-sm italic text-accent-100/95 leading-relaxed">
                               “{activeEra.epigraph}”
                             </p>
                             {activeEra.epigraphAuthor && (
@@ -694,7 +694,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                 <div className="p-5 sm:p-7 space-y-6">
                   {/* Narrative Chronicle */}
                   <div className="space-y-3 max-w-3xl select-text">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-300/90 flex items-center gap-1.5">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-accent-300/90 flex items-center gap-1.5">
                       <Feather className="w-3.5 h-3.5" />
                       Crônica do Capítulo
                     </span>
@@ -719,7 +719,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                               key={scene.cardName}
                               type="button"
                               onClick={() => handleOpenCardByName(scene.cardName)}
-                              className="group text-left bg-zinc-950/80 hover:bg-zinc-900 border border-white/[0.08] hover:border-amber-400/45 rounded-xl overflow-hidden transition-all flex flex-col"
+                              className="group text-left bg-zinc-950/80 hover:bg-zinc-900 border border-white/[0.08] hover:border-accent-400/45 rounded-xl overflow-hidden transition-all flex flex-col"
                             >
                               <div className="relative aspect-[16/9] w-full bg-zinc-950 overflow-hidden">
                                 <CardImage
@@ -747,7 +747,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                   {/* Key Events */}
                   {activeEra.events && activeEra.events.length > 0 && (
                     <div className="space-y-2.5">
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-300/90 block">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-accent-300/90 block">
                         Eventos-Chave em Ordem ({activeEra.events.length})
                       </span>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -757,7 +757,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                             className="p-3 rounded-xl bg-zinc-950/70 border border-white/[0.06] space-y-1 select-text"
                           >
                             <div className="flex items-center gap-2">
-                              <span className="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-400/40 text-[10px] font-bold text-amber-200 flex items-center justify-center shrink-0">
+                              <span className="w-5 h-5 rounded-full bg-accent-500/20 border border-accent-400/40 text-[11px] font-bold text-accent-200 flex items-center justify-center shrink-0">
                                 {idx + 1}
                               </span>
                               <h4 className="text-xs font-bold text-zinc-100">{ev.title}</h4>
@@ -769,8 +769,8 @@ export const LoreView: React.FC<LoreViewProps> = ({
                     </div>
                   )}
 
-                  <div className="px-3.5 py-2.5 rounded-xl bg-indigo-500/10 border border-indigo-400/20 text-xs text-indigo-200 select-text">
-                    <strong className="text-indigo-100">Impacto no Multiverso:</strong>{' '}
+                  <div className="px-3.5 py-2.5 rounded-xl bg-accent-500/10 border border-accent-400/20 text-xs text-accent-200 select-text">
+                    <strong className="text-accent-100">Impacto no Multiverso:</strong>{' '}
                     {activeEra.impact}
                   </div>
 
@@ -789,7 +789,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                               key={pw.id}
                               type="button"
                               onClick={() => openPlaneswalker(pw.id)}
-                              className="px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-indigo-500/20 border border-white/[0.08] hover:border-indigo-400/40 text-xs font-semibold text-zinc-200 hover:text-white inline-flex items-center gap-1.5 transition-colors"
+                              className="px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-accent-500/20 border border-white/[0.08] hover:border-accent-400/40 text-xs font-semibold text-zinc-200 hover:text-white inline-flex items-center gap-1.5 transition-colors"
                             >
                               <ColorIdentityDots colors={pw.colors} />
                               <span>{pw.name}</span>
@@ -808,7 +808,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                         <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                           Cartas Icônicas do Arco
                         </span>
-                        {loadingCards && <Loader2 className="w-3 h-3 text-amber-400 animate-spin" />}
+                        {loadingCards && <Loader2 className="w-3 h-3 text-accent-400 animate-spin" />}
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {activeEra.iconicCards.map((cardName) => {
@@ -818,7 +818,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                               key={cardName}
                               type="button"
                               onClick={() => handleOpenCardByName(cardName)}
-                              className="px-2.5 py-1.5 rounded-xl bg-zinc-950/80 hover:bg-zinc-800 border border-white/[0.08] hover:border-amber-400/40 text-xs font-medium text-zinc-200 inline-flex items-center gap-2 transition-colors"
+                              className="px-2.5 py-1.5 rounded-xl bg-zinc-950/80 hover:bg-zinc-800 border border-white/[0.08] hover:border-accent-400/40 text-xs font-medium text-zinc-200 inline-flex items-center gap-2 transition-colors"
                             >
                               {resolved && (
                                 <CardImage
@@ -858,7 +858,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                             type="button"
                             disabled={!hasNext}
                             onClick={() => stepEra(1)}
-                            className="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 disabled:opacity-40 disabled:pointer-events-none border border-amber-400/40 text-xs font-semibold text-amber-100 inline-flex items-center gap-1.5 transition-colors"
+                            className="px-3 py-1.5 rounded-xl bg-accent-500/20 hover:bg-accent-500/30 disabled:opacity-40 disabled:pointer-events-none border border-accent-400/40 text-xs font-semibold text-accent-100 inline-flex items-center gap-1.5 transition-colors"
                           >
                             <span>Próximo Capítulo</span>
                             <ChevronRight className="w-3.5 h-3.5" />
@@ -877,7 +877,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
       {/* VIEW 2A: MTGA AVATAR SPOTLIGHT + CHARACTER GALLERY */}
       {mode === 'planeswalkers' && !selectedPw && (
         filteredPlaneswalkers.length === 0 ? (
-          <div className="bg-[#131620] border border-white/[0.08] rounded-2xl p-8 text-center space-y-3">
+          <div className="bg-surface border border-white/[0.08] rounded-2xl p-8 text-center space-y-3">
             <p className="text-sm font-semibold text-zinc-200">
               Nenhum personagem encontrado para os filtros atuais.
             </p>
@@ -889,7 +889,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                 setPwColorFilter('all');
                 setPwSparkFilter('all');
               }}
-              className="px-3.5 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-xs font-semibold text-indigo-200 inline-flex items-center gap-1.5 transition-colors"
+              className="px-3.5 py-1.5 rounded-xl bg-accent-500/20 hover:bg-accent-500/30 border border-accent-400/40 text-xs font-semibold text-accent-200 inline-flex items-center gap-1.5 transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Limpar filtros</span>
@@ -905,7 +905,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
               return (
                 <section
                   aria-label={`Destaque: ${spotlightPw.name}`}
-                  className="relative rounded-2xl overflow-hidden border border-amber-400/25 bg-[#0e111a] shadow-2xl min-h-[300px] sm:min-h-[340px] flex flex-col justify-end"
+                  className="relative rounded-2xl overflow-hidden border border-accent-400/25 bg-canvas shadow-2xl min-h-[300px] sm:min-h-[340px] flex flex-col justify-end"
                 >
                   <CardImage
                     card={spotCard}
@@ -914,16 +914,16 @@ export const LoreView: React.FC<LoreViewProps> = ({
                     alt={spotlightPw.name}
                     className="absolute inset-0 w-full h-full object-cover object-[50%_20%] opacity-60 transition-all duration-500"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0b0d13] via-[#0b0d13]/75 to-black/20" />
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#0b0d13]/95 via-[#0b0d13]/55 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/75 to-black/20" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-canvas/95 via-canvas/55 to-transparent" />
 
                   {/* Top Controls */}
                   <div className="relative flex items-center justify-between gap-2 p-4 sm:px-6">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 border border-amber-400/40 text-amber-200 backdrop-blur-xs">
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-accent-500/20 border border-accent-400/40 text-accent-200 backdrop-blur-xs">
                         {spotlightPw.characterType ?? 'Planeswalker'}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-black/60 border border-white/15 text-zinc-200 backdrop-blur-xs">
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-black/60 border border-white/15 text-zinc-200 backdrop-blur-xs">
                         {spotlightPw.homePlane}
                       </span>
                       <ColorIdentityDots colors={spotlightPw.colors} />
@@ -955,7 +955,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                       <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight drop-shadow">
                         {spotlightPw.name}
                       </h3>
-                      <p className="text-xs sm:text-sm font-semibold text-amber-300">
+                      <p className="text-xs sm:text-sm font-semibold text-accent-300">
                         {spotlightPw.title}
                         {spotlightPw.personality ? ` • ${spotlightPw.personality}` : ''}
                       </p>
@@ -967,16 +967,16 @@ export const LoreView: React.FC<LoreViewProps> = ({
 
                     {spotlightPw.currentDilemma && (
                       <div className="flex items-start gap-2 px-3 py-2 rounded-xl bg-black/55 border border-white/10 backdrop-blur-xs">
-                        <Flame className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                        <Flame className="w-4 h-4 text-accent-400 shrink-0 mt-0.5" />
                         <p className="text-xs text-zinc-200 leading-relaxed">
-                          <strong className="text-amber-200">Momento Atual:</strong>{' '}
+                          <strong className="text-accent-200">Momento Atual:</strong>{' '}
                           {spotlightPw.currentDilemma}
                         </p>
                       </div>
                     )}
 
                     {spotlightPw.quote && (
-                      <p className="text-xs italic text-zinc-300 border-l-2 border-indigo-400/60 pl-3">
+                      <p className="text-xs italic text-zinc-300 border-l-2 border-accent-400/60 pl-3">
                         “{spotlightPw.quote}”
                       </p>
                     )}
@@ -985,7 +985,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setSelectedPwId(spotlightPw.id)}
-                        className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold inline-flex items-center gap-1.5 shadow-lg transition-colors"
+                        className="px-4 py-2 rounded-xl bg-accent-500 hover:bg-accent-400 text-zinc-950 text-xs font-extrabold inline-flex items-center gap-1.5 shadow-lg transition-colors"
                       >
                         <span>Abrir Dossiê & Cartas</span>
                         <ChevronRight className="w-4 h-4" />
@@ -1013,10 +1013,10 @@ export const LoreView: React.FC<LoreViewProps> = ({
                     onMouseEnter={() => setSpotlightPwId(pw.id)}
                     onFocus={() => setSpotlightPwId(pw.id)}
                     onClick={() => setSelectedPwId(pw.id)}
-                    className={`group text-left bg-[#131620] border rounded-2xl overflow-hidden transition-all flex flex-col shadow-sm hover:shadow-lg ${
+                    className={`group text-left bg-surface border rounded-2xl overflow-hidden transition-all flex flex-col shadow-sm hover:shadow-lg ${
                       isSpotlighted
-                        ? 'border-amber-400/60 ring-1 ring-amber-400/25'
-                        : 'border-white/[0.08] hover:border-amber-400/45'
+                        ? 'border-accent-400/60 ring-1 ring-accent-400/25'
+                        : 'border-white/[0.08] hover:border-accent-400/45'
                     }`}
                   >
                     <div className="relative aspect-[16/9] w-full bg-zinc-950 overflow-hidden">
@@ -1027,15 +1027,15 @@ export const LoreView: React.FC<LoreViewProps> = ({
                         alt={pw.name}
                         className="w-full h-full object-cover object-[50%_20%] group-hover:scale-105 transition-transform duration-300"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#131620] via-[#131620]/30 to-transparent" />
-                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/75 border border-white/10 text-zinc-200 backdrop-blur-sm">
+                      <div className="absolute inset-0 bg-gradient-to-t from-surface via-surface/30 to-transparent" />
+                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[11px] font-bold bg-black/75 border border-white/10 text-zinc-200 backdrop-blur-sm">
                         {pw.homePlane}
                       </span>
                       <div className="absolute top-2 right-2">
                         <ColorIdentityDots colors={pw.colors} />
                       </div>
                       {pw.characterType === 'Lenda do Multiverso' && (
-                        <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/20 border border-amber-400/40 text-amber-200 backdrop-blur-sm">
+                        <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded-md text-[11px] font-bold bg-accent-500/20 border border-accent-400/40 text-accent-200 backdrop-blur-sm">
                           Lenda do Multiverso
                         </span>
                       )}
@@ -1043,10 +1043,10 @@ export const LoreView: React.FC<LoreViewProps> = ({
 
                     <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between w-full">
                       <div>
-                        <h3 className="text-sm font-bold text-white group-hover:text-amber-200 transition-colors">
+                        <h3 className="text-sm font-bold text-white group-hover:text-accent-200 transition-colors">
                           {pw.name}
                         </h3>
-                        <p className="text-[11px] font-medium text-amber-300/90">{pw.title}</p>
+                        <p className="text-[11px] font-medium text-accent-300/90">{pw.title}</p>
                         <p className="text-xs text-zinc-300 line-clamp-3 mt-1.5 leading-relaxed">
                           {pw.bio}
                         </p>
@@ -1056,7 +1056,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                         <span className="text-zinc-400">
                           {pw.allies.length} afetos • {pw.rivals.length} desafetos
                         </span>
-                        <span className="text-amber-300 font-semibold inline-flex items-center gap-0.5">
+                        <span className="text-accent-300 font-semibold inline-flex items-center gap-0.5">
                           Ver dossiê
                           <ChevronRight className="w-3.5 h-3.5" />
                         </span>
@@ -1073,7 +1073,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
       {/* VIEW 3: PLANES OF THE MULTIVERSE */}
       {mode === 'planes' && !selectedPw && (
         filteredPlanes.length === 0 ? (
-          <div className="bg-[#131620] border border-white/[0.08] rounded-2xl p-8 text-center space-y-3">
+          <div className="bg-surface border border-white/[0.08] rounded-2xl p-8 text-center space-y-3">
             <p className="text-sm font-semibold text-zinc-200">
               Nenhum plano encontrado para "{query}".
             </p>
@@ -1097,11 +1097,11 @@ export const LoreView: React.FC<LoreViewProps> = ({
                   ? 'bg-zinc-800/80 border-zinc-600/50 text-zinc-300'
                   : plane.status === 'Ameaça Cósmica'
                   ? 'bg-rose-500/15 border-rose-400/35 text-rose-200'
-                  : 'bg-amber-500/15 border-amber-400/35 text-amber-200';
+                  : 'bg-accent-500/15 border-accent-400/35 text-accent-200';
               return (
                 <article
                   key={plane.id}
-                  className="bg-[#131620] border border-white/[0.08] rounded-2xl overflow-hidden flex flex-col shadow-sm"
+                  className="bg-surface border border-white/[0.08] rounded-2xl overflow-hidden flex flex-col shadow-sm"
                 >
                   <button
                     type="button"
@@ -1116,9 +1116,9 @@ export const LoreView: React.FC<LoreViewProps> = ({
                       alt={plane.name}
                       className="w-full h-full object-cover object-[50%_25%] opacity-70 group-hover:scale-105 transition-transform duration-300"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#131620] via-[#131620]/50 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-surface via-surface/50 to-transparent" />
                     <span
-                      className={`absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border backdrop-blur-xs ${statusColors}`}
+                      className={`absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border backdrop-blur-xs ${statusColors}`}
                     >
                       {plane.status}
                     </span>
@@ -1135,7 +1135,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
 
                     <div className="space-y-2.5 pt-1">
                       <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block mb-1">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block mb-1">
                           Facções & Regiões
                         </span>
                         <div className="flex flex-wrap gap-1.5">
@@ -1152,7 +1152,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
 
                       {plane.keyPlaneswalkers.length > 0 && (
                         <div>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block mb-1">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block mb-1">
                             Personagens Ligados
                           </span>
                           <div className="flex flex-wrap gap-1.5">
@@ -1164,7 +1164,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                                   key={pw.id}
                                   type="button"
                                   onClick={() => openPlaneswalker(pw.id)}
-                                  className="px-2 py-1 rounded-lg bg-white/[0.05] hover:bg-indigo-500/20 border border-white/[0.08] hover:border-indigo-400/40 text-[11px] font-semibold text-zinc-200 hover:text-white inline-flex items-center gap-1.5 transition-colors"
+                                  className="px-2 py-1 rounded-lg bg-white/[0.05] hover:bg-accent-500/20 border border-white/[0.08] hover:border-accent-400/40 text-[11px] font-semibold text-zinc-200 hover:text-white inline-flex items-center gap-1.5 transition-colors"
                                 >
                                   <ColorIdentityDots colors={pw.colors} />
                                   <span>{pw.name}</span>
@@ -1186,7 +1186,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
       {/* VIEW 4: MULTIVERSE GLOSSARY */}
       {mode === 'glossary' && !selectedPw && (
         filteredGlossary.length === 0 ? (
-          <div className="bg-[#131620] border border-white/[0.08] rounded-2xl p-8 text-center space-y-3">
+          <div className="bg-surface border border-white/[0.08] rounded-2xl p-8 text-center space-y-3">
             <p className="text-sm font-semibold text-zinc-200">
               Nenhum termo encontrado para os filtros atuais.
             </p>
@@ -1211,12 +1211,12 @@ export const LoreView: React.FC<LoreViewProps> = ({
               return (
                 <article
                   key={item.id}
-                  className="bg-[#131620] border border-white/[0.08] rounded-2xl p-4 space-y-2.5 flex flex-col justify-between select-text"
+                  className="bg-surface border border-white/[0.08] rounded-2xl p-4 space-y-2.5 flex flex-col justify-between select-text"
                 >
                   <div className="space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div className="space-y-1">
-                        <span className="inline-block px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-bold text-emerald-200">
+                        <span className="inline-block px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/30 text-[11px] font-bold text-emerald-200">
                           {item.category}
                         </span>
                         <h3 className="text-sm sm:text-base font-bold text-white">{item.term}</h3>
@@ -1225,7 +1225,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenCardByName(item.iconicCard!)}
-                          className="w-16 h-12 rounded-lg overflow-hidden border border-white/[0.1] shrink-0 bg-zinc-950 hover:border-amber-400/50 transition-colors"
+                          className="w-16 h-12 rounded-lg overflow-hidden border border-white/[0.1] shrink-0 bg-zinc-950 hover:border-accent-400/50 transition-colors"
                           title={`Ver carta: ${item.iconicCard}`}
                         >
                           <CardImage
@@ -1238,19 +1238,19 @@ export const LoreView: React.FC<LoreViewProps> = ({
                         </button>
                       )}
                     </div>
-                    <p className="text-xs font-semibold text-amber-200/90">{item.summary}</p>
+                    <p className="text-xs font-semibold text-accent-200/90">{item.summary}</p>
                     <p className="text-xs text-zinc-300 leading-relaxed">{item.details}</p>
                   </div>
 
                   {item.iconicCard && (
                     <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between">
-                      <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">
+                      <span className="text-[11px] uppercase tracking-wider text-zinc-500 font-semibold">
                         Carta Relacionada
                       </span>
                       <button
                         type="button"
                         onClick={() => handleOpenCardByName(item.iconicCard!)}
-                        className="text-xs font-semibold text-amber-300 hover:text-amber-200 inline-flex items-center gap-1 transition-colors"
+                        className="text-xs font-semibold text-accent-300 hover:text-accent-200 inline-flex items-center gap-1 transition-colors"
                       >
                         <span>{item.iconicCard}</span>
                         <ChevronRight className="w-3.5 h-3.5" />
@@ -1282,7 +1282,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
               ? resolvedCards.get(normalizeDeckCardKey(selectedPw.signatureCards[0]))
               : undefined;
             return (
-              <div className="relative overflow-hidden rounded-2xl border border-white/[0.1] bg-[#131620] p-4 sm:p-6 shadow-2xl">
+              <div className="relative overflow-hidden rounded-2xl border border-white/[0.1] bg-surface p-4 sm:p-6 shadow-2xl">
                 {leadCard?.image_uris?.art_crop && (
                   <img
                     src={leadCard.image_uris.art_crop}
@@ -1290,7 +1290,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                     className="absolute inset-0 w-full h-full object-cover object-[50%_20%] opacity-25 blur-[1px] pointer-events-none"
                   />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-r from-[#0d0f15] via-[#0d0f15]/90 to-[#0d0f15]/65 pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-r from-canvas via-canvas/90 to-canvas/65 pointer-events-none" />
 
                 <div className="relative flex flex-col md:flex-row gap-5 items-start">
                   <div className="w-36 sm:w-44 shrink-0 rounded-xl overflow-hidden border border-white/15 shadow-2xl mx-auto md:mx-0">
@@ -1306,11 +1306,11 @@ export const LoreView: React.FC<LoreViewProps> = ({
                   <div className="flex-1 space-y-3 min-w-0 select-text">
                     <div className="flex flex-wrap items-center gap-2">
                       <ColorIdentityDots colors={selectedPw.colors} />
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 inline-flex items-center gap-1">
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-accent-500/20 border border-accent-400/40 text-accent-200 inline-flex items-center gap-1">
                         <Compass className="w-3 h-3" />
                         Plano Natal: {selectedPw.homePlane}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 border border-amber-400/35 text-amber-200">
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-accent-500/15 border border-accent-400/35 text-accent-200">
                         {selectedPw.characterType === 'Lenda do Multiverso'
                           ? 'Lenda do Multiverso'
                           : `Centelha: ${selectedPw.sparkStatus}`}
@@ -1321,7 +1321,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                       <h1 className="text-xl sm:text-3xl font-black text-white tracking-tight">
                         {selectedPw.name}
                       </h1>
-                      <p className="text-xs sm:text-sm font-semibold text-amber-300">
+                      <p className="text-xs sm:text-sm font-semibold text-accent-300">
                         {selectedPw.title}
                         {selectedPw.personality ? ` • ${selectedPw.personality}` : ''}
                       </p>
@@ -1332,18 +1332,18 @@ export const LoreView: React.FC<LoreViewProps> = ({
                     </p>
 
                     {selectedPw.currentDilemma && (
-                      <div className="flex items-start gap-2 px-3.5 py-2.5 rounded-xl bg-amber-500/10 border border-amber-400/25">
-                        <Flame className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                      <div className="flex items-start gap-2 px-3.5 py-2.5 rounded-xl bg-accent-500/10 border border-accent-400/25">
+                        <Flame className="w-4 h-4 text-accent-400 shrink-0 mt-0.5" />
                         <p className="text-xs text-zinc-200 leading-relaxed">
-                          <strong className="text-amber-200">Conflito & Momento Atual:</strong>{' '}
+                          <strong className="text-accent-200">Conflito & Momento Atual:</strong>{' '}
                           {selectedPw.currentDilemma}
                         </p>
                       </div>
                     )}
 
                     {selectedPw.quote && (
-                      <blockquote className="border-l-2 border-indigo-400/70 pl-3.5 py-0.5">
-                        <p className="text-xs sm:text-sm italic text-indigo-100/95">
+                      <blockquote className="border-l-2 border-accent-400/70 pl-3.5 py-0.5">
+                        <p className="text-xs sm:text-sm italic text-accent-100/95">
                           “{selectedPw.quote}”
                         </p>
                         {selectedPw.quoteSource && (
@@ -1366,7 +1366,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
             );
             if (participatedEras.length === 0) return null;
             return (
-              <div className="bg-[#131620] border border-white/[0.08] rounded-2xl p-4 sm:p-5 space-y-3">
+              <div className="bg-surface border border-white/[0.08] rounded-2xl p-4 sm:p-5 space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-sky-300 flex items-center gap-2">
                   <Clock className="w-4 h-4" />
                   Participação na Linha do Tempo ({participatedEras.length})
@@ -1379,7 +1379,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                       onClick={() => openEraInTimeline(era.id)}
                       className="px-3 py-1.5 rounded-xl bg-zinc-950/80 hover:bg-sky-500/15 border border-white/[0.08] hover:border-sky-400/40 text-xs font-semibold text-zinc-200 hover:text-white inline-flex items-center gap-1.5 transition-colors"
                     >
-                      <span className="text-amber-300 font-bold">#{era.order}</span>
+                      <span className="text-accent-300 font-bold">#{era.order}</span>
                       <span>{era.title}</span>
                       <ChevronRight className="w-3.5 h-3.5 text-zinc-500" />
                     </button>
@@ -1390,8 +1390,8 @@ export const LoreView: React.FC<LoreViewProps> = ({
           })()}
 
           {/* Feitos Importantes */}
-          <div className="bg-[#131620] border border-white/[0.08] rounded-2xl p-4 sm:p-5 space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-2">
+          <div className="bg-surface border border-white/[0.08] rounded-2xl p-4 sm:p-5 space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-accent-300 flex items-center gap-2">
               <Award className="w-4 h-4" />
               Feitos Importantes
             </h3>
@@ -1401,7 +1401,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                   key={i}
                   className="p-3.5 rounded-xl bg-zinc-950/70 border border-white/[0.06] space-y-1"
                 >
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-300">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-accent-300">
                     {deed.era}
                   </span>
                   <h4 className="text-sm font-bold text-white">{deed.title}</h4>
@@ -1413,7 +1413,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
 
           {/* Afetos e Desafetos + O Porquê */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="bg-[#131620] border border-emerald-500/20 rounded-2xl p-4 sm:p-5 space-y-3">
+            <div className="bg-surface border border-emerald-500/20 rounded-2xl p-4 sm:p-5 space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-2">
                 <Heart className="w-4 h-4" />
                 Afetos & Aliados ({selectedPw.allies.length})
@@ -1437,7 +1437,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                       ) : (
                         <span className="text-sm font-bold text-emerald-200">{ally.name}</span>
                       )}
-                      <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-[10px] font-semibold text-emerald-300">
+                      <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-[11px] font-semibold text-emerald-300">
                         {ally.relation}
                       </span>
                     </div>
@@ -1449,7 +1449,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
               </div>
             </div>
 
-            <div className="bg-[#131620] border border-rose-500/20 rounded-2xl p-4 sm:p-5 space-y-3">
+            <div className="bg-surface border border-rose-500/20 rounded-2xl p-4 sm:p-5 space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-rose-300 flex items-center gap-2">
                 <Swords className="w-4 h-4" />
                 Desafetos & Rivais ({selectedPw.rivals.length})
@@ -1473,7 +1473,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                       ) : (
                         <span className="text-sm font-bold text-rose-200">{rival.name}</span>
                       )}
-                      <span className="px-2 py-0.5 rounded-md bg-rose-500/15 text-[10px] font-semibold text-rose-300">
+                      <span className="px-2 py-0.5 rounded-md bg-rose-500/15 text-[11px] font-semibold text-rose-300">
                         {rival.relation}
                       </span>
                     </div>
@@ -1508,8 +1508,8 @@ export const LoreView: React.FC<LoreViewProps> = ({
 
             if (flavorEntries.length === 0) return null;
             return (
-              <div className="bg-[#131620] border border-white/[0.08] rounded-2xl p-4 sm:p-5 space-y-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-300 flex items-center gap-2">
+              <div className="bg-surface border border-white/[0.08] rounded-2xl p-4 sm:p-5 space-y-3">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-accent-300 flex items-center gap-2">
                   <Quote className="w-4 h-4" />
                   Ecos & Citações nas Cartas
                 </h3>
@@ -1525,7 +1525,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onInspectCard(card)}
-                        className="text-[11px] font-semibold text-amber-300 hover:text-amber-200 inline-flex items-center gap-1 transition-colors"
+                        className="text-[11px] font-semibold text-accent-300 hover:text-accent-200 inline-flex items-center gap-1 transition-colors"
                       >
                         <span>{card.name}</span>
                         <ChevronRight className="w-3 h-3" />
@@ -1548,12 +1548,12 @@ export const LoreView: React.FC<LoreViewProps> = ({
                     card: resolvedCards.get(normalizeDeckCardKey(cName)),
                   }));
             return (
-              <div className="bg-[#131620] border border-white/[0.08] rounded-2xl p-4 sm:p-5 space-y-3">
+              <div className="bg-surface border border-white/[0.08] rounded-2xl p-4 sm:p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-300">
                     Todas as Cartas de {selectedPw.name} ({cardsToRender.length})
                   </h3>
-                  {loadingCards && <Loader2 className="w-3.5 h-3.5 text-amber-400 animate-spin" />}
+                  {loadingCards && <Loader2 className="w-3.5 h-3.5 text-accent-400 animate-spin" />}
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
                   {cardsToRender.map(({ name: cName, card: resolved }) => {
@@ -1563,7 +1563,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                         key={resolved?.id || cName}
                         type="button"
                         onClick={() => (resolved ? onInspectCard(resolved) : handleOpenCardByName(cName))}
-                        className="group text-left bg-zinc-950/75 border border-white/[0.08] hover:border-amber-400/50 rounded-xl overflow-hidden transition-all flex flex-col"
+                        className="group text-left bg-zinc-950/75 border border-white/[0.08] hover:border-accent-400/50 rounded-xl overflow-hidden transition-all flex flex-col"
                       >
                         <div className="relative aspect-[5/7] w-full bg-zinc-950">
                           <CardImage
@@ -1583,9 +1583,9 @@ export const LoreView: React.FC<LoreViewProps> = ({
                           )}
                         </div>
                         <div className="p-2 w-full">
-                          <p className="text-[11px] font-semibold text-zinc-100 truncate">{cName}</p>
+                          <p data-qa="lore-card-name" className="text-[11px] font-semibold text-zinc-100 truncate">{cName}</p>
                           {resolved?.set && (
-                            <p className="text-[10px] text-zinc-500 uppercase truncate">
+                            <p className="text-[11px] text-zinc-500 uppercase truncate">
                               {resolved.set}
                             </p>
                           )}

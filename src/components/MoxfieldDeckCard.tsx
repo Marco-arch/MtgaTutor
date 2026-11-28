@@ -50,7 +50,7 @@ export const MoxfieldDeckCard: React.FC<MoxfieldDeckCardProps> = ({
   return (
     <div
       onClick={() => !isLoading && onSelect(deck)}
-      className="group relative flex flex-col rounded-xl overflow-hidden bg-[#15171e] hover:bg-[#1a1d26] border border-white/[0.07] hover:border-white/[0.16] transition-all duration-200 cursor-pointer"
+      className="group relative flex flex-col rounded-xl overflow-hidden bg-surface hover:bg-elevated border border-white/[0.07] hover:border-white/[0.16] transition-all duration-200 cursor-pointer"
     >
       {/* Art Crop Banner */}
       <div className="relative h-28 w-full overflow-hidden bg-zinc-950">
@@ -63,25 +63,25 @@ export const MoxfieldDeckCard: React.FC<MoxfieldDeckCardProps> = ({
             className="w-full h-full object-cover object-[50%_25%] filter brightness-[0.82] group-hover:scale-[1.03] transition-transform duration-300"
           />
         ) : (
-          <div className="w-full h-full bg-gradient-to-br from-zinc-900 via-[#151822] to-zinc-950" />
+          <div className="w-full h-full bg-gradient-to-br from-zinc-900 via-surface to-zinc-950" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#15171e] via-[#15171e]/35 to-black/25" />
+        <div className="absolute inset-0 bg-gradient-to-t from-surface via-surface/35 to-black/25" />
 
         {/* Loading indicator */}
         {isLoading && (
           <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center">
-            <Loader2 className="w-6 h-6 text-indigo-400 animate-spin" />
+            <Loader2 className="w-6 h-6 text-accent-400 animate-spin" />
           </div>
         )}
 
         {/* Top Badges */}
         <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between">
           {deck.format === 'brawl' && deck.isCompetitive ? (
-            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wider uppercase bg-amber-500/20 backdrop-blur-md text-amber-300 border border-amber-500/40">
+            <span className="px-2 py-0.5 rounded-md text-[11px] font-bold tracking-wider uppercase bg-accent-500/20 backdrop-blur-md text-accent-300 border border-accent-500/40">
               Competitive Brawl
             </span>
           ) : (
-            <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wider uppercase bg-black/65 backdrop-blur-md text-zinc-200 border border-white/[0.1]">
+            <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold tracking-wider uppercase bg-black/65 backdrop-blur-md text-zinc-200 border border-white/[0.1]">
               {FORMAT_LABELS[deck.format] || deck.format}
             </span>
           )}
@@ -95,7 +95,7 @@ export const MoxfieldDeckCard: React.FC<MoxfieldDeckCardProps> = ({
       {/* Body info */}
       <div className="p-3 flex-1 flex flex-col justify-between space-y-2">
         <div>
-          <h3 className="text-sm font-bold text-white group-hover:text-indigo-300 transition-colors line-clamp-1">
+          <h3 className="text-sm font-bold text-white group-hover:text-accent-300 transition-colors line-clamp-1">
             {deck.name}
           </h3>
           <p className="text-[11px] text-zinc-400 mt-0.5 truncate">
@@ -111,7 +111,7 @@ export const MoxfieldDeckCard: React.FC<MoxfieldDeckCardProps> = ({
           <div className="flex items-center gap-1.5 flex-wrap">
             <span>{deck.mainboardCount} cartas</span>
             {craftingReport?.canCraft && (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-semibold">
                 <CheckCircle2 className="w-2.5 h-2.5" />
                 Craftável
               </span>
@@ -122,7 +122,7 @@ export const MoxfieldDeckCard: React.FC<MoxfieldDeckCardProps> = ({
                 craftingReport.missingWildcards.uncommon > 0 ||
                 craftingReport.missingWildcards.common > 0) && (
                 <span
-                  className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-zinc-900/90 border border-white/[0.08] text-zinc-300 text-[10px] font-medium"
+                  className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-zinc-900/90 border border-white/[0.08] text-zinc-300 text-[11px] font-medium"
                   title="Coringas faltando para completar este deck"
                 >
                   <span className="text-zinc-400">Faltam:</span>

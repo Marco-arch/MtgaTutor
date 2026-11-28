@@ -164,7 +164,8 @@ const SEED_DECKS = [
 
 async function openTab(page, label, isMobile) {
   if (isMobile) {
-    const menuBtn = page.locator('button[title="Abrir menu"]');
+    // No mobile o menu completo abre pelo botão "Mais" da barra inferior.
+    const menuBtn = page.locator('nav[aria-label="Navegação principal"] button').filter({ hasText: 'Mais' });
     if (await menuBtn.isVisible()) {
       await menuBtn.click();
       await page.waitForTimeout(180);
@@ -385,7 +386,7 @@ async function runStressSuite() {
         await lilianaCard.click();
         await page
           .waitForFunction(
-            () => document.querySelectorAll('button p.text-\\[11px\\]').length > 5,
+            () => document.querySelectorAll('[data-qa="lore-card-name"]').length > 5,
             undefined,
             { timeout: 15000 }
           )
@@ -395,7 +396,7 @@ async function runStressSuite() {
         const loreCheck = await page.evaluate(() => {
           const text = document.body.innerText;
           const h3 = Array.from(document.querySelectorAll('h3')).map(el => el.textContent).find(t => /todas as cartas/i.test(t || '')) || '';
-          const cardTitles = Array.from(document.querySelectorAll('button p.text-\\[11px\\]')).map(
+          const cardTitles = Array.from(document.querySelectorAll('[data-qa="lore-card-name"]')).map(
             (el) => el.textContent || ''
           );
           return {

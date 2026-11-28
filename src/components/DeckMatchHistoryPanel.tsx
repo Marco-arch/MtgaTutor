@@ -85,9 +85,9 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
     <div className="space-y-4">
       {/* Top KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-[#15171e] border border-white/[0.06] rounded-2xl p-3.5">
+        <div className="bg-surface border border-white/[0.06] rounded-2xl p-3.5">
           <div className="text-[11px] text-zinc-400 font-medium flex items-center gap-1.5">
-            <Trophy className="w-3.5 h-3.5 text-amber-400" />
+            <Trophy className="w-3.5 h-3.5 text-accent-400" />
             <span>Winrate do Deck</span>
           </div>
           <div className="mt-1 flex items-baseline gap-2">
@@ -98,7 +98,7 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
                   : stats.winratePct >= 55
                     ? 'text-emerald-400'
                     : stats.winratePct >= 45
-                      ? 'text-amber-300'
+                      ? 'text-accent-300'
                       : 'text-rose-400'
               }`}
             >
@@ -110,7 +110,7 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
           </div>
         </div>
 
-        <div className="bg-[#15171e] border border-white/[0.06] rounded-2xl p-3.5">
+        <div className="bg-surface border border-white/[0.06] rounded-2xl p-3.5">
           <div className="text-[11px] text-zinc-400 font-medium">Começando (On the Play)</div>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="text-xl font-bold text-white">
@@ -122,7 +122,7 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
           </div>
         </div>
 
-        <div className="bg-[#15171e] border border-white/[0.06] rounded-2xl p-3.5">
+        <div className="bg-surface border border-white/[0.06] rounded-2xl p-3.5">
           <div className="text-[11px] text-zinc-400 font-medium">Comprando (On the Draw)</div>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="text-xl font-bold text-white">
@@ -134,7 +134,7 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
           </div>
         </div>
 
-        <div className="bg-[#15171e] border border-white/[0.06] rounded-2xl p-3.5">
+        <div className="bg-surface border border-white/[0.06] rounded-2xl p-3.5">
           <div className="text-[11px] text-zinc-400 font-medium">Última Atividade no Arena</div>
           <div className="mt-1">
             <div className="text-sm font-bold text-zinc-100 truncate">
@@ -147,7 +147,7 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
                 : 'Sem registro'}
             </div>
             {stats.lastEventName && (
-              <div className="text-[11px] text-amber-300/80 truncate">{stats.lastEventName}</div>
+              <div className="text-[11px] text-accent-300/80 truncate">{stats.lastEventName}</div>
             )}
           </div>
         </div>
@@ -155,7 +155,7 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
 
       {/* Matchups by Opponent Color */}
       {Object.keys(stats.byOpponentColor).length > 0 && (
-        <div className="bg-[#15171e] border border-white/[0.06] rounded-2xl p-3.5 space-y-2.5">
+        <div className="bg-surface border border-white/[0.06] rounded-2xl p-3.5 space-y-2.5">
           <h3 className="text-xs font-bold text-white">Desempenho contra Cores do Oponente</h3>
           <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
             {OPPONENT_COLORS.map(({ id, label }) => {
@@ -176,13 +176,13 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
                         st.winratePct >= 55
                           ? 'text-emerald-400'
                           : st.winratePct >= 45
-                            ? 'text-amber-300'
+                            ? 'text-accent-300'
                             : 'text-rose-400'
                       }`}
                     >
                       {st.winratePct}%
                     </div>
-                    <div className="text-[10px] text-zinc-500">
+                    <div className="text-[11px] text-zinc-500">
                       {st.wins}V-{st.losses}D
                     </div>
                   </div>
@@ -196,7 +196,7 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
       {/* Quick 1-Tap & Detailed Match Logger */}
       <form
         onSubmit={handleSubmit}
-        className="bg-[#15171e] border border-white/[0.06] rounded-2xl p-4 space-y-3.5"
+        className="bg-surface border border-white/[0.06] rounded-2xl p-4 space-y-3.5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -257,7 +257,7 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
               type="button"
               onClick={() => setOnPlay(onPlay === true ? undefined : true)}
               className={`flex-1 py-1.5 rounded-lg transition-colors ${
-                onPlay === true ? 'bg-indigo-600 text-white' : 'text-zinc-400 hover:text-zinc-200'
+                onPlay === true ? 'bg-accent-400 text-zinc-950' : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
               Comecei (Play)
@@ -266,7 +266,7 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
               type="button"
               onClick={() => setOnPlay(onPlay === false ? undefined : false)}
               className={`flex-1 py-1.5 rounded-lg transition-colors ${
-                onPlay === false ? 'bg-indigo-600 text-white' : 'text-zinc-400 hover:text-zinc-200'
+                onPlay === false ? 'bg-accent-400 text-zinc-950' : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
               Comprei (Draw)
@@ -285,7 +285,7 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
                     type="button"
                     onClick={() => toggleColor(c.id)}
                     className={`p-1 rounded-full transition-all ${
-                      active ? 'ring-2 ring-amber-400 scale-110 bg-white/10' : 'opacity-45 hover:opacity-80'
+                      active ? 'ring-2 ring-accent-400 scale-110 bg-white/10' : 'opacity-45 hover:opacity-80'
                     }`}
                     title={c.label}
                   >
@@ -301,7 +301,7 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
             value={oppCommander}
             onChange={(e) => setOppCommander(e.target.value)}
             placeholder="Comandante ou Arquétipo do Oponente (opcional)"
-            className="sm:col-span-5 bg-zinc-950 border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-hidden focus:border-indigo-500"
+            className="sm:col-span-5 bg-zinc-950 border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-hidden focus:border-accent-500"
           />
 
           <input
@@ -309,7 +309,7 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
             value={oppName}
             onChange={(e) => setOppName(e.target.value)}
             placeholder="Nome do oponente (opcional)"
-            className="sm:col-span-3 bg-zinc-950 border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-hidden focus:border-indigo-500"
+            className="sm:col-span-3 bg-zinc-950 border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-hidden focus:border-accent-500"
           />
 
           <input
@@ -319,12 +319,12 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
             value={turns}
             onChange={(e) => setTurns(e.target.value)}
             placeholder="Turnos"
-            className="sm:col-span-2 bg-zinc-950 border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-hidden focus:border-indigo-500"
+            className="sm:col-span-2 bg-zinc-950 border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-hidden focus:border-accent-500"
           />
 
           <button
             type="submit"
-            className="sm:col-span-2 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+            className="sm:col-span-2 py-2 px-3 rounded-xl bg-accent-400 hover:bg-accent-300 text-zinc-950 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
           >
             {justSaved ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
             <span>{justSaved ? 'Salvo!' : 'Salvar'}</span>
@@ -333,7 +333,7 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
       </form>
 
       {/* Match History List */}
-      <div className="bg-[#15171e] border border-white/[0.06] rounded-2xl p-4 space-y-3">
+      <div className="bg-surface border border-white/[0.06] rounded-2xl p-4 space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-bold text-white">
             Histórico de Partidas ({stats.recentMatches.length})
@@ -377,12 +377,12 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
                       <span className="text-zinc-500 ml-1.5">({m.opponentName})</span>
                     )}
                     {m.onPlay !== undefined && (
-                      <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">
+                      <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">
                         {m.onPlay ? 'Play' : 'Draw'}
                       </span>
                     )}
                     {m.turns && (
-                      <span className="ml-1.5 text-[10px] text-zinc-500">• T{m.turns}</span>
+                      <span className="ml-1.5 text-[11px] text-zinc-500">• T{m.turns}</span>
                     )}
                   </div>
                 </div>

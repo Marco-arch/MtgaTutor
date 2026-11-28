@@ -89,7 +89,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           setOpen((prev) => !prev);
           setQuery('');
         }}
-        className="w-full min-w-0 px-3 py-2 bg-[#161923]/95 hover:bg-[#1d212e] border border-white/[0.1] hover:border-violet-500/40 rounded-xl text-xs font-medium text-zinc-100 flex items-center justify-between gap-2 shadow-sm transition-all cursor-pointer"
+        className="w-full min-w-0 px-3 py-2 bg-[#161923]/95 hover:bg-[#1d212e] border border-white/[0.1] hover:border-accent-500/40 rounded-xl text-xs font-medium text-zinc-100 flex items-center justify-between gap-2 shadow-sm transition-all cursor-pointer"
       >
         <span className="flex items-center gap-1.5 min-w-0 flex-1">
           {renderIcon(selectedOption)}
@@ -97,7 +97,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         </span>
         <ChevronDown
           className={`w-3.5 h-3.5 text-zinc-400 shrink-0 transition-transform duration-150 ${
-            open ? 'rotate-180 text-violet-400' : ''
+            open ? 'rotate-180 text-accent-400' : ''
           }`}
         />
       </button>
@@ -110,7 +110,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
             onClick={() => setOpen(false)}
           />
 
-          <div className="fixed inset-x-3 bottom-3 z-50 sm:absolute sm:inset-x-auto sm:bottom-auto sm:top-full sm:left-0 sm:mt-1.5 sm:w-[300px] bg-[#141720]/98 backdrop-blur-md border border-white/[0.12] rounded-2xl sm:rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.75)] ring-1 ring-black/40 overflow-hidden flex flex-col max-h-[50vh] sm:max-h-72">
+          <div className="fixed inset-x-3 bottom-3 z-50 sm:absolute sm:inset-x-auto sm:bottom-auto sm:top-full sm:left-0 sm:mt-1.5 sm:w-[300px] bg-surface/98 backdrop-blur-md border border-white/[0.12] rounded-2xl sm:rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.75)] ring-1 ring-black/40 overflow-hidden flex flex-col max-h-[50vh] sm:max-h-72">
             <div className="flex items-center justify-between px-3 py-2 border-b border-white/[0.08] sm:hidden">
               <span className="text-xs font-semibold text-zinc-300">
                 {title || 'Selecionar opção'}
@@ -134,7 +134,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Buscar..."
                     autoFocus
-                    className="w-full pl-8 pr-2.5 py-1.5 bg-zinc-950 border border-white/[0.08] rounded-lg text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-violet-500/60"
+                    className="w-full pl-8 pr-2.5 py-1.5 bg-zinc-950 border border-white/[0.08] rounded-lg text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-accent-500/60"
                   />
                 </div>
               </div>
@@ -156,7 +156,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                       key={opt.value}
                       className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 transition-colors ${
                         isSelected
-                          ? 'bg-violet-600/20 text-violet-200 font-semibold'
+                          ? 'bg-accent-600/20 text-accent-200 font-semibold'
                           : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
                       }`}
                     >
@@ -196,7 +196,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                           </button>
                         )}
                         {isSelected && (
-                          <Check className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+                          <Check className="w-3.5 h-3.5 text-accent-400 shrink-0" />
                         )}
                       </span>
                     </div>

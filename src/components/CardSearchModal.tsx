@@ -54,7 +54,7 @@ export const CardSearchModal: React.FC<CardSearchModalProps> = ({
       >
         <div className="p-4 bg-neutral-950/80 border-b border-neutral-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Search className="w-5 h-5 text-purple-400" />
+            <Search className="w-5 h-5 text-accent-400" />
             <h2 className="text-base font-bold text-white">Buscar Cartas (Scryfall)</h2>
           </div>
           <button
@@ -80,10 +80,10 @@ export const CardSearchModal: React.FC<CardSearchModalProps> = ({
                 }
               }}
               onKeyDown={handleKeyDown}
-              className="w-full pl-9 pr-10 py-2.5 bg-neutral-950 border border-neutral-800 rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-hidden focus:border-purple-500"
+              className="w-full pl-9 pr-10 py-2.5 bg-neutral-950 border border-neutral-800 rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-hidden focus:border-accent-500"
             />
             {loading && (
-              <Loader2 className="w-4 h-4 absolute right-3 top-3 text-purple-400 animate-spin" />
+              <Loader2 className="w-4 h-4 absolute right-3 top-3 text-accent-400 animate-spin" />
             )}
           </div>
 
@@ -96,7 +96,7 @@ export const CardSearchModal: React.FC<CardSearchModalProps> = ({
                   onClick={() => setTargetSection(sec)}
                   className={`px-2.5 py-1 rounded-md capitalize font-semibold transition-all ${
                     targetSection === sec
-                      ? 'bg-purple-600 text-white shadow-xs'
+                      ? 'bg-accent-400 text-zinc-950 shadow-xs'
                       : 'text-neutral-400 hover:text-neutral-200'
                   }`}
                 >
@@ -132,12 +132,12 @@ export const CardSearchModal: React.FC<CardSearchModalProps> = ({
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-white group-hover:text-purple-300 transition-colors truncate">
+                      <span className="text-xs font-bold text-white group-hover:text-accent-300 transition-colors truncate">
                         {card.name}
                       </span>
                       <ManaSymbols manaCost={card.mana_cost} size="sm" />
                     </div>
-                    <div className="flex items-center gap-2 text-[10px] text-neutral-400 mt-0.5 truncate">
+                    <div className="flex items-center gap-2 text-[11px] text-neutral-400 mt-0.5 truncate">
                       <span>{card.type_line}</span>
                       <span>•</span>
                       <span className="capitalize">{card.rarity}</span>
@@ -149,7 +149,7 @@ export const CardSearchModal: React.FC<CardSearchModalProps> = ({
 
                 <button
                   onClick={() => onAddCard(card, targetSection)}
-                  className="ml-2 px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1 shadow-xs transition-all active:scale-95 shrink-0"
+                  className="ml-2 px-3 py-1.5 bg-accent-400 hover:bg-accent-300 text-zinc-950 rounded-lg text-xs font-semibold flex items-center gap-1 shadow-xs transition-all active:scale-95 shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Adicionar

@@ -141,7 +141,7 @@ export const CollectionBinderView: React.FC<CollectionBinderViewProps> = ({
           key={`empty-${idx}`}
           className="aspect-[488/680] rounded-lg border border-dashed border-white/[0.07] bg-zinc-950/40 flex items-center justify-center"
         >
-          <span className="text-[10px] text-zinc-700 font-medium">Vazio</span>
+          <span className="text-[11px] text-zinc-700 font-medium">Vazio</span>
         </div>
       );
     }
@@ -172,7 +172,7 @@ export const CollectionBinderView: React.FC<CollectionBinderViewProps> = ({
             });
           }
         }}
-        className="group relative aspect-[488/680] rounded-lg overflow-hidden bg-zinc-950 border border-white/[0.14] shadow-[inset_0_0_12px_rgba(255,255,255,0.06)] hover:border-amber-400/70 hover:scale-[1.03] transition-all cursor-pointer"
+        className="group relative aspect-[488/680] rounded-lg overflow-hidden bg-zinc-950 border border-white/[0.14] shadow-[inset_0_0_12px_rgba(255,255,255,0.06)] hover:border-accent-400/70 hover:scale-[1.03] transition-all cursor-pointer"
         title={item.name}
       >
         <CardImage
@@ -185,7 +185,7 @@ export const CollectionBinderView: React.FC<CollectionBinderViewProps> = ({
         />
         {/* Sleeve plastic glare overlay */}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.04] to-white/[0.12] opacity-80 group-hover:opacity-100 transition-opacity" />
-        <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/85 border border-white/20 text-[10px] font-bold text-white shadow">
+        <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/85 border border-white/20 text-[11px] font-bold text-white shadow">
           {item.qty}x
         </div>
       </div>
@@ -215,7 +215,7 @@ export const CollectionBinderView: React.FC<CollectionBinderViewProps> = ({
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {Array.from({ length: 9 }).map((_, idx) => renderPocket(sheetCards[idx], idx))}
       </div>
-      <div className="mt-2.5 text-center text-[10px] text-zinc-500 font-medium">
+      <div className="mt-2.5 text-center text-[11px] text-zinc-500 font-medium">
         Página {pageNumber}
       </div>
     </div>
@@ -239,9 +239,9 @@ export const CollectionBinderView: React.FC<CollectionBinderViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Binder Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#12141c] border border-white/[0.06] rounded-xl px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-surface border border-white/[0.06] rounded-xl px-3.5 py-2.5">
         <div className="flex items-center gap-2 text-xs text-zinc-300">
-          <BookOpen className="w-4 h-4 text-amber-400" />
+          <BookOpen className="w-4 h-4 text-accent-400" />
           <span>
             Folha <strong className="text-white">{safeSpread + 1}</strong> de{' '}
             <strong className="text-white">{totalSpreads}</strong> ({entries.length} cartas)
@@ -262,7 +262,7 @@ export const CollectionBinderView: React.FC<CollectionBinderViewProps> = ({
             type="button"
             disabled={safeSpread >= totalSpreads - 1 || flipDir !== null}
             onClick={() => turnPage('next')}
-            className="px-3 py-1.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/40 text-xs font-semibold text-amber-200 disabled:opacity-35 flex items-center gap-1 transition-colors"
+            className="px-3 py-1.5 rounded-lg bg-accent-600/20 hover:bg-accent-600/30 border border-accent-500/40 text-xs font-semibold text-accent-200 disabled:opacity-35 flex items-center gap-1 transition-colors"
           >
             <span>Próxima Folha</span>
             <ChevronRight className="w-3.5 h-3.5" />
@@ -272,7 +272,7 @@ export const CollectionBinderView: React.FC<CollectionBinderViewProps> = ({
 
       {/* Physical 3D Book/Binder Spread */}
       <div
-        className="bg-[#0b0d13] border-2 border-zinc-800/90 rounded-3xl p-3 sm:p-5 shadow-2xl overflow-x-clip touch-pan-y"
+        className="bg-canvas border-2 border-zinc-800/90 rounded-3xl p-3 sm:p-5 shadow-2xl overflow-x-clip touch-pan-y"
         onTouchStart={(e) => {
           if (flipDir !== null || e.touches.length !== 1) return;
           const t = e.touches[0];
@@ -464,8 +464,8 @@ export const CollectionBinderView: React.FC<CollectionBinderViewProps> = ({
                     transform: 'rotateY(180deg)',
                   }}
                 >
-                  <div className="w-12 h-12 rounded-full border border-amber-500/20 bg-amber-500/5 flex items-center justify-center">
-                    <BookOpen className="w-5 h-5 text-amber-400/40" />
+                  <div className="w-12 h-12 rounded-full border border-accent-500/20 bg-accent-500/5 flex items-center justify-center">
+                    <BookOpen className="w-5 h-5 text-accent-400/40" />
                   </div>
                 </div>
               </div>

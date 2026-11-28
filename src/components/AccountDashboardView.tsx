@@ -16,7 +16,7 @@ const COLOR_BAR_STYLES: Record<
   'W' | 'U' | 'B' | 'R' | 'G' | 'C',
   { label: string; bar: string; segment: string }
 > = {
-  W: { label: 'Branco', bar: 'bg-amber-200', segment: 'bg-amber-200' },
+  W: { label: 'Branco', bar: 'bg-accent-200', segment: 'bg-accent-200' },
   U: { label: 'Azul', bar: 'bg-sky-400', segment: 'bg-sky-400' },
   B: { label: 'Preto', bar: 'bg-zinc-400', segment: 'bg-zinc-500' },
   R: { label: 'Vermelho', bar: 'bg-rose-500', segment: 'bg-rose-500' },
@@ -29,7 +29,7 @@ const RARITY_STYLES: Record<
   { label: string; bar: string }
 > = {
   mythic: { label: 'Míticas', bar: 'bg-orange-400' },
-  rare: { label: 'Raras', bar: 'bg-amber-400' },
+  rare: { label: 'Raras', bar: 'bg-accent-400' },
   uncommon: { label: 'Incomuns', bar: 'bg-sky-300' },
   common: { label: 'Comuns', bar: 'bg-zinc-400' },
 };
@@ -91,8 +91,8 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
         <div className="relative flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" />
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-300/90">
+              <span className="h-2 w-2 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-sky-300/90">
                 Telemetria da Conta
               </span>
             </div>
@@ -114,7 +114,7 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
           <button
             type="button"
             onClick={onOpenSync}
-            className="rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-3.5 py-2 text-xs font-semibold text-cyan-200 transition-colors hover:bg-cyan-500/20"
+            className="rounded-xl border border-sky-400/30 bg-sky-500/10 px-3.5 py-2 text-xs font-semibold text-sky-200 transition-colors hover:bg-sky-500/20"
           >
             {collection ? 'Atualizar Sync' : 'Sincronizar Conta'}
           </button>
@@ -124,7 +124,7 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
       {/* Bento Row 1: 4 Telemetry Cards */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {/* 1. Winrate Radial Gauge */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0e111a]/90 p-4 backdrop-blur-md flex items-center gap-4">
+        <div className="rounded-2xl border border-white/[0.08] bg-canvas/90 p-4 backdrop-blur-md flex items-center gap-4">
           <div className="relative h-20 w-20 shrink-0">
             <svg className="h-full w-full -rotate-90" viewBox="0 0 80 80">
               <circle
@@ -163,7 +163,7 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
           </div>
 
           <div className="min-w-0 flex-1 space-y-1">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
               Winrate Geral
             </div>
             <div className="text-sm font-bold tabular-nums text-white">
@@ -179,10 +179,10 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
                 </span>
               )}
               {summary.overallMatches.source === 'season' && (
-                <span className="text-cyan-300/90">Baseado no Rank da Temporada</span>
+                <span className="text-sky-300/90">Baseado no Rank da Temporada</span>
               )}
               {summary.overallMatches.source === 'events' && (
-                <span className="text-cyan-300/90">Baseado em Eventos ativos</span>
+                <span className="text-sky-300/90">Baseado em Eventos ativos</span>
               )}
               {summary.overallMatches.source === 'none' && (
                 <span>Jogue no PC ou registre V/D no deck</span>
@@ -192,13 +192,13 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
         </div>
 
         {/* 2. Season Rank */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0e111a]/90 p-4 backdrop-blur-md flex flex-col justify-between">
+        <div className="rounded-2xl border border-white/[0.08] bg-canvas/90 p-4 backdrop-blur-md flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
               Rank da Temporada
             </span>
             {summary.seasonRank?.constructedPercentile ? (
-              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300 tabular-nums">
+              <span className="rounded-full bg-accent-500/15 px-2 py-0.5 text-[11px] font-bold text-accent-300 tabular-nums">
                 Top {summary.seasonRank.constructedPercentile}%
               </span>
             ) : null}
@@ -225,19 +225,19 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
         </div>
 
         {/* 3. Economy & Vault */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0e111a]/90 p-4 backdrop-blur-md flex flex-col justify-between space-y-2.5">
+        <div className="rounded-2xl border border-white/[0.08] bg-canvas/90 p-4 backdrop-blur-md flex flex-col justify-between space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
               Economia & Vault
             </span>
-            <span className="text-xs font-bold tabular-nums text-amber-300">
+            <span className="text-xs font-bold tabular-nums text-accent-300">
               Vault {vaultPct.toFixed(1)}%
             </span>
           </div>
 
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-900">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-300"
+              className="h-full rounded-full bg-gradient-to-r from-accent-500 to-yellow-300"
               style={{ width: `${vaultPct}%` }}
             />
           </div>
@@ -279,8 +279,8 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
         </div>
 
         {/* 4. Acervo & Decks */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0e111a]/90 p-4 backdrop-blur-md flex flex-col justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+        <div className="rounded-2xl border border-white/[0.08] bg-canvas/90 p-4 backdrop-blur-md flex flex-col justify-between">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
             Acervo Sincronizado
           </span>
           <div className="mt-1 flex items-baseline gap-2">
@@ -291,7 +291,7 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
           </div>
           <div className="mt-1 flex items-center justify-between text-[11px] text-zinc-400 tabular-nums">
             <span>{summary.totalCopies.toLocaleString('pt-BR')} cópias totais</span>
-            <span className="font-semibold text-indigo-300">{summary.decksCount} decks</span>
+            <span className="font-semibold text-accent-300">{summary.decksCount} decks</span>
           </div>
         </div>
       </div>
@@ -299,7 +299,7 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
       {/* Bento Row 2: Collection by Color & Rarity */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Coleção por Cor (Tight alignment + Segmented bar) */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0e111a]/90 p-4 space-y-3">
+        <div className="rounded-2xl border border-white/[0.08] bg-canvas/90 p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-300">
               Coleção por Cor
@@ -351,7 +351,7 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
         </div>
 
         {/* Coleção por Raridade */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0e111a]/90 p-4 space-y-3">
+        <div className="rounded-2xl border border-white/[0.08] bg-canvas/90 p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-300">
               Coleção por Raridade
@@ -388,7 +388,7 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
 
       {/* Bento Row 3: Deck Performance + Deck Color Identity */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0e111a]/90 p-4 space-y-3">
+        <div className="rounded-2xl border border-white/[0.08] bg-canvas/90 p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-300">
               {summary.deckRankings.length > 0 ? 'Desempenho por Deck' : 'Decks Mais Recentes'}
@@ -411,7 +411,7 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
                     </span>
                     <div className="min-w-0">
                       <div className="truncate text-xs font-bold text-white">{entry.deck.name}</div>
-                      <div className="text-[10px] text-zinc-400">
+                      <div className="text-[11px] text-zinc-400">
                         {entry.deck.format.toUpperCase()} • {entry.wins}V–{entry.losses}D
                       </div>
                     </div>
@@ -421,7 +421,7 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
                       (entry.winratePct ?? 0) >= 55
                         ? 'bg-emerald-500/15 text-emerald-300'
                         : (entry.winratePct ?? 0) >= 45
-                        ? 'bg-amber-500/15 text-amber-300'
+                        ? 'bg-accent-500/15 text-accent-300'
                         : 'bg-rose-500/15 text-rose-300'
                     }`}
                   >
@@ -445,7 +445,7 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
                     </span>
                     <div className="min-w-0">
                       <div className="truncate text-xs font-bold text-white">{d.name}</div>
-                      <div className="text-[10px] text-zinc-400">{d.format.toUpperCase()}</div>
+                      <div className="text-[11px] text-zinc-400">{d.format.toUpperCase()}</div>
                     </div>
                   </div>
                   <ArrowUpRight className="h-4 w-4 text-zinc-500 shrink-0" />
@@ -457,7 +457,7 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
           )}
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0e111a]/90 p-4 space-y-3">
+        <div className="rounded-2xl border border-white/[0.08] bg-canvas/90 p-4 space-y-3">
           <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-300">
             Cores Mais Presentes nos Seus Decks
           </h3>

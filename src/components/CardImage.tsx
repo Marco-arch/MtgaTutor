@@ -266,22 +266,22 @@ export const CardImage: React.FC<CardImageProps> = ({
             <div className="flex items-start justify-between gap-1 mb-1">
               <span className="text-[11px] font-bold text-zinc-100 leading-tight line-clamp-2">{meta.name}</span>
               {meta.mana_cost && (
-                <span className="text-[10px] font-mono text-amber-300 shrink-0">{meta.mana_cost}</span>
+                <span className="text-[11px] font-mono text-accent-300 shrink-0">{meta.mana_cost}</span>
               )}
             </div>
             {meta.type_line && (
-              <div className="text-[9px] text-zinc-400 border-b border-white/10 pb-1 mb-1 truncate">
+              <div className="text-[11px] text-zinc-400 border-b border-white/10 pb-1 mb-1 truncate">
                 {meta.type_line}
               </div>
             )}
             {meta.oracle_text && (
-              <p className="text-[9px] text-zinc-300 leading-snug line-clamp-6 whitespace-pre-line">
+              <p className="text-[11px] text-zinc-300 leading-snug line-clamp-6 whitespace-pre-line">
                 {meta.oracle_text}
               </p>
             )}
           </div>
           {(meta.power !== undefined || meta.loyalty !== undefined) && (
-            <div className="text-right text-[10px] font-bold text-zinc-200 mt-1">
+            <div className="text-right text-[11px] font-bold text-zinc-200 mt-1">
               {meta.power !== undefined ? `${meta.power}/${meta.toughness}` : `Lealdade ${meta.loyalty}`}
             </div>
           )}

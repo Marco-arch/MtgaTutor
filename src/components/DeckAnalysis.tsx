@@ -28,7 +28,7 @@ interface DeckAnalysisProps {
 }
 
 const COLOR_NAMES: Record<string, { label: string; bg: string; dot: string }> = {
-  W: { label: 'Branco', bg: 'bg-amber-100 text-amber-950', dot: 'bg-amber-200' },
+  W: { label: 'Branco', bg: 'bg-accent-100 text-accent-950', dot: 'bg-accent-200' },
   U: { label: 'Azul', bg: 'bg-blue-600 text-white', dot: 'bg-blue-400' },
   B: { label: 'Preto', bg: 'bg-zinc-800 text-zinc-100', dot: 'bg-zinc-400' },
   R: { label: 'Vermelho', bg: 'bg-red-600 text-white', dot: 'bg-red-400' },
@@ -160,7 +160,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
           onClick={() => setAnalysisSubTab('overview')}
           className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 shrink-0 ${
             analysisSubTab === 'overview'
-              ? 'bg-indigo-600 text-white'
+              ? 'bg-accent-400 text-zinc-950'
               : 'text-zinc-400 hover:text-zinc-200'
           }`}
         >
@@ -172,14 +172,14 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
           onClick={() => setAnalysisSubTab('mana')}
           className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 shrink-0 ${
             analysisSubTab === 'mana'
-              ? 'bg-cyan-600 text-white'
+              ? 'bg-sky-600 text-white'
               : 'text-zinc-400 hover:text-zinc-200'
           }`}
         >
           <Droplets className="w-3.5 h-3.5" />
           <span>Base de Mana (Karsten)</span>
           {manaReport.alerts.length > 0 && (
-            <span className="px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold">
+            <span className="px-1.5 py-0.2 rounded-full bg-accent-500/20 text-accent-300 text-[11px] font-bold">
               {manaReport.alerts.length}
             </span>
           )}
@@ -189,7 +189,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
           onClick={() => setAnalysisSubTab('matchups')}
           className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 shrink-0 ${
             analysisSubTab === 'matchups'
-              ? 'bg-purple-600 text-white'
+              ? 'bg-accent-400 text-zinc-950'
               : 'text-zinc-400 hover:text-zinc-200'
           }`}
         >
@@ -213,7 +213,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
           onClick={() => setAnalysisSubTab('mulligan')}
           className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 shrink-0 ${
             analysisSubTab === 'mulligan'
-              ? 'bg-amber-600 text-white'
+              ? 'bg-accent-400 text-zinc-950'
               : 'text-zinc-400 hover:text-zinc-200'
           }`}
         >
@@ -248,7 +248,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
 
       {analysisSubTab === 'notes' && (
         <div className="space-y-4">
-          <div className="p-4 rounded-2xl bg-[#15171e] border border-white/[0.06] space-y-2.5">
+          <div className="p-4 rounded-2xl bg-surface border border-white/[0.06] space-y-2.5">
             <h3 className="text-xs font-bold text-white uppercase tracking-wider">
               Anotações do Deck
             </h3>
@@ -264,7 +264,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
             />
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#15171e] border border-white/[0.06] space-y-3">
+          <div className="p-4 rounded-2xl bg-surface border border-white/[0.06] space-y-3">
             <h3 className="text-xs font-bold text-white uppercase tracking-wider">
               Histórico de Alterações (Changelog)
             </h3>
@@ -304,7 +304,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                     className="p-2.5 rounded-xl bg-zinc-950/70 border border-white/[0.06] flex items-center justify-between gap-2 text-xs"
                   >
                     <span className="text-zinc-200">{c.summary}</span>
-                    <span className="text-[10px] text-zinc-500 shrink-0">
+                    <span className="text-[11px] text-zinc-500 shrink-0">
                       {new Date(c.at).toLocaleDateString('pt-BR')}
                     </span>
                   </div>
@@ -317,7 +317,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
 
       {analysisSubTab === 'engines' && synergyClusters && (
         <div className="space-y-4">
-          <div className="p-4 rounded-2xl bg-[#15171e] border border-white/[0.06] space-y-3">
+          <div className="p-4 rounded-2xl bg-surface border border-white/[0.06] space-y-3">
             <h3 className="text-xs font-bold text-white uppercase tracking-wider">
               Motores Internos de Sinergia
             </h3>
@@ -335,7 +335,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-white">{cl.label}</span>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                           cl.strength === 'core'
                             ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                             : 'bg-zinc-800 text-zinc-300'
@@ -354,8 +354,8 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
             )}
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#15171e] border border-white/[0.06] space-y-2.5">
-            <h3 className="text-xs font-bold text-amber-300 uppercase tracking-wider">
+          <div className="p-4 rounded-2xl bg-surface border border-white/[0.06] space-y-2.5">
+            <h3 className="text-xs font-bold text-accent-300 uppercase tracking-wider">
               Cartas Isoladas (Candidatas a Corte)
             </h3>
             {synergyClusters.isolatedCards.length === 0 ? (
@@ -385,25 +385,25 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
       {analysisSubTab === 'mulligan' && mulliganStats && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className="p-3 rounded-xl bg-[#15171e] border border-white/[0.06]">
-              <div className="text-[10px] uppercase text-zinc-500 font-semibold">Mãos Jogáveis (Bo1)</div>
+            <div className="p-3 rounded-xl bg-surface border border-white/[0.06]">
+              <div className="text-[11px] uppercase text-zinc-500 font-semibold">Mãos Jogáveis (Bo1)</div>
               <div className="text-base font-bold text-emerald-300 mt-0.5">{mulliganStats.bo1PlayablePct}%</div>
-              <div className="text-[10px] text-zinc-500">Bo3: {mulliganStats.bo3PlayablePct}%</div>
+              <div className="text-[11px] text-zinc-500">Bo3: {mulliganStats.bo3PlayablePct}%</div>
             </div>
-            <div className="p-3 rounded-xl bg-[#15171e] border border-white/[0.06]">
-              <div className="text-[10px] uppercase text-zinc-500 font-semibold">Jogada no T1–T2</div>
-              <div className="text-base font-bold text-cyan-300 mt-0.5">{mulliganStats.bo1Turn2PlayPct}%</div>
-              <div className="text-[10px] text-zinc-500">2+ terrenos + CMC ≤ 2</div>
+            <div className="p-3 rounded-xl bg-surface border border-white/[0.06]">
+              <div className="text-[11px] uppercase text-zinc-500 font-semibold">Jogada no T1–T2</div>
+              <div className="text-base font-bold text-sky-300 mt-0.5">{mulliganStats.bo1Turn2PlayPct}%</div>
+              <div className="text-[11px] text-zinc-500">2+ terrenos + CMC ≤ 2</div>
             </div>
-            <div className="p-3 rounded-xl bg-[#15171e] border border-white/[0.06]">
-              <div className="text-[10px] uppercase text-zinc-500 font-semibold">Risco de Screw (≤1 Land)</div>
-              <div className="text-base font-bold text-amber-300 mt-0.5">{mulliganStats.bo1ScrewPct}%</div>
-              <div className="text-[10px] text-zinc-500">Bo3: {mulliganStats.bo3ScrewPct}%</div>
+            <div className="p-3 rounded-xl bg-surface border border-white/[0.06]">
+              <div className="text-[11px] uppercase text-zinc-500 font-semibold">Risco de Screw (≤1 Land)</div>
+              <div className="text-base font-bold text-accent-300 mt-0.5">{mulliganStats.bo1ScrewPct}%</div>
+              <div className="text-[11px] text-zinc-500">Bo3: {mulliganStats.bo3ScrewPct}%</div>
             </div>
-            <div className="p-3 rounded-xl bg-[#15171e] border border-white/[0.06]">
-              <div className="text-[10px] uppercase text-zinc-500 font-semibold">Risco de Flood (6+ Lands)</div>
+            <div className="p-3 rounded-xl bg-surface border border-white/[0.06]">
+              <div className="text-[11px] uppercase text-zinc-500 font-semibold">Risco de Flood (6+ Lands)</div>
               <div className="text-base font-bold text-rose-300 mt-0.5">{mulliganStats.bo1FloodPct}%</div>
-              <div className="text-[10px] text-zinc-500">Bo3: {mulliganStats.bo3FloodPct}%</div>
+              <div className="text-[11px] text-zinc-500">Bo3: {mulliganStats.bo3FloodPct}%</div>
             </div>
           </div>
 
@@ -435,12 +435,12 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
       {analysisSubTab === 'compare' && (
         <div className="space-y-4">
           {savedOtherDecks.length === 0 ? (
-            <div className="p-6 rounded-2xl bg-[#15171e] border border-white/[0.06] text-center text-xs text-zinc-400">
+            <div className="p-6 rounded-2xl bg-surface border border-white/[0.06] text-center text-xs text-zinc-400">
               Salve pelo menos mais 1 deck para comparar lado a lado.
             </div>
           ) : (
             <>
-              <div className="p-3.5 rounded-2xl bg-[#15171e] border border-white/[0.06] flex flex-wrap items-center gap-3">
+              <div className="p-3.5 rounded-2xl bg-surface border border-white/[0.06] flex flex-wrap items-center gap-3">
                 <span className="text-xs font-semibold text-zinc-300">Comparar este deck com:</span>
                 <select
                   value={compareTarget?.id || ''}
@@ -458,26 +458,26 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
               {deckDiff && (
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    <div className="p-3 rounded-xl bg-[#15171e] border border-white/[0.06]">
-                      <div className="text-[10px] uppercase text-zinc-500 font-semibold">Cartas em Comum</div>
+                    <div className="p-3 rounded-xl bg-surface border border-white/[0.06]">
+                      <div className="text-[11px] uppercase text-zinc-500 font-semibold">Cartas em Comum</div>
                       <div className="text-base font-bold text-white mt-0.5">{deckDiff.unchangedCount}</div>
                     </div>
-                    <div className="p-3 rounded-xl bg-[#15171e] border border-white/[0.06]">
-                      <div className="text-[10px] uppercase text-zinc-500 font-semibold">Delta CMC Médio</div>
-                      <div className="text-base font-bold text-cyan-300 mt-0.5">
+                    <div className="p-3 rounded-xl bg-surface border border-white/[0.06]">
+                      <div className="text-[11px] uppercase text-zinc-500 font-semibold">Delta CMC Médio</div>
+                      <div className="text-base font-bold text-sky-300 mt-0.5">
                         {deckDiff.avgCmcDelta > 0 ? `+${deckDiff.avgCmcDelta}` : deckDiff.avgCmcDelta}
                       </div>
                     </div>
-                    <div className="p-3 rounded-xl bg-[#15171e] border border-white/[0.06]">
-                      <div className="text-[10px] uppercase text-zinc-500 font-semibold">Delta Terrenos</div>
+                    <div className="p-3 rounded-xl bg-surface border border-white/[0.06]">
+                      <div className="text-[11px] uppercase text-zinc-500 font-semibold">Delta Terrenos</div>
                       <div className="text-base font-bold text-emerald-300 mt-0.5">
                         {deckDiff.landDelta > 0 ? `+${deckDiff.landDelta}` : deckDiff.landDelta}
                       </div>
                     </div>
                     {deckDiff.wildcardDelta && (
-                      <div className="p-3 rounded-xl bg-[#15171e] border border-white/[0.06]">
-                        <div className="text-[10px] uppercase text-zinc-500 font-semibold">Delta Raras/Míticas</div>
-                        <div className="text-xs font-bold text-amber-300 mt-1">
+                      <div className="p-3 rounded-xl bg-surface border border-white/[0.06]">
+                        <div className="text-[11px] uppercase text-zinc-500 font-semibold">Delta Raras/Míticas</div>
+                        <div className="text-xs font-bold text-accent-300 mt-1">
                           {deckDiff.wildcardDelta.rare >= 0 ? `+${deckDiff.wildcardDelta.rare}` : deckDiff.wildcardDelta.rare}R •{' '}
                           {deckDiff.wildcardDelta.mythic >= 0 ? `+${deckDiff.wildcardDelta.mythic}` : deckDiff.wildcardDelta.mythic}M
                         </div>
@@ -486,7 +486,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div className="p-4 rounded-2xl bg-[#15171e] border border-emerald-500/25 space-y-2">
+                    <div className="p-4 rounded-2xl bg-surface border border-emerald-500/25 space-y-2">
                       <h4 className="text-xs font-bold text-emerald-300">
                         + Entram em {deckDiff.deckBName} ({deckDiff.added.length})
                       </h4>
@@ -499,7 +499,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                         ))}
                       </div>
                     </div>
-                    <div className="p-4 rounded-2xl bg-[#15171e] border border-rose-500/25 space-y-2">
+                    <div className="p-4 rounded-2xl bg-surface border border-rose-500/25 space-y-2">
                       <h4 className="text-xs font-bold text-rose-300">
                         - Saem de {deckDiff.deckAName} ({deckDiff.removed.length})
                       </h4>
@@ -523,8 +523,8 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
       {analysisSubTab === 'mana' && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className="p-3 rounded-xl bg-[#15171e] border border-white/[0.06]">
-              <div className="text-[10px] uppercase text-zinc-500 font-semibold">Terrenos</div>
+            <div className="p-3 rounded-xl bg-surface border border-white/[0.06]">
+              <div className="text-[11px] uppercase text-zinc-500 font-semibold">Terrenos</div>
               <div className="text-base font-bold text-white mt-0.5">
                 {manaReport.totalLands}{' '}
                 <span className="text-[11px] font-normal text-zinc-400">
@@ -532,21 +532,21 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                 </span>
               </div>
             </div>
-            <div className="p-3 rounded-xl bg-[#15171e] border border-white/[0.06]">
-              <div className="text-[10px] uppercase text-zinc-500 font-semibold">CMC Médio</div>
-              <div className="text-base font-bold text-cyan-300 mt-0.5">{manaReport.averageCmc}</div>
+            <div className="p-3 rounded-xl bg-surface border border-white/[0.06]">
+              <div className="text-[11px] uppercase text-zinc-500 font-semibold">CMC Médio</div>
+              <div className="text-base font-bold text-sky-300 mt-0.5">{manaReport.averageCmc}</div>
             </div>
-            <div className="p-3 rounded-xl bg-[#15171e] border border-white/[0.06]">
-              <div className="text-[10px] uppercase text-zinc-500 font-semibold">Entram Virados</div>
-              <div className="text-base font-bold text-amber-300 mt-0.5">
+            <div className="p-3 rounded-xl bg-surface border border-white/[0.06]">
+              <div className="text-[11px] uppercase text-zinc-500 font-semibold">Entram Virados</div>
+              <div className="text-base font-bold text-accent-300 mt-0.5">
                 {manaReport.tappedLands}{' '}
                 <span className="text-[11px] font-normal text-zinc-400">
                   ({manaReport.tappedRatioPct}%)
                 </span>
               </div>
             </div>
-            <div className="p-3 rounded-xl bg-[#15171e] border border-white/[0.06]">
-              <div className="text-[10px] uppercase text-zinc-500 font-semibold">Cores Ativas</div>
+            <div className="p-3 rounded-xl bg-surface border border-white/[0.06]">
+              <div className="text-[11px] uppercase text-zinc-500 font-semibold">Cores Ativas</div>
               <div className="text-base font-bold text-emerald-300 mt-0.5">
                 {manaReport.colors.length}
               </div>
@@ -554,20 +554,20 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
           </div>
 
           {manaReport.alerts.length > 0 && (
-            <div className="p-3.5 rounded-2xl bg-amber-950/20 border border-amber-500/30 space-y-1.5">
-              <div className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+            <div className="p-3.5 rounded-2xl bg-accent-950/20 border border-accent-500/30 space-y-1.5">
+              <div className="text-xs font-bold text-accent-300 flex items-center gap-1.5">
                 <AlertCircle className="w-4 h-4" />
                 <span>Diagnóstico da Base de Mana</span>
               </div>
               {manaReport.alerts.map((msg, i) => (
-                <p key={i} className="text-xs text-amber-200/90">
+                <p key={i} className="text-xs text-accent-200/90">
                   • {msg}
                 </p>
               ))}
             </div>
           )}
 
-          <div className="p-4 rounded-2xl bg-[#15171e] border border-white/[0.06] space-y-3">
+          <div className="p-4 rounded-2xl bg-surface border border-white/[0.06] space-y-3">
             <h3 className="text-xs font-bold text-white uppercase tracking-wider">
               Probabilidade Hipergeométrica por Cor (Karsten Math)
             </h3>
@@ -608,7 +608,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                             c.status === 'ok'
                               ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                               : c.status === 'warn'
-                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                              ? 'bg-accent-500/20 text-accent-300 border border-accent-500/30'
                               : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
                           }`}
                         >
@@ -623,8 +623,8 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
           </div>
 
           {ownedLandUpgrades.length > 0 && (
-            <div className="p-4 rounded-2xl bg-[#15171e] border border-cyan-500/25 space-y-2.5">
-              <div className="text-xs font-bold text-cyan-300">
+            <div className="p-4 rounded-2xl bg-surface border border-sky-500/25 space-y-2.5">
+              <div className="text-xs font-bold text-sky-300">
                 Terrenos Duais na Sua Coleção (Base Offline) para Corrigir Cores
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -635,13 +635,13 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-white truncate">{land.name}</div>
-                      <div className="text-[10px] text-zinc-400 truncate">{land.type_line}</div>
+                      <div className="text-[11px] text-zinc-400 truncate">{land.type_line}</div>
                     </div>
                     {onAddCard && (
                       <button
                         type="button"
                         onClick={() => onAddCard(land)}
-                        className="px-2 py-1 rounded-lg bg-cyan-600/25 hover:bg-cyan-600/40 border border-cyan-500/40 text-cyan-200 text-[11px] font-semibold shrink-0 flex items-center gap-1"
+                        className="px-2 py-1 rounded-lg bg-sky-600/25 hover:bg-sky-600/40 border border-sky-500/40 text-sky-200 text-[11px] font-semibold shrink-0 flex items-center gap-1"
                       >
                         <Plus className="w-3 h-3" />
                         <span>Adicionar</span>
@@ -672,7 +672,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
             {matchupGuide.archetypes.map((arch) => (
               <div
                 key={arch.id}
-                className="p-4 rounded-2xl bg-[#15171e] border border-white/[0.06] space-y-2.5"
+                className="p-4 rounded-2xl bg-surface border border-white/[0.06] space-y-2.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -680,11 +680,11 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                     <p className="text-[11px] text-zinc-400">{arch.subtitle}</p>
                   </div>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
                       arch.readiness === 'strong'
                         ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                         : arch.readiness === 'moderate'
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                        ? 'bg-accent-500/20 text-accent-300 border border-accent-500/30'
                         : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
                     }`}
                   >
@@ -704,7 +704,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                 )}
 
                 {arch.gaps.map((g, idx) => (
-                  <div key={idx} className="text-[11px] text-amber-300/90">
+                  <div key={idx} className="text-[11px] text-accent-300/90">
                     • {g}
                   </div>
                 ))}
@@ -777,7 +777,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
           {onOpenCollection && (
             <button
               onClick={onOpenCollection}
-              className="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-zinc-950 rounded-xl text-xs font-bold shrink-0 transition-colors"
+              className="px-3.5 py-2 bg-accent-500 hover:bg-accent-400 text-zinc-950 rounded-xl text-xs font-bold shrink-0 transition-colors"
             >
               Sincronizar Coleção
             </button>
@@ -797,7 +797,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                 className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
                   craftingReport.canCraft
                     ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                    : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                    : 'bg-accent-500/20 text-accent-400 border border-accent-500/30'
                 }`}
               >
                 {craftingReport.canCraft ? (
@@ -812,10 +812,10 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                     Seu Acervo MTGA
                   </span>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
                       craftingReport.canCraft
                         ? 'bg-emerald-900/60 text-emerald-300'
-                        : 'bg-zinc-800 text-amber-300'
+                        : 'bg-zinc-800 text-accent-300'
                     }`}
                   >
                     {craftingReport.canCraft ? '100% Craftável' : 'Faltam Recursos'}
@@ -851,11 +851,11 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
           {craftingReport.missingDeckCards > 0 && (
             <div className="mt-3 pt-3 border-t border-white/[0.06] grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
               <div className="p-2.5 bg-zinc-950/50 rounded-xl border border-white/[0.04]">
-                <span className="text-[10px] text-amber-400 font-medium block">Míticas</span>
+                <span className="text-[11px] text-accent-400 font-medium block">Míticas</span>
                 <span className="text-zinc-200 font-semibold mt-0.5 block">
                   Precisa: {craftingReport.missingByRarity.mythic}
                 </span>
-                <span className="text-[10px] text-zinc-400 block mt-0.5">
+                <span className="text-[11px] text-zinc-400 block mt-0.5">
                   Saldo: {craftingReport.inventoryAvailable.mythic}{' '}
                   {craftingReport.missingWildcards.mythic > 0 && (
                     <span className="text-red-400 font-bold">(Faltam {craftingReport.missingWildcards.mythic})</span>
@@ -864,11 +864,11 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
               </div>
 
               <div className="p-2.5 bg-zinc-950/50 rounded-xl border border-white/[0.04]">
-                <span className="text-[10px] text-amber-300 font-medium block">Raras</span>
+                <span className="text-[11px] text-accent-300 font-medium block">Raras</span>
                 <span className="text-zinc-200 font-semibold mt-0.5 block">
                   Precisa: {craftingReport.missingByRarity.rare}
                 </span>
-                <span className="text-[10px] text-zinc-400 block mt-0.5">
+                <span className="text-[11px] text-zinc-400 block mt-0.5">
                   Saldo: {craftingReport.inventoryAvailable.rare}{' '}
                   {craftingReport.missingWildcards.rare > 0 && (
                     <span className="text-red-400 font-bold">(Faltam {craftingReport.missingWildcards.rare})</span>
@@ -877,11 +877,11 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
               </div>
 
               <div className="p-2.5 bg-zinc-950/50 rounded-xl border border-white/[0.04]">
-                <span className="text-[10px] text-sky-400 font-medium block">Incomuns</span>
+                <span className="text-[11px] text-sky-400 font-medium block">Incomuns</span>
                 <span className="text-zinc-200 font-semibold mt-0.5 block">
                   Precisa: {craftingReport.missingByRarity.uncommon}
                 </span>
-                <span className="text-[10px] text-zinc-400 block mt-0.5">
+                <span className="text-[11px] text-zinc-400 block mt-0.5">
                   Saldo: {craftingReport.inventoryAvailable.uncommon}{' '}
                   {craftingReport.missingWildcards.uncommon > 0 && (
                     <span className="text-red-400 font-bold">(Faltam {craftingReport.missingWildcards.uncommon})</span>
@@ -890,11 +890,11 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
               </div>
 
               <div className="p-2.5 bg-zinc-950/50 rounded-xl border border-white/[0.04]">
-                <span className="text-[10px] text-zinc-400 font-medium block">Comuns</span>
+                <span className="text-[11px] text-zinc-400 font-medium block">Comuns</span>
                 <span className="text-zinc-200 font-semibold mt-0.5 block">
                   Precisa: {craftingReport.missingByRarity.common}
                 </span>
-                <span className="text-[10px] text-zinc-400 block mt-0.5">
+                <span className="text-[11px] text-zinc-400 block mt-0.5">
                   Saldo: {craftingReport.inventoryAvailable.common}{' '}
                   {craftingReport.missingWildcards.common > 0 && (
                     <span className="text-red-400 font-bold">(Faltam {craftingReport.missingWildcards.common})</span>
@@ -908,18 +908,18 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
 
       {/* Ordered Upgrade Path (Step-by-Step Craft Priority) */}
       {upgradePath.length > 0 && (
-        <div className="bg-[#15171e] border border-white/[0.06] rounded-2xl p-4 space-y-3">
+        <div className="bg-surface border border-white/[0.06] rounded-2xl p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
-                <TrendingUp className="w-4 h-4 text-amber-400" />
+                <TrendingUp className="w-4 h-4 text-accent-400" />
                 <span>Trilha de Upgrades Recomendada (Ordem de Craft)</span>
               </h3>
               <p className="text-[11px] text-zinc-400 mt-0.5">
                 Cartas faltantes deste deck ordenadas por impacto real na partida e compartilhamento com seus outros decks.
               </p>
             </div>
-            <span className="text-[10px] px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-300 font-semibold">
+            <span className="text-[11px] px-2 py-0.5 rounded-md bg-accent-500/15 border border-accent-500/30 text-accent-300 font-semibold">
               {upgradePath.length} {upgradePath.length === 1 ? 'carta faltante' : 'cartas faltantes'}
             </span>
           </div>
@@ -932,20 +932,20 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
               >
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-zinc-800 text-amber-300 shrink-0">
+                    <span className="text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-zinc-800 text-accent-300 shrink-0">
                       #{idx + 1}
                     </span>
                     <span className="font-bold text-white truncate">{step.card.name}</span>
                     <span className="text-[11px] text-zinc-400 shrink-0">({step.missingCount}x)</span>
                     <MtgaRarityIcon rarity={step.rarity} className="w-3 h-3.5 shrink-0" />
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                     <span
                       className={`px-1.5 py-0.5 rounded font-semibold ${
                         step.tier === 'immediate'
                           ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
                           : step.tier === 'high_impact'
-                            ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30'
+                            ? 'bg-accent-500/15 text-accent-300 border border-accent-500/30'
                             : 'bg-zinc-800 text-zinc-400'
                       }`}
                     >
@@ -957,11 +957,11 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
 
                 <div className="shrink-0 text-right">
                   {step.canCraftNow ? (
-                    <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-bold text-[10px]">
+                    <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-bold text-[11px]">
                       Pronto p/ Craftar
                     </span>
                   ) : (
-                    <span className="text-[10px] text-zinc-500">Aguardar curinga</span>
+                    <span className="text-[11px] text-zinc-500">Aguardar curinga</span>
                   )}
                 </div>
               </div>
@@ -972,17 +972,17 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
 
       {/* Pack Recommendations for Missing Cards */}
       {packRecommendations.length > 0 && (
-        <div className="bg-[#15171e] border border-white/[0.06] rounded-2xl p-4 space-y-3">
+        <div className="bg-surface border border-white/[0.06] rounded-2xl p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
-              <Package className="w-4 h-4 text-indigo-400" />
+              <Package className="w-4 h-4 text-accent-400" />
               <span>
                 {collection
                   ? 'Packs Recomendados para Completar o Deck'
                   : 'Principais Coleções / Packs deste Deck'}
               </span>
             </h3>
-            <span className="text-[10px] text-zinc-500">Por maior densidade de R/M</span>
+            <span className="text-[11px] text-zinc-500">Por maior densidade de R/M</span>
           </div>
 
           <div className="space-y-2">
@@ -994,9 +994,9 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span
-                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                      className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${
                         idx === 0
-                          ? 'bg-indigo-600 text-white'
+                          ? 'bg-accent-400 text-zinc-950'
                           : 'bg-zinc-800 text-zinc-300'
                       }`}
                     >
@@ -1007,7 +1007,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                     </span>
                   </div>
                   {pack.sampleCards.length > 0 && (
-                    <p className="text-[10px] text-zinc-400 mt-1 truncate">
+                    <p className="text-[11px] text-zinc-400 mt-1 truncate">
                       {pack.sampleCards.join(', ')}
                       {pack.bonusSheetNote ? ` • ${pack.bonusSheetNote}` : ''}
                     </p>
@@ -1017,16 +1017,16 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                 <div className="text-right shrink-0 text-[11px]">
                   <span className="font-semibold text-zinc-200 block">
                     {pack.missingMythics > 0 && (
-                      <span className="text-amber-400 mr-1.5">{pack.missingMythics}M</span>
+                      <span className="text-accent-400 mr-1.5">{pack.missingMythics}M</span>
                     )}
                     {pack.missingRares > 0 && (
-                      <span className="text-amber-200">{pack.missingRares}R</span>
+                      <span className="text-accent-200">{pack.missingRares}R</span>
                     )}
                     {pack.missingMythics === 0 && pack.missingRares === 0 && (
                       <span className="text-zinc-400">{pack.totalMissingCards} cartas</span>
                     )}
                   </span>
-                  <span className="text-[10px] text-zinc-500 block">
+                  <span className="text-[11px] text-zinc-500 block">
                     {pack.totalMissingCards} faltando
                   </span>
                 </div>
@@ -1038,7 +1038,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
 
       {/* Key Numbers Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div className="bg-[#15171e] border border-white/[0.06] rounded-xl p-3">
+        <div className="bg-surface border border-white/[0.06] rounded-xl p-3">
           <span className="text-[11px] font-medium text-zinc-400 block">CMC Médio</span>
           <div className="text-lg font-bold text-white mt-1">
             {analysis.averageCmcWithoutLands}
@@ -1048,7 +1048,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
           </div>
         </div>
 
-        <div className="bg-[#15171e] border border-white/[0.06] rounded-xl p-3">
+        <div className="bg-surface border border-white/[0.06] rounded-xl p-3">
           <span className="text-[11px] font-medium text-zinc-400 block">Terrenos</span>
           <div className="text-lg font-bold text-emerald-400 mt-1">
             {analysis.landCount}
@@ -1058,26 +1058,26 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
           </div>
         </div>
 
-        <div className="bg-[#15171e] border border-white/[0.06] rounded-xl p-3">
+        <div className="bg-surface border border-white/[0.06] rounded-xl p-3">
           <span className="text-[11px] font-medium text-zinc-400 block">Criaturas</span>
           <div className="text-lg font-bold text-sky-400 mt-1">
             {analysis.creatureCount}
           </div>
         </div>
 
-        <div className="bg-[#15171e] border border-white/[0.06] rounded-xl p-3">
+        <div className="bg-surface border border-white/[0.06] rounded-xl p-3">
           <span className="text-[11px] font-medium text-zinc-400 block">Não-Criaturas</span>
-          <div className="text-lg font-bold text-violet-400 mt-1">
+          <div className="text-lg font-bold text-accent-400 mt-1">
             {analysis.nonCreatureCount}
           </div>
         </div>
       </div>
 
       {/* Wildcards Total Card */}
-      <div className="bg-[#15171e] border border-white/[0.06] rounded-2xl p-4">
+      <div className="bg-surface border border-white/[0.06] rounded-2xl p-4">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <Sparkles className="w-3.5 h-3.5 text-accent-400" />
             <span>Curingas Necessários (Total do Deck)</span>
           </h3>
           <span className="text-xs text-zinc-400">
@@ -1087,26 +1087,26 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <div className="p-2.5 bg-zinc-900/60 border border-white/[0.05] rounded-xl text-center">
-            <span className="text-[10px] font-semibold text-amber-400 block">Míticas</span>
-            <span className="text-xl font-bold text-amber-300 mt-0.5 block">{analysis.wildcards.mythic}</span>
+            <span className="text-[11px] font-semibold text-accent-400 block">Míticas</span>
+            <span className="text-xl font-bold text-accent-300 mt-0.5 block">{analysis.wildcards.mythic}</span>
           </div>
           <div className="p-2.5 bg-zinc-900/60 border border-white/[0.05] rounded-xl text-center">
-            <span className="text-[10px] font-semibold text-amber-300 block">Raras</span>
-            <span className="text-xl font-bold text-amber-200 mt-0.5 block">{analysis.wildcards.rare}</span>
+            <span className="text-[11px] font-semibold text-accent-300 block">Raras</span>
+            <span className="text-xl font-bold text-accent-200 mt-0.5 block">{analysis.wildcards.rare}</span>
           </div>
           <div className="p-2.5 bg-zinc-900/60 border border-white/[0.05] rounded-xl text-center">
-            <span className="text-[10px] font-semibold text-sky-400 block">Incomuns</span>
+            <span className="text-[11px] font-semibold text-sky-400 block">Incomuns</span>
             <span className="text-xl font-bold text-sky-200 mt-0.5 block">{analysis.wildcards.uncommon}</span>
           </div>
           <div className="p-2.5 bg-zinc-900/60 border border-white/[0.05] rounded-xl text-center">
-            <span className="text-[10px] font-semibold text-zinc-400 block">Comuns</span>
+            <span className="text-[11px] font-semibold text-zinc-400 block">Comuns</span>
             <span className="text-xl font-bold text-zinc-200 mt-0.5 block">{analysis.wildcards.common}</span>
           </div>
         </div>
       </div>
 
       {/* Mana Curve */}
-      <div className="bg-[#15171e] border border-white/[0.06] rounded-2xl p-4">
+      <div className="bg-surface border border-white/[0.06] rounded-2xl p-4">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-xs font-semibold text-zinc-300">
             Curva de Mana (Sem Terrenos)
@@ -1125,7 +1125,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                   {item.count > 0 ? item.count : ''}
                 </span>
                 <div
-                  className="w-full max-w-[32px] rounded-t-md bg-violet-600/80 group-hover:bg-violet-500 transition-colors"
+                  className="w-full max-w-[32px] rounded-t-md bg-accent-600/80 group-hover:bg-accent-500 transition-colors"
                   style={{ height: `${heightPercent}%` }}
                 />
                 <span className="text-xs font-medium text-zinc-500 mt-2">
@@ -1138,7 +1138,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
       </div>
 
       {/* Mana Sources vs Pips */}
-      <div className="bg-[#15171e] border border-white/[0.06] rounded-2xl p-4">
+      <div className="bg-surface border border-white/[0.06] rounded-2xl p-4">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-xs font-semibold text-zinc-300">
             Fontes de Mana vs. Custo das Mágicas
@@ -1147,8 +1147,8 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
             <span className="flex items-center gap-1 text-emerald-400 font-medium">
               <span className="w-2 h-2 rounded-full bg-emerald-400" /> Fontes
             </span>
-            <span className="flex items-center gap-1 text-violet-400 font-medium">
-              <span className="w-2 h-2 rounded-full bg-violet-400" /> Custo
+            <span className="flex items-center gap-1 text-accent-400 font-medium">
+              <span className="w-2 h-2 rounded-full bg-accent-400" /> Custo
             </span>
           </div>
         </div>
@@ -1166,7 +1166,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
               <div key={col} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2">
-                    <span className={`w-4 h-4 rounded-full flex items-center justify-center font-bold text-[9px] ${config.bg}`}>
+                    <span className={`w-4 h-4 rounded-full flex items-center justify-center font-bold text-[11px] ${config.bg}`}>
                       {col}
                     </span>
                     <span className="font-medium text-zinc-300">{config.label}</span>
@@ -1174,7 +1174,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                   <div className="flex items-center gap-2 text-xs text-zinc-400">
                     <span className="text-emerald-400">{sources} fontes</span>
                     <span className="text-zinc-600">/</span>
-                    <span className="text-violet-400">{pips} símbolos</span>
+                    <span className="text-accent-400">{pips} símbolos</span>
                   </div>
                 </div>
 
@@ -1187,7 +1187,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                   </div>
                   <div className="bg-zinc-800/80 rounded-full overflow-hidden">
                     <div
-                      className="bg-violet-500 h-full rounded-full transition-all"
+                      className="bg-accent-500 h-full rounded-full transition-all"
                       style={{ width: `${(pips / maxVal) * 100}%` }}
                     />
                   </div>
@@ -1198,15 +1198,15 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
         </div>
       </div>
       {/* Structural Health Summary */}
-      <div className="bg-[#15171e] border border-white/[0.06] rounded-2xl p-4 space-y-2.5">
+      <div className="bg-surface border border-white/[0.06] rounded-2xl p-4 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <ShieldCheck className={`w-4 h-4 ${health.isValid ? 'text-emerald-400' : 'text-amber-400'}`} />
+            <ShieldCheck className={`w-4 h-4 ${health.isValid ? 'text-emerald-400' : 'text-accent-400'}`} />
             <h3 className="text-xs font-semibold text-zinc-200">
               Saúde Estrutural ({health.archetypeLabel})
             </h3>
           </div>
-          <span className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-[11px] font-bold text-amber-300">
+          <span className="px-2 py-0.5 rounded-md bg-accent-500/15 border border-accent-500/30 text-[11px] font-bold text-accent-300">
             Coesão {health.cohesionScore}/100
           </span>
         </div>
@@ -1214,23 +1214,23 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
         <div className="grid grid-cols-5 gap-2 text-center bg-zinc-950/60 rounded-xl p-2 border border-white/[0.05] text-[11px]">
           <div>
             <div className="font-bold text-white">{health.lands}</div>
-            <div className="text-[10px] text-zinc-500">Terrenos</div>
+            <div className="text-[11px] text-zinc-500">Terrenos</div>
           </div>
           <div>
             <div className="font-bold text-white">{health.ramp}</div>
-            <div className="text-[10px] text-zinc-500">Ramp</div>
+            <div className="text-[11px] text-zinc-500">Ramp</div>
           </div>
           <div>
             <div className="font-bold text-white">{health.draw}</div>
-            <div className="text-[10px] text-zinc-500">Compra</div>
+            <div className="text-[11px] text-zinc-500">Compra</div>
           </div>
           <div>
             <div className="font-bold text-white">{health.removal + health.counters + health.wipes}</div>
-            <div className="text-[10px] text-zinc-500">Interação</div>
+            <div className="text-[11px] text-zinc-500">Interação</div>
           </div>
           <div>
             <div className="font-bold text-white">{health.avgCmc}</div>
-            <div className="text-[10px] text-zinc-500">CMC Médio</div>
+            <div className="text-[11px] text-zinc-500">CMC Médio</div>
           </div>
         </div>
 
@@ -1242,7 +1242,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                 className={`text-[11px] px-2.5 py-1 rounded-lg border ${
                   iss.severity === 'error'
                     ? 'bg-red-950/40 border-red-700/40 text-red-200'
-                    : 'bg-amber-950/30 border-amber-700/30 text-amber-200'
+                    : 'bg-accent-950/30 border-accent-700/30 text-accent-200'
                 }`}
               >
                 • {iss.message}
@@ -1253,11 +1253,11 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
       </div>
 
       {/* Commander Spellbook Combos */}
-      <div className="bg-[#15171e] border border-white/[0.06] rounded-2xl p-4 space-y-3">
+      <div className="bg-surface border border-white/[0.06] rounded-2xl p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
-              <Zap className="w-4 h-4 text-amber-400" />
+              <Zap className="w-4 h-4 text-accent-400" />
               <span>Combos & Sinergias Infinitas (Commander Spellbook)</span>
             </h3>
             <p className="text-[11px] text-zinc-400">
@@ -1268,7 +1268,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
             type="button"
             onClick={handleScanCombos}
             disabled={isScanningCombos}
-            className="px-3 py-1.5 rounded-xl bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/40 text-amber-200 text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50"
+            className="px-3 py-1.5 rounded-xl bg-accent-600/20 hover:bg-accent-600/30 border border-accent-500/40 text-accent-200 text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50"
           >
             {isScanningCombos ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
             <span>{comboScan ? 'Reescanear Combos' : 'Detectar Combos'}</span>
@@ -1294,7 +1294,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                           {cb.cards.map((c) => c.name).join(' + ')}
                         </div>
                         {cb.produces.length > 0 && (
-                          <div className="text-[10px] text-emerald-300">
+                          <div className="text-[11px] text-emerald-300">
                             Gera: {cb.produces.slice(0, 3).join(' • ')}
                           </div>
                         )}
@@ -1305,7 +1305,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
 
                 {comboScan.almostIncluded.length > 0 && (
                   <div className="space-y-1.5">
-                    <div className="text-[11px] font-bold text-amber-300">
+                    <div className="text-[11px] font-bold text-accent-300">
                       Quase-Combos (Falta só 1 carta)
                     </div>
                     {comboScan.almostIncluded.map((cb) => {
@@ -1320,8 +1320,8 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                               {cb.cards.map((c) => c.name).join(' + ')}
                             </div>
                             {missing && (
-                              <div className="text-[10px] text-zinc-400">
-                                Falta: <strong className="text-amber-300">{missing.name}</strong>{' '}
+                              <div className="text-[11px] text-zinc-400">
+                                Falta: <strong className="text-accent-300">{missing.name}</strong>{' '}
                                 {missing.ownedCount > 0 ? (
                                   <span className="text-emerald-400 font-semibold">• Você tem {missing.ownedCount}×</span>
                                 ) : (
@@ -1330,7 +1330,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                               </div>
                             )}
                             {cb.produces.length > 0 && (
-                              <div className="text-[10px] text-zinc-500 truncate">
+                              <div className="text-[11px] text-zinc-500 truncate">
                                 {cb.produces.slice(0, 2).join(' • ')}
                               </div>
                             )}
@@ -1340,7 +1340,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                             <button
                               type="button"
                               onClick={() => onAddCard(missing.resolvedCard!)}
-                              className="px-2.5 py-1.5 rounded-lg bg-indigo-600/25 hover:bg-indigo-600/35 border border-indigo-500/40 text-indigo-200 text-[11px] font-semibold shrink-0 flex items-center gap-1 transition-colors"
+                              className="px-2.5 py-1.5 rounded-lg bg-accent-600/25 hover:bg-accent-600/35 border border-accent-500/40 text-accent-200 text-[11px] font-semibold shrink-0 flex items-center gap-1 transition-colors"
                             >
                               <Plus className="w-3 h-3" />
                               <span>Adicionar</span>

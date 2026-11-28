@@ -165,7 +165,7 @@ export const ManaSymbols: React.FC<ManaSymbolsProps> = ({ manaCost, size = 'sm' 
   if (symbols.length === 0) return null;
 
   const sizeClass = {
-    sm: 'w-4 h-4 text-[10px]',
+    sm: 'w-4 h-4 text-[11px]',
     md: 'w-5 h-5 text-xs',
     lg: 'w-6 h-6 text-sm',
   }[size];

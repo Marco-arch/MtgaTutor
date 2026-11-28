@@ -78,33 +78,33 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           id: 'explore',
           label: 'Explorar Moxfield',
           Icon: Globe,
-          accent: 'text-indigo-400',
-          activeBg: 'bg-indigo-500/15 border-indigo-400/35 text-white shadow-sm',
-          indicator: 'bg-indigo-400',
+          accent: 'text-zinc-400',
+          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
+          indicator: 'bg-accent-400',
         },
         {
           id: 'commanders_hub',
           label: 'Comandantes (EDHREC)',
           Icon: Compass,
-          accent: 'text-sky-400',
-          activeBg: 'bg-sky-500/15 border-sky-400/35 text-sky-50 shadow-sm',
-          indicator: 'bg-sky-400',
+          accent: 'text-zinc-400',
+          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
+          indicator: 'bg-accent-400',
         },
         {
           id: 'recommend',
           label: 'Recomendar Decks',
           Icon: Crown,
-          accent: 'text-amber-400',
-          activeBg: 'bg-amber-500/15 border-amber-400/35 text-amber-50 shadow-sm',
-          indicator: 'bg-amber-400',
+          accent: 'text-zinc-400',
+          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
+          indicator: 'bg-accent-400',
         },
         {
           id: 'cards',
           label: 'Cartas',
           Icon: Layers,
-          accent: 'text-emerald-400',
-          activeBg: 'bg-emerald-500/15 border-emerald-400/35 text-emerald-50 shadow-sm',
-          indicator: 'bg-emerald-400',
+          accent: 'text-zinc-400',
+          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
+          indicator: 'bg-accent-400',
         },
       ],
     },
@@ -116,26 +116,26 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           label: 'Meus Decks',
           badge: decksCount,
           Icon: Folder,
-          accent: 'text-amber-400',
-          activeBg: 'bg-amber-500/15 border-amber-400/35 text-white shadow-sm',
-          indicator: 'bg-amber-400',
+          accent: 'text-zinc-400',
+          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
+          indicator: 'bg-accent-400',
         },
         {
           id: 'collection',
           label: 'Minha Coleção',
           badge: collectionCount,
           Icon: Library,
-          accent: 'text-violet-400',
-          activeBg: 'bg-violet-500/15 border-violet-400/35 text-white shadow-sm',
-          indicator: 'bg-violet-400',
+          accent: 'text-zinc-400',
+          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
+          indicator: 'bg-accent-400',
         },
         {
           id: 'favorites',
           label: 'Cartas Favoritas',
           Icon: Heart,
-          accent: 'text-rose-400',
-          activeBg: 'bg-rose-500/15 border-rose-400/35 text-white shadow-sm',
-          indicator: 'bg-rose-400',
+          accent: 'text-zinc-400',
+          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
+          indicator: 'bg-accent-400',
         },
       ],
     },
@@ -146,25 +146,25 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           id: 'lore',
           label: 'Lore & Planeswalkers',
           Icon: BookOpen,
-          accent: 'text-amber-300',
-          activeBg: 'bg-amber-500/15 border-amber-400/35 text-amber-50 shadow-sm',
-          indicator: 'bg-amber-300',
+          accent: 'text-zinc-400',
+          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
+          indicator: 'bg-accent-400',
         },
         {
           id: 'wildcard_planner',
           label: 'Planejador Curingas',
           Icon: TrendingUp,
-          accent: 'text-amber-400',
-          activeBg: 'bg-amber-500/15 border-amber-400/35 text-amber-50 shadow-sm',
-          indicator: 'bg-amber-400',
+          accent: 'text-zinc-400',
+          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
+          indicator: 'bg-accent-400',
         },
         {
           id: 'account_dashboard',
           label: 'Painel da Conta',
           Icon: BarChart3,
-          accent: 'text-indigo-400',
-          activeBg: 'bg-indigo-500/15 border-indigo-400/35 text-indigo-50 shadow-sm',
-          indicator: 'bg-indigo-400',
+          accent: 'text-zinc-400',
+          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
+          indicator: 'bg-accent-400',
         },
       ],
     },
@@ -175,25 +175,25 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           id: 'life_counter',
           label: 'Contador de Vida',
           Icon: HeartPulse,
-          accent: 'text-rose-400',
-          activeBg: 'bg-rose-500/15 border-rose-400/35 text-rose-50 shadow-sm',
-          indicator: 'bg-rose-400',
+          accent: 'text-zinc-400',
+          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
+          indicator: 'bg-accent-400',
         },
         {
           id: 'syntax',
           label: 'Guia de Pesquisa',
           Icon: BookOpen,
-          accent: 'text-sky-400',
-          activeBg: 'bg-sky-500/15 border-sky-400/35 text-sky-50 shadow-sm',
-          indicator: 'bg-sky-400',
+          accent: 'text-zinc-400',
+          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
+          indicator: 'bg-accent-400',
         },
         {
           id: 'sync_offline',
           label: 'Sync & Offline',
           Icon: Cloud,
-          accent: 'text-emerald-400',
-          activeBg: 'bg-emerald-500/15 border-emerald-400/35 text-emerald-50 shadow-sm',
-          indicator: 'bg-emerald-400',
+          accent: 'text-zinc-400',
+          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
+          indicator: 'bg-accent-400',
         },
       ],
     },
@@ -240,7 +240,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           <div key={group.groupLabel} className="space-y-1 pt-3 first:pt-0">
             {(!collapsed || isMobile) && (
               <div className="px-2.5 pb-1 flex items-center gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-500 whitespace-nowrap">
+                <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-500 whitespace-nowrap">
                   {group.groupLabel}
                 </span>
                 <span className="h-px flex-1 bg-white/[0.06]" />
@@ -274,12 +274,12 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                         isActive ? 'bg-white/[0.08]' : 'bg-white/[0.03]'
                       }`}
                     >
-                      <Icon className={`${isMobile ? 'w-4 h-4' : 'w-3.5 h-3.5'} ${accent}`} />
+                      <Icon className={`${isMobile ? 'w-4 h-4' : 'w-3.5 h-3.5'} ${isActive ? 'text-accent-300' : accent}`} />
                     </span>
                     {(!collapsed || isMobile) && <span className="truncate">{label}</span>}
                   </span>
                   {(!collapsed || isMobile) && badge !== undefined && (
-                    <span className="px-1.5 py-0.5 rounded-md bg-black/50 border border-white/[0.06] text-[10px] font-bold text-zinc-300 tabular-nums shrink-0">
+                    <span className="px-1.5 py-0.5 rounded-md bg-black/50 border border-white/[0.06] text-[11px] font-bold text-zinc-300 tabular-nums shrink-0">
                       {badge}
                     </span>
                   )}
@@ -341,7 +341,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
             className="fixed inset-0 bg-black/65 backdrop-blur-[2px] touch-none"
             onClick={onCloseMobile}
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] h-full bg-[#0f121a] border-r border-white/[0.08] shadow-2xl">
+          <aside className="relative z-10 w-72 max-w-[85vw] h-full bg-canvas border-r border-white/[0.08] shadow-2xl">
             {renderNavContent(true)}
           </aside>
         </div>

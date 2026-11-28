@@ -452,8 +452,8 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
     <div
       className={
         inline
-          ? 'bg-[#16181f] border border-white/[0.08] rounded-2xl w-full max-w-4xl mx-auto flex flex-col shadow-xl overflow-hidden'
-          : 'bg-[#16181f] border border-white/[0.08] rounded-xl w-full max-w-md max-h-[90vh] flex flex-col shadow-2xl overflow-hidden my-auto'
+          ? 'bg-surface border border-white/[0.08] rounded-2xl w-full max-w-4xl mx-auto flex flex-col shadow-xl overflow-hidden'
+          : 'bg-surface border border-white/[0.08] rounded-xl w-full max-w-md max-h-[90vh] flex flex-col shadow-2xl overflow-hidden my-auto'
       }
     >
       {/* Header */}
@@ -496,7 +496,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
           )}
 
           {/* PC Wi-Fi Sync */}
-          <form onSubmit={handlePcSync} className="p-3.5 bg-[#1c1f28] border border-white/[0.07] rounded-xl space-y-3">
+          <form onSubmit={handlePcSync} className="p-3.5 bg-elevated border border-white/[0.07] rounded-xl space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-white flex items-center gap-2">
                 <Wifi className="w-4 h-4 text-emerald-400" />
@@ -513,12 +513,12 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                 value={pcAddress}
                 onChange={e => setPcAddress(e.target.value)}
                 placeholder="Ex: 192.168.18.10:4747"
-                className="flex-1 px-3 py-2 bg-black/40 border border-white/[0.1] rounded-lg text-xs text-white placeholder-zinc-500 font-mono focus:outline-hidden focus:border-indigo-500"
+                className="flex-1 px-3 py-2 bg-black/40 border border-white/[0.1] rounded-lg text-xs text-white placeholder-zinc-500 font-mono focus:outline-hidden focus:border-accent-500"
               />
               <button
                 type="submit"
                 disabled={isSyncing}
-                className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0"
+                className="px-3.5 py-2 bg-accent-400 hover:bg-accent-300 disabled:opacity-50 text-zinc-950 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
                 <span>{isSyncing ? 'Lendo...' : 'Sincronizar'}</span>
@@ -543,7 +543,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowLogGuide((s) => !s)}
-                className="text-[10px] text-emerald-300/80 hover:text-emerald-200 underline whitespace-nowrap shrink-0"
+                className="text-[11px] text-emerald-300/80 hover:text-emerald-200 underline whitespace-nowrap shrink-0"
               >
                 {showLogGuide ? 'Ocultar guia' : 'Ajuda / Passo a passo'}
               </button>
@@ -594,8 +594,8 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
             )}
 
             {showLogGuide && (
-              <div className="p-3 rounded-lg bg-zinc-950/90 border border-amber-500/30 text-[11px] text-zinc-300 space-y-1">
-                <div className="font-bold text-amber-300 mb-1">
+              <div className="p-3 rounded-lg bg-zinc-950/90 border border-accent-500/30 text-[11px] text-zinc-300 space-y-1">
+                <div className="font-bold text-accent-300 mb-1">
                   Passo a passo caso o Player.log não apareça ou venha vazio:
                 </div>
                 <p>1. Abra o <strong>MTG Arena</strong> no PC.</p>
@@ -610,11 +610,11 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
           <div className="pt-2 border-t border-white/[0.06] space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
-                <KeyRound className="w-4 h-4 text-amber-400 shrink-0" />
+                <KeyRound className="w-4 h-4 text-accent-400 shrink-0" />
                 <span>Sync Online PC ↔ Celular (Código Único)</span>
               </div>
               <div className="flex items-center gap-2.5 shrink-0 whitespace-nowrap">
-                <label className="flex items-center gap-1 text-[10px] text-emerald-300 cursor-pointer whitespace-nowrap">
+                <label className="flex items-center gap-1 text-[11px] text-emerald-300 cursor-pointer whitespace-nowrap">
                   <input
                     type="checkbox"
                     checked={quickAuto}
@@ -629,7 +629,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setQuickCode(generateQuickPairCode())}
-                  className="text-[10px] text-amber-300 hover:underline font-semibold whitespace-nowrap"
+                  className="text-[11px] text-accent-300 hover:underline font-semibold whitespace-nowrap"
                 >
                   Gerar Código
                 </button>
@@ -649,13 +649,13 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                   saveQuickPairCode(val);
                 }}
                 placeholder="EX: K9M4X2"
-                className="w-full bg-zinc-950 border border-amber-500/30 rounded-lg px-2.5 py-2 text-xs font-mono font-bold tracking-widest text-amber-200 uppercase text-center"
+                className="w-full bg-zinc-950 border border-accent-500/30 rounded-lg px-2.5 py-2 text-xs font-mono font-bold tracking-widest text-accent-200 uppercase text-center"
               />
               <button
                 type="button"
                 disabled={isQuickBusy}
                 onClick={handleQuickPush}
-                className="py-2 px-3 bg-amber-600/25 hover:bg-amber-600/35 border border-amber-500/40 text-amber-200 rounded-lg text-[11px] font-bold disabled:opacity-50 whitespace-nowrap"
+                className="py-2 px-3 bg-accent-600/25 hover:bg-accent-600/35 border border-accent-500/40 text-accent-200 rounded-lg text-[11px] font-bold disabled:opacity-50 whitespace-nowrap"
               >
                 Enviar deste Aparelho
               </button>
@@ -678,7 +678,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                 <span>Sync Contínuo na Nuvem (PC ↔ Celular)</span>
               </div>
               {cloudCfg.token && (
-                <label className="flex items-center gap-1 text-[10px] text-zinc-400 cursor-pointer">
+                <label className="flex items-center gap-1 text-[11px] text-zinc-400 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={cloudCfg.autoSync}
@@ -759,16 +759,16 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
           <div className="pt-2 border-t border-white/[0.06] space-y-2.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
-                <Database className="w-4 h-4 text-amber-400" />
+                <Database className="w-4 h-4 text-accent-400" />
                 <span>Acesso Offline (IndexedDB + Imagens)</span>
               </div>
-              <span className="text-[10px] text-zinc-400">
+              <span className="text-[11px] text-zinc-400">
                 {offlineStatus.cardCount.toLocaleString('pt-BR')} cartas • {offlineStatus.imageCount.toLocaleString('pt-BR')} imgs
               </span>
             </div>
 
             {hasScryfallUpdate && offlineStatus.cardCount > 0 && (
-              <div className="px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-[11px] text-amber-200 flex items-center justify-between">
+              <div className="px-2.5 py-1.5 rounded-lg bg-accent-500/15 border border-accent-500/30 text-[11px] text-accent-200 flex items-center justify-between">
                 <span>Nova atualização do Scryfall disponível! Toque na sua base para baixar apenas as cartas novas.</span>
               </div>
             )}
@@ -795,7 +795,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                 </div>
                 <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-amber-500 transition-all"
+                    className="h-full bg-accent-500 transition-all"
                     style={{
                       width: `${Math.min(100, Math.round((offlineProgress.current / Math.max(1, offlineProgress.total)) * 100))}%`,
                     }}
@@ -807,10 +807,10 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
             <div className="grid grid-cols-2 gap-1.5">
               {(
                 [
-                  { scope: 'arena', version: 'small', label: 'Base Arena Lite', border: 'border-amber-500/25', iconColor: 'text-amber-400' },
-                  { scope: 'arena', version: 'normal', label: 'Base Arena HD', border: 'border-amber-500/25', iconColor: 'text-amber-300' },
-                  { scope: 'global', version: 'small', label: 'Base Global Lite', border: 'border-indigo-500/25', iconColor: 'text-indigo-400' },
-                  { scope: 'global', version: 'normal', label: 'Base Global HD', border: 'border-indigo-500/25', iconColor: 'text-indigo-300' },
+                  { scope: 'arena', version: 'small', label: 'Base Arena Lite', border: 'border-accent-500/25', iconColor: 'text-accent-400' },
+                  { scope: 'arena', version: 'normal', label: 'Base Arena HD', border: 'border-accent-500/25', iconColor: 'text-accent-300' },
+                  { scope: 'global', version: 'small', label: 'Base Global Lite', border: 'border-accent-500/25', iconColor: 'text-accent-400' },
+                  { scope: 'global', version: 'normal', label: 'Base Global HD', border: 'border-accent-500/25', iconColor: 'text-accent-300' },
                 ] as const
               ).map((pkg) => {
                 const isInstalled =
@@ -836,7 +836,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                     )}
                     <span>{pkg.label}</span>
                     {isInstalled && (
-                      <span className="text-[9px] px-1 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-bold">
+                      <span className="text-[11px] px-1 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-bold">
                         {hasScryfallUpdate ? 'Atualizar' : 'OK'}
                       </span>
                     )}
@@ -848,9 +848,9 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
               type="button"
               disabled={isOfflineBusy}
               onClick={handleCacheSynergiesAndCombos}
-              className="w-full py-2 px-3 rounded-lg bg-indigo-950/50 hover:bg-indigo-900/50 border border-indigo-500/30 text-indigo-200 text-[11px] font-medium flex items-center justify-center gap-1.5 disabled:opacity-50 transition-colors"
+              className="w-full py-2 px-3 rounded-lg bg-accent-950/50 hover:bg-accent-900/50 border border-accent-500/30 text-accent-200 text-[11px] font-medium flex items-center justify-center gap-1.5 disabled:opacity-50 transition-colors"
             >
-              <Sparkles className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+              <Sparkles className="w-3.5 h-3.5 text-accent-400 shrink-0" />
               <span>Cachear Sinergias & Combos (Meus Decks)</span>
             </button>
             <div className="pt-1 flex gap-2">
@@ -894,7 +894,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
             <div className="pt-2 border-t border-white/[0.06] space-y-3">
               <div className="flex items-center justify-between text-xs">
                 <div>
-                  <span className="text-[10px] uppercase font-semibold text-zinc-500 block">
+                  <span className="text-[11px] uppercase font-semibold text-zinc-500 block">
                     Conta Conectada
                   </span>
                   <span className="font-bold text-white text-sm">
@@ -902,7 +902,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="text-[10px] text-zinc-500 block">Sincronizado</span>
+                  <span className="text-[11px] text-zinc-500 block">Sincronizado</span>
                   <span className="text-zinc-300">
                     {new Date(collection.lastUpdated).toLocaleDateString('pt-BR', {
                       day: '2-digit',
@@ -917,28 +917,28 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
               {/* Wildcards Read-only */}
               <div className="grid grid-cols-4 gap-2">
                 <div className="p-2 bg-zinc-900/70 border border-white/[0.05] rounded-lg text-center flex flex-col items-center">
-                  <div className="flex items-center gap-1 text-[10px] text-orange-400 font-semibold">
+                  <div className="flex items-center gap-1 text-[11px] text-orange-400 font-semibold">
                     <MtgaRarityIcon rarity="mythic" className="w-3 h-3.5" />
                     <span>Míticas</span>
                   </div>
                   <span className="text-lg font-bold text-white">{collection.inventory.wcMythic}</span>
                 </div>
                 <div className="p-2 bg-zinc-900/70 border border-white/[0.05] rounded-lg text-center flex flex-col items-center">
-                  <div className="flex items-center gap-1 text-[10px] text-amber-300 font-semibold">
+                  <div className="flex items-center gap-1 text-[11px] text-accent-300 font-semibold">
                     <MtgaRarityIcon rarity="rare" className="w-3 h-3.5" />
                     <span>Raras</span>
                   </div>
                   <span className="text-lg font-bold text-white">{collection.inventory.wcRare}</span>
                 </div>
                 <div className="p-2 bg-zinc-900/70 border border-white/[0.05] rounded-lg text-center flex flex-col items-center">
-                  <div className="flex items-center gap-1 text-[10px] text-sky-400 font-semibold">
+                  <div className="flex items-center gap-1 text-[11px] text-sky-400 font-semibold">
                     <MtgaRarityIcon rarity="uncommon" className="w-3 h-3.5" />
                     <span>Incomuns</span>
                   </div>
                   <span className="text-lg font-bold text-white">{collection.inventory.wcUncommon}</span>
                 </div>
                 <div className="p-2 bg-zinc-900/70 border border-white/[0.05] rounded-lg text-center flex flex-col items-center">
-                  <div className="flex items-center gap-1 text-[10px] text-zinc-400 font-semibold">
+                  <div className="flex items-center gap-1 text-[11px] text-zinc-400 font-semibold">
                     <MtgaRarityIcon rarity="common" className="w-3 h-3.5" />
                     <span>Comuns</span>
                   </div>
@@ -948,7 +948,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
 
               {/* Currencies */}
               <div className="grid grid-cols-3 gap-2 text-xs">
-                <div className="p-2 bg-zinc-900/50 border border-white/[0.04] rounded-lg flex items-center justify-center gap-1.5 text-amber-300">
+                <div className="p-2 bg-zinc-900/50 border border-white/[0.04] rounded-lg flex items-center justify-center gap-1.5 text-accent-300">
                   <MtgaGoldIcon className="w-4 h-4" />
                   <span className="font-semibold">{collection.inventory.gold.toLocaleString('pt-BR')}</span>
                 </div>
@@ -957,7 +957,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                   <span className="font-semibold">{collection.inventory.gems.toLocaleString('pt-BR')}</span>
                 </div>
                 <div className="p-2 bg-zinc-900/50 border border-white/[0.04] rounded-lg flex items-center justify-center gap-1.5 text-zinc-300">
-                  <KeyRound className="w-3.5 h-3.5 text-indigo-400" />
+                  <KeyRound className="w-3.5 h-3.5 text-accent-400" />
                   <span className="font-semibold">{collection.inventory.vaultProgress}%</span>
                 </div>
               </div>
