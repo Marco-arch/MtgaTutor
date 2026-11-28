@@ -17,6 +17,7 @@ export const FORMAT_OPTIONS: FormatOption[] = [
   { id: 'standard_brawl', label: 'Std Brawl', badge: 'S.BRAWL', description: 'Brawl Standard (60 cartas)' },
   { id: 'explorer', label: 'Explorer', badge: 'EXPLORER', description: 'Pioneer fiel sem cartas digitais' },
   { id: 'alchemy', label: 'Alchemy', badge: 'ALCHEMY', description: 'Formato digital com rebalanceamentos' },
+  { id: 'limited', label: 'Limited', badge: 'LIMITED', description: 'Draft / Selado (40+ cartas)' },
 ];
 
 interface FormatPillsProps {

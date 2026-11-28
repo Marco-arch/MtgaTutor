@@ -46,7 +46,8 @@ export function analyzeDeck(deck: Deck): DeckAnalysisData {
     }
 
     const typeLine = card.type_line || '';
-    const isLand = typeLine.includes('Land');
+    const frontTypeLine = typeLine.split('//')[0];
+    const isLand = frontTypeLine.includes('Land');
 
     if (isLand) {
       landCount += count;
@@ -58,21 +59,21 @@ export function analyzeDeck(deck: Deck): DeckAnalysisData {
       curveMap[bracket] = (curveMap[bracket] || 0) + count;
     }
 
-    if (typeLine.includes('Creature')) {
+    if (!isLand && frontTypeLine.includes('Creature')) {
       creatureCount += count;
     } else if (!isLand) {
       nonCreatureCount += count;
     }
 
     let primaryType = 'Other';
-    if (typeLine.includes('Creature')) primaryType = 'Creature';
-    else if (typeLine.includes('Instant')) primaryType = 'Instant';
-    else if (typeLine.includes('Sorcery')) primaryType = 'Sorcery';
-    else if (typeLine.includes('Artifact')) primaryType = 'Artifact';
-    else if (typeLine.includes('Enchantment')) primaryType = 'Enchantment';
-    else if (typeLine.includes('Planeswalker')) primaryType = 'Planeswalker';
-    else if (typeLine.includes('Land')) primaryType = 'Land';
-    else if (typeLine.includes('Battle')) primaryType = 'Battle';
+    if (isLand) primaryType = 'Land';
+    else if (frontTypeLine.includes('Planeswalker')) primaryType = 'Planeswalker';
+    else if (frontTypeLine.includes('Creature')) primaryType = 'Creature';
+    else if (frontTypeLine.includes('Instant')) primaryType = 'Instant';
+    else if (frontTypeLine.includes('Sorcery')) primaryType = 'Sorcery';
+    else if (frontTypeLine.includes('Artifact')) primaryType = 'Artifact';
+    else if (frontTypeLine.includes('Enchantment')) primaryType = 'Enchantment';
+    else if (frontTypeLine.includes('Battle')) primaryType = 'Battle';
 
     typeCounts[primaryType] = (typeCounts[primaryType] || 0) + count;
 

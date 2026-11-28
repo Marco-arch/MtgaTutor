@@ -3,6 +3,8 @@ import type { Card, DeckSection } from '../types';
 import { searchScryfall } from '../services/scryfall';
 import { ManaSymbols } from './ManaSymbols';
 import { X, Search, Plus, Loader2 } from 'lucide-react';
+import { CardImage } from './CardImage';
+import { useModalScrollLock } from '../hooks/useModalScrollLock';
 
 interface CardSearchModalProps {
   onClose: () => void;
@@ -15,6 +17,7 @@ export const CardSearchModal: React.FC<CardSearchModalProps> = ({
   onAddCard,
   onSelectCard,
 }) => {
+  useModalScrollLock(true);
   const [query, setQuery] = React.useState('');
   const [results, setResults] = React.useState<Card[]>([]);
   const [loading, setLoading] = React.useState(false);
@@ -44,9 +47,9 @@ export const CardSearchModal: React.FC<CardSearchModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-xs animate-in fade-in duration-150">
+    <div onClick={onClose} className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-xs animate-in fade-in duration-150 touch-none">
       <div 
-        className="relative w-full max-w-2xl max-h-[90vh] flex flex-col bg-neutral-900 border border-neutral-800 rounded-2xl shadow-2xl overflow-hidden text-neutral-200"
+        className="relative w-full max-w-2xl max-h-[90vh] flex flex-col bg-neutral-900 border border-neutral-800 rounded-2xl shadow-2xl overflow-hidden text-neutral-200 overscroll-contain touch-pan-y"
         onClick={e => e.stopPropagation()}
       >
         <div className="p-4 bg-neutral-950/80 border-b border-neutral-800 flex items-center justify-between">
@@ -118,13 +121,13 @@ export const CardSearchModal: React.FC<CardSearchModalProps> = ({
                   onClick={() => onSelectCard(card)}
                 >
                   <div className="w-12 h-9 rounded-md bg-neutral-900 overflow-hidden shrink-0 border border-neutral-800">
-                    {artUrl ? (
-                      <img src={artUrl} alt={card.name} className="w-full h-full object-cover" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-[9px] text-neutral-600">
-                        MTG
-                      </div>
-                    )}
+                    <CardImage
+                      card={card}
+                      src={artUrl}
+                      alt={card.name}
+                      version="art_crop"
+                      className="w-full h-full object-cover"
+                    />
                   </div>
 
                   <div className="min-w-0 flex-1">

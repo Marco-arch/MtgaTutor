@@ -1,0 +1,397 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import type { Card, Deck, DeckCard, PlayerCollection } from '../types';
+import { optimizeBrawlTo100 } from '../services/deckOptimizer';
+import { findSimilarCardSubstitutions, type CardSubstitutionSuggestion } from '../services/cardSubstitutions';
+import { fetchDeckEdhrecSuggestions } from '../services/synergyService';
+import type { RecommenderFormat } from '../services/deckLegality';
+import { getOwnedCount } from '../services/collectionStorage';
+import { CardImage } from './CardImage';
+import { useModalScrollLock } from '../hooks/useModalScrollLock';
+import { X, Scissors, Sparkles, Check, Loader2, ArrowRight, Save } from 'lucide-react';
+
+interface DeckOptimizerModalProps {
+  deck: Deck;
+  collection: PlayerCollection | null;
+  mode: 'trim_brawl' | 'improve_deck';
+  onClose: () => void;
+  onSaveDeck: (updated: Deck) => void;
+}
+
+interface UpgradeSuggestion {
+  original: DeckCard;
+  replacement: CardSubstitutionSuggestion;
+  selected: boolean;
+}
+
+export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
+  deck,
+  collection,
+  mode,
+  onClose,
+  onSaveDeck,
+}) => {
+  useModalScrollLock(true);
+  const [ownedOnly, setOwnedOnly] = useState<boolean>(Boolean(collection));
+  const [isLoading, setIsLoading] = useState(false);
+  const [suggestions, setSuggestions] = useState<UpgradeSuggestion[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const brawlTrim = useMemo(() => {
+    if (mode !== 'trim_brawl') return null;
+    return optimizeBrawlTo100(deck);
+  }, [deck, mode]);
+
+  useEffect(() => {
+    if (mode !== 'improve_deck') return;
+    let cancelled = false;
+
+    const loadSuggestions = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const mainNonLands = deck.cards.filter(
+          (dc) =>
+            dc.section === 'main' &&
+            !(dc.card.type_line || '').toLowerCase().includes('land')
+        );
+
+        // Prioritize cards that are missing from collection (if collection exists) or highest CMC / common
+        const sortedCandidates = [...mainNonLands].sort((a, b) => {
+          if (collection) {
+            const ownedA = getOwnedCount(a.card, collection) >= a.count ? 1 : 0;
+            const ownedB = getOwnedCount(b.card, collection) >= b.count ? 1 : 0;
+            if (ownedA !== ownedB) return ownedA - ownedB;
+          }
+          return (b.card.cmc ?? 0) - (a.card.cmc ?? 0);
+        });
+
+        const targets = sortedCandidates.slice(0, 6);
+        const results: UpgradeSuggestion[] = [];
+        const usedReplacements = new Set<string>(
+          deck.cards.map((c) => c.card.name.toLowerCase())
+        );
+
+        const edhSuggestions = await fetchDeckEdhrecSuggestions({
+          deck,
+          collection,
+          format: (deck.format || 'brawl') as RecommenderFormat,
+          arenaOnly: true,
+        }).catch(() => []);
+
+        const filteredEdh = edhSuggestions.filter((s) => {
+          if (usedReplacements.has(s.card.name.toLowerCase())) return false;
+          if ((s.card.type_line || '').toLowerCase().includes('land')) return false;
+          if (ownedOnly && collection) return s.ownedCount > 0;
+          return true;
+        });
+
+        for (const target of targets) {
+          if (cancelled) return;
+          const targetCmc = target.card.cmc ?? 3;
+          const edhMatch = filteredEdh.find(
+            (s) =>
+              !usedReplacements.has(s.card.name.toLowerCase()) &&
+              Math.abs((s.card.cmc ?? 3) - targetCmc) <= 1
+          );
+          if (edhMatch) {
+            usedReplacements.add(edhMatch.card.name.toLowerCase());
+            results.push({
+              original: target,
+              replacement: {
+                card: edhMatch.card,
+                ownedCount: edhMatch.ownedCount,
+                reason: `EDHREC (${edhMatch.synergyPct ? `+${edhMatch.synergyPct}% sin.` : edhMatch.categoryLabel})${
+                  edhMatch.ownedCount > 0 ? ` • Você tem ${edhMatch.ownedCount}×` : ''
+                }`,
+                score: 90 + (edhMatch.synergyPct || 0),
+              },
+              selected: true,
+            });
+            continue;
+          }
+
+          const subs = await findSimilarCardSubstitutions(target.card, deck, collection);
+          const filtered = subs.filter((s) => {
+            if (usedReplacements.has(s.card.name.toLowerCase())) return false;
+            if (ownedOnly && collection) {
+              return getOwnedCount(s.card, collection) > 0;
+            }
+            return true;
+          });
+
+          if (filtered.length > 0) {
+            const best = filtered[0];
+            usedReplacements.add(best.card.name.toLowerCase());
+            results.push({
+              original: target,
+              replacement: best,
+              selected: true,
+            });
+          }
+        }
+
+        if (!cancelled) {
+          setSuggestions(results);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Erro ao buscar melhorias.');
+        }
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+
+    loadSuggestions();
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, deck, collection, ownedOnly]);
+
+  const handleApplyBrawlTrim = () => {
+    if (!brawlTrim) return;
+    onSaveDeck({
+      ...deck,
+      cards: brawlTrim.trimmedCards,
+      updatedAt: Date.now(),
+    });
+    onClose();
+  };
+
+  const handleApplyUpgrades = () => {
+    const selected = suggestions.filter((s) => s.selected);
+    if (selected.length === 0) return;
+
+    const replaceMap = new Map<string, Card>();
+    for (const s of selected) {
+      replaceMap.set(s.original.card.id, s.replacement.card);
+    }
+
+    const updatedCards = deck.cards.map((dc) => {
+      const nextCard = replaceMap.get(dc.card.id);
+      if (!nextCard || dc.section !== 'main') return dc;
+      return { ...dc, card: nextCard };
+    });
+
+    onSaveDeck({
+      ...deck,
+      cards: updatedCards,
+      updatedAt: Date.now(),
+    });
+    onClose();
+  };
+
+  const toggleSuggestion = (idx: number) => {
+    setSuggestions((prev) =>
+      prev.map((item, i) => (i === idx ? { ...item, selected: !item.selected } : item))
+    );
+  };
+
+  return (
+    <div onClick={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4 touch-none">
+      <div onClick={e => e.stopPropagation()} className="bg-[#12141b] border border-white/[0.1] rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden overscroll-contain touch-pan-y">
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.08]">
+          <div className="flex items-center gap-2.5">
+            {mode === 'trim_brawl' ? (
+              <Scissors className="w-5 h-5 text-amber-400" />
+            ) : (
+              <Sparkles className="w-5 h-5 text-violet-400" />
+            )}
+            <div>
+              <h3 className="text-sm font-bold text-white">
+                {mode === 'trim_brawl'
+                  ? 'Otimizar Brawl para 100 Cartas'
+                  : 'Melhorar / Otimizar Deck'}
+              </h3>
+              <p className="text-[11px] text-zinc-400">
+                {mode === 'trim_brawl'
+                  ? 'Ajusta cópias singleton, base de mana e curva para fechar exatamente 100 cartas.'
+                  : 'Sugestões de substituição mantendo sinergia e curva de mana.'}
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          {mode === 'trim_brawl' && brawlTrim && (
+            <>
+              <div className="flex items-center justify-between bg-zinc-900/80 border border-white/[0.08] rounded-xl p-3 text-xs">
+                <span className="text-zinc-300">
+                  Total atual: <strong className="text-amber-300">{brawlTrim.totalBefore} cartas</strong>
+                </span>
+                <ArrowRight className="w-4 h-4 text-zinc-500" />
+                <span className="text-zinc-300">
+                  Após otimização: <strong className="text-emerald-400">{brawlTrim.totalAfter} cartas</strong>
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                <div className="text-xs font-semibold text-zinc-300">
+                  Cartas removidas / ajustadas ({brawlTrim.removedCards.length}):
+                </div>
+                {brawlTrim.removedCards.length === 0 ? (
+                  <p className="text-xs text-zinc-500">Nenhuma carta precisa ser removida.</p>
+                ) : (
+                  <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+                    {brawlTrim.removedCards.map((item) => (
+                      <div
+                        key={item.name}
+                        className="flex items-center justify-between px-3 py-2 bg-zinc-900/60 border border-white/[0.06] rounded-xl text-xs"
+                      >
+                        <span className="font-medium text-zinc-200">
+                          -{item.removedQty}x {item.name}
+                        </span>
+                        <span className="text-[11px] text-zinc-400">{item.reason}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {mode === 'improve_deck' && (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-zinc-900/70 border border-white/[0.08] rounded-xl p-2.5">
+                <span className="text-xs text-zinc-300 font-medium">Fonte das cartas:</span>
+                <div className="flex items-center gap-1 bg-zinc-950 border border-white/[0.08] rounded-lg p-0.5 text-xs">
+                  <button
+                    type="button"
+                    disabled={!collection}
+                    onClick={() => setOwnedOnly(true)}
+                    className={`px-2.5 py-1 rounded-md font-semibold transition-colors disabled:opacity-40 ${
+                      ownedOnly
+                        ? 'bg-emerald-500/20 text-emerald-300'
+                        : 'text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    Apenas cartas que eu tenho
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOwnedOnly(false)}
+                    className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${
+                      !ownedOnly
+                        ? 'bg-violet-500/20 text-violet-300'
+                        : 'text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    Todas as cartas
+                  </button>
+                </div>
+              </div>
+
+              {isLoading ? (
+                <div className="py-12 flex flex-col items-center justify-center gap-2 text-xs text-zinc-400">
+                  <Loader2 className="w-6 h-6 animate-spin text-violet-400" />
+                  <span>Analisando sinergias e buscando substituições...</span>
+                </div>
+              ) : error ? (
+                <div className="py-8 text-center text-xs text-rose-400">{error}</div>
+              ) : suggestions.length === 0 ? (
+                <div className="py-10 text-center text-xs text-zinc-400">
+                  Nenhuma substituição melhor encontrada com o filtro atual. Tente alternar para &quot;Todas as cartas&quot;.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {suggestions.map((item, idx) => (
+                    <div
+                      key={item.original.card.id}
+                      onClick={() => toggleSuggestion(idx)}
+                      className={`flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
+                        item.selected
+                          ? 'bg-violet-500/10 border-violet-500/40'
+                          : 'bg-zinc-900/50 border-white/[0.06] opacity-65'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <div
+                          className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 ${
+                            item.selected
+                              ? 'bg-violet-600 border-violet-500 text-white'
+                              : 'border-zinc-600 bg-zinc-950'
+                          }`}
+                        >
+                          {item.selected && <Check className="w-3.5 h-3.5" />}
+                        </div>
+
+                        <div className="flex items-center gap-2 min-w-0">
+                          <CardImage
+                            card={item.original.card}
+                            alt={item.original.card.name}
+                            className="w-9 h-12 rounded object-cover shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="text-[11px] text-zinc-400">Sai:</div>
+                            <div className="text-xs font-semibold text-zinc-200 truncate">
+                              {item.original.count}x {item.original.card.name}
+                            </div>
+                          </div>
+                        </div>
+
+                        <ArrowRight className="w-4 h-4 text-zinc-500 shrink-0" />
+
+                        <div className="flex items-center gap-2 min-w-0">
+                          <CardImage
+                            card={item.replacement.card}
+                            alt={item.replacement.card.name}
+                            className="w-9 h-12 rounded object-cover shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="text-[11px] text-emerald-400">Entra:</div>
+                            <div className="text-xs font-semibold text-white truncate">
+                              {item.original.count}x {item.replacement.card.name}
+                            </div>
+                            <div className="text-[10px] text-zinc-400 truncate">
+                              {item.replacement.reason}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-white/[0.08] bg-zinc-950/50">
+          <button
+            onClick={onClose}
+            className="px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-300 hover:bg-zinc-800 transition-colors"
+          >
+            Cancelar
+          </button>
+          {mode === 'trim_brawl' ? (
+            <button
+              onClick={handleApplyBrawlTrim}
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white flex items-center gap-1.5 transition-colors"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>Aplicar e Salvar (100 cartas)</span>
+            </button>
+          ) : (
+            <button
+              onClick={handleApplyUpgrades}
+              disabled={isLoading || suggestions.filter((s) => s.selected).length === 0}
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-white flex items-center gap-1.5 transition-colors"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>Salvar Deck Otimizado</span>
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

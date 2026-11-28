@@ -1,5 +1,5 @@
 import type { Card, Deck, DeckCard, DeckSection, MTGAFormat } from '../types';
-import { getCardByName } from './scryfall';
+import { getCardByName, getCardBySetAndNumber } from './scryfall';
 
 export interface ParsedLine {
   count: number;
@@ -76,7 +76,13 @@ export async function parseAndBuildDeck(
 
   let processed = 0;
   for (const line of parsedLines) {
-    const cardData = await getCardByName(line.name, line.set);
+    let cardData: Card | null = null;
+    if (line.set && line.collectorNumber) {
+      cardData = await getCardBySetAndNumber(line.set, line.collectorNumber);
+    }
+    if (!cardData) {
+      cardData = await getCardByName(line.name, line.set);
+    }
     const card: Card = cardData || {
       id: `local-${line.name.toLowerCase().replace(/\s+/g, '-')}`,
       name: line.name,
@@ -140,10 +146,12 @@ export function exportToMTGAFormat(deck: Deck): string {
   const sideboardCards = deck.cards.filter(c => c.section === 'sideboard');
 
   function formatCardLine(cardCount: number, card: Card): string {
-    if (card.set && card.collector_number) {
-      return `${cardCount} ${card.name} (${card.set}) ${card.collector_number}`;
+    // MTGA importer expects front face name for DFC/MDFC cards, and rejects paper-only set codes (cards without arena_id)
+    const mtgaName = card.name.split(' // ')[0].trim();
+    if (card.arena_id && card.set && card.collector_number) {
+      return `${cardCount} ${mtgaName} (${card.set}) ${card.collector_number}`;
     }
-    return `${cardCount} ${card.name}`;
+    return `${cardCount} ${mtgaName}`;
   }
 
   if (commanders.length > 0) {
@@ -171,5 +179,5 @@ export function exportToMTGAFormat(deck: Deck): string {
 }
 
 export function exportToPlainText(deck: Deck): string {
-  return deck.cards.map(c => `${c.count} ${c.card.name}`).join('\n');
+  return deck.cards.map(c => `${c.count} ${(c.card.name || '').split(' // ')[0].trim()}`).join('\n');
 }

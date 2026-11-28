@@ -3,6 +3,7 @@ import type { Deck, MTGAFormat } from '../types';
 import { parseAndBuildDeck } from '../services/deckParser';
 import { importFromMoxfieldUrl } from '../services/moxfieldImporter';
 import { FORMAT_OPTIONS } from './FormatPills';
+import { useModalScrollLock } from '../hooks/useModalScrollLock';
 import { X, Link2, FileText, Loader2, Sparkles, AlertCircle } from 'lucide-react';
 
 interface ImportModalProps {
@@ -11,6 +12,7 @@ interface ImportModalProps {
 }
 
 export const ImportModal: React.FC<ImportModalProps> = ({ onClose, onDeckCreated }) => {
+  useModalScrollLock(true);
   const [tab, setTab] = React.useState<'moxfield' | 'text'>('moxfield');
   const [deckName, setDeckName] = React.useState('');
   const [format, setFormat] = React.useState<MTGAFormat>('brawl');
@@ -67,9 +69,9 @@ export const ImportModal: React.FC<ImportModalProps> = ({ onClose, onDeckCreated
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-xs animate-in fade-in duration-150">
+    <div onClick={onClose} className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-xs animate-in fade-in duration-150 touch-none">
       <div 
-        className="relative w-full max-w-xl max-h-[92vh] flex flex-col bg-neutral-900 border border-neutral-800 rounded-2xl shadow-2xl overflow-hidden text-neutral-200"
+        className="relative w-full max-w-xl max-h-[92vh] flex flex-col bg-neutral-900 border border-neutral-800 rounded-2xl shadow-2xl overflow-hidden text-neutral-200 overscroll-contain touch-pan-y"
         onClick={e => e.stopPropagation()}
       >
         <div className="p-4 bg-neutral-950/80 border-b border-neutral-800 flex items-center justify-between">

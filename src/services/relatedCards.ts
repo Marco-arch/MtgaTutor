@@ -1,0 +1,199 @@
+import type { Card } from '../types';
+import { getCardByName } from './scryfall';
+import { batchFetchScryfallCards, normalizeDeckCardKey } from './deckLegality';
+
+export type RelatedCardCategory = 'spellbook' | 'conjure' | 'token' | 'meld' | 'mentioned';
+
+export interface RelatedCardItem {
+  name: string;
+  category: RelatedCardCategory;
+  typeLine?: string;
+  card?: Card;
+}
+
+const RELATED_CACHE = new Map<string, RelatedCardItem[]>();
+
+const SPECIAL_CONJURE_SETS: Record<string, string[]> = {
+  'oracle of the alpha': [
+    'Black Lotus',
+    'Ancestral Recall',
+    'Time Walk',
+    'Timetwister',
+    'Mox Pearl',
+    'Mox Sapphire',
+    'Mox Jet',
+    'Mox Ruby',
+    'Mox Emerald',
+  ],
+  'garth one-eye': [
+    'Disenchant',
+    'Braingeyser',
+    'Terror',
+    'Shivan Dragon',
+    'Regrowth',
+    'Black Lotus',
+  ],
+};
+
+function getFullOracleText(card: Card): string {
+  const parts: string[] = [];
+  if (card.oracle_text) parts.push(card.oracle_text);
+  if (Array.isArray(card.card_faces)) {
+    for (const f of card.card_faces) {
+      if (f.oracle_text) parts.push(f.oracle_text);
+    }
+  }
+  return parts.join('\n');
+}
+
+function extractMentionedNamesFromOracle(oracle: string): { name: string; category: RelatedCardCategory }[] {
+  const found: { name: string; category: RelatedCardCategory }[] = [];
+  if (!oracle) return found;
+
+  // "conjure a card named X" / "conjures a card named X" / "conjure X into"
+  const conjureNamedRegex = /\bconjures?\b[^.\n]*?\bnamed\s+([A-Z][^.,;\n"]+?)(?=\s+(?:into|onto|and|or|with|from|to)\b|[.,;\n]|$)/gi;
+  let match: RegExpExecArray | null;
+  while ((match = conjureNamedRegex.exec(oracle)) !== null) {
+    const candidate = match[1].trim();
+    if (candidate.length >= 2 && candidate.length <= 45) {
+      found.push({ name: candidate, category: 'conjure' });
+    }
+  }
+
+  // "card named X" / "cards named X"
+  const namedRegex = /\bcards?\s+named\s+([A-Z][^.,;\n"]+?)(?=\s+(?:into|onto|and|or|with|from|to|in)\b|[.,;\n]|$)/g;
+  while ((match = namedRegex.exec(oracle)) !== null) {
+    const candidate = match[1].trim();
+    if (candidate.length >= 2 && candidate.length <= 45) {
+      found.push({ name: candidate, category: 'mentioned' });
+    }
+  }
+
+  // "Partner with X"
+  const partnerRegex = /\bPartner with\s+([A-Z][^\n(]+)/g;
+  while ((match = partnerRegex.exec(oracle)) !== null) {
+    const candidate = match[1].trim();
+    if (candidate.length >= 2 && candidate.length <= 45) {
+      found.push({ name: candidate, category: 'mentioned' });
+    }
+  }
+
+  // "Melds with X"
+  const meldRegex = /\bMelds with\s+([A-Z][^.\n(]+)/g;
+  while ((match = meldRegex.exec(oracle)) !== null) {
+    const candidate = match[1].trim();
+    if (candidate.length >= 2 && candidate.length <= 45) {
+      found.push({ name: candidate, category: 'meld' });
+    }
+  }
+
+  return found;
+}
+
+async function fetchScryfallSpellbook(cardName: string): Promise<Card[]> {
+  const clean = cardName.split(' // ')[0].trim().replace(/"/g, '');
+  if (!clean) return [];
+  try {
+    const q = encodeURIComponent(`spellbook:"${clean}"`);
+    const res = await fetch(`https://api.scryfall.com/cards/search?q=${q}&unique=cards`, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return Array.isArray(json?.data) ? json.data : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchRelatedCardsForCard(inputCard: Card): Promise<RelatedCardItem[]> {
+  const selfKey = normalizeDeckCardKey(inputCard.name);
+  const cached = RELATED_CACHE.get(selfKey);
+  if (cached) return cached;
+
+  let card = inputCard;
+  const initialOracle = getFullOracleText(card);
+  const mentionsMechanic = /\b(spellbook|conjure|draft|meld|partner with|token)\b/i.test(initialOracle);
+
+  if ((!card.all_parts || card.all_parts.length === 0) && (mentionsMechanic || !card.oracle_text)) {
+    const full = await getCardByName(card.name).catch(() => null);
+    if (full) card = full;
+  }
+
+  const oracle = getFullOracleText(card);
+  const itemsByKey = new Map<string, RelatedCardItem>();
+
+  const addCandidate = (name: string, category: RelatedCardCategory, typeLine?: string, resolvedCard?: Card) => {
+    const key = normalizeDeckCardKey(name);
+    if (!key || key === selfKey) return;
+    const existing = itemsByKey.get(key);
+    if (!existing) {
+      itemsByKey.set(key, { name, category, typeLine, card: resolvedCard });
+    } else if (resolvedCard && !existing.card) {
+      existing.card = resolvedCard;
+    }
+  };
+
+  // 1. Scryfall all_parts
+  if (Array.isArray(card.all_parts)) {
+    for (const part of card.all_parts) {
+      if (!part?.name) continue;
+      const comp = (part.component || '').toLowerCase();
+      const tl = (part.type_line || '').toLowerCase();
+      let category: RelatedCardCategory = 'mentioned';
+      if (comp === 'spellbook') category = 'spellbook';
+      else if (comp === 'token' || tl.includes('token')) category = 'token';
+      else if (comp === 'meld_part' || comp === 'meld_result') category = 'meld';
+      else if (/\bconjure\b/i.test(oracle)) category = 'conjure';
+      addCandidate(part.name, category, part.type_line);
+    }
+  }
+
+  // 2. Scryfall spellbook:"Card Name" query if card uses spellbook/draft
+  if (/\b(spellbook|draft a card)\b/i.test(oracle)) {
+    const spellbookCards = await fetchScryfallSpellbook(card.name);
+    for (const sc of spellbookCards) {
+      addCandidate(sc.name, 'spellbook', sc.type_line, sc);
+    }
+  }
+
+  // 3. Special hardcoded conjure sets (e.g. Power Nine for Oracle of the Alpha)
+  const cleanLower = card.name.replace(/^A-/i, '').toLowerCase().trim();
+  if (SPECIAL_CONJURE_SETS[cleanLower]) {
+    for (const cname of SPECIAL_CONJURE_SETS[cleanLower]) {
+      addCandidate(cname, 'conjure');
+    }
+  }
+
+  // 4. Oracle text explicit mentions
+  for (const m of extractMentionedNamesFromOracle(oracle)) {
+    addCandidate(m.name, m.category);
+  }
+
+  if (itemsByKey.size === 0) {
+    RELATED_CACHE.set(selfKey, []);
+    return [];
+  }
+
+  // Batch resolve any items that don't yet have a full Card object
+  const missingNames = Array.from(itemsByKey.values())
+    .filter((i) => !i.card && i.category !== 'token')
+    .map((i) => i.name);
+
+  if (missingNames.length > 0) {
+    const resolvedMap = await batchFetchScryfallCards(missingNames).catch(() => new Map<string, Card>());
+    for (const [k, item] of itemsByKey.entries()) {
+      if (!item.card) {
+        const hit = resolvedMap.get(k);
+        if (hit) {
+          item.card = hit;
+          item.typeLine = item.typeLine || hit.type_line;
+        }
+      }
+    }
+  }
+
+  const result = Array.from(itemsByKey.values());
+  RELATED_CACHE.set(selfKey, result);
+  return result;
+}

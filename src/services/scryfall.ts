@@ -80,6 +80,28 @@ export async function searchScryfall(query: string): Promise<Card[]> {
   return cards;
 }
 
+export async function getCardBySetAndNumber(set: string, collectorNumber: string): Promise<Card | null> {
+  const cleanSet = set.trim().toLowerCase();
+  const cleanNum = collectorNumber.trim();
+  if (!cleanSet || !cleanNum) return null;
+
+  const cacheKey = `set:${cleanSet}:${cleanNum}`;
+  if (memoryCache.has(cacheKey)) {
+    return memoryCache.get(cacheKey)!;
+  }
+
+  try {
+    const response = await fetch(`${SCRYFALL_BASE}/cards/${encodeURIComponent(cleanSet)}/${encodeURIComponent(cleanNum)}`);
+    if (!response.ok) return null;
+    const raw = await response.json();
+    const card = normalizeScryfallCard(raw);
+    memoryCache.set(cacheKey, card);
+    return card;
+  } catch {
+    return null;
+  }
+}
+
 export async function getCardByName(name: string, set?: string): Promise<Card | null> {
   const cleanName = name.trim().split(' // ')[0]; // support split cards
   const cacheKey = `${cleanName.toLowerCase()}:${set ? set.toLowerCase() : ''}`;

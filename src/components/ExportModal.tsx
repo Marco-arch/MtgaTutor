@@ -1,43 +1,64 @@
 import React from 'react';
 import type { Deck } from '../types';
 import { exportToMTGAFormat, exportToPlainText } from '../services/deckParser';
+import {
+  exportToArchidektCsv,
+  exportToDiscordMarkdown,
+  exportToMoxfieldText,
+} from '../services/deckExporter';
 import { X, Copy, Check, Download, Share2, Sparkles } from 'lucide-react';
+import { useModalScrollLock } from '../hooks/useModalScrollLock';
 
 interface ExportModalProps {
   deck: Deck;
   onClose: () => void;
 }
 
+type ExportFormatMode = 'mtga' | 'plain' | 'discord' | 'moxfield' | 'archidekt';
+
 export const ExportModal: React.FC<ExportModalProps> = ({ deck, onClose }) => {
-  const [copiedType, setCopiedType] = React.useState<'mtga' | 'plain' | null>(null);
-  const [exportMode, setExportMode] = React.useState<'mtga' | 'plain'>('mtga');
+  useModalScrollLock(true);
+  const [copiedType, setCopiedType] = React.useState<ExportFormatMode | null>(null);
+  const [exportMode, setExportMode] = React.useState<ExportFormatMode>('mtga');
 
   const mtgaText = React.useMemo(() => exportToMTGAFormat(deck), [deck]);
   const plainText = React.useMemo(() => exportToPlainText(deck), [deck]);
+  const discordText = React.useMemo(() => exportToDiscordMarkdown(deck), [deck]);
+  const moxfieldText = React.useMemo(() => exportToMoxfieldText(deck), [deck]);
+  const archidektText = React.useMemo(() => exportToArchidektCsv(deck), [deck]);
 
-  const activeText = exportMode === 'mtga' ? mtgaText : plainText;
+  const textByMode: Record<ExportFormatMode, string> = {
+    mtga: mtgaText,
+    plain: plainText,
+    discord: discordText,
+    moxfield: moxfieldText,
+    archidekt: archidektText,
+  };
 
-  const handleCopy = (type: 'mtga' | 'plain') => {
-    const text = type === 'mtga' ? mtgaText : plainText;
+  const activeText = textByMode[exportMode];
+
+  const handleCopy = (type: ExportFormatMode) => {
+    const text = textByMode[type];
     navigator.clipboard.writeText(text);
     setCopiedType(type);
     setTimeout(() => setCopiedType(null), 2500);
   };
 
   const handleDownload = () => {
+    const ext = exportMode === 'archidekt' ? 'csv' : exportMode === 'discord' ? 'md' : 'txt';
     const blob = new Blob([activeText], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${deck.name.replace(/[^a-zA-Z0-9_-]/g, '_')}_${deck.format}.txt`;
+    link.download = `${deck.name.replace(/[^a-zA-Z0-9_-]/g, '_')}_${deck.format}.${ext}`;
     link.click();
     URL.revokeObjectURL(url);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-xs animate-in fade-in duration-150">
+    <div onClick={onClose} className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-xs animate-in fade-in duration-150 touch-none">
       <div 
-        className="relative w-full max-w-xl max-h-[92vh] flex flex-col bg-neutral-900 border border-neutral-800 rounded-2xl shadow-2xl overflow-hidden text-neutral-200"
+        className="relative w-full max-w-xl max-h-[92vh] flex flex-col bg-neutral-900 border border-neutral-800 rounded-2xl shadow-2xl overflow-hidden text-neutral-200 overscroll-contain touch-pan-y"
         onClick={e => e.stopPropagation()}
       >
         <div className="p-4 bg-neutral-950/80 border-b border-neutral-800 flex items-center justify-between">
@@ -92,28 +113,29 @@ export const ExportModal: React.FC<ExportModalProps> = ({ deck, onClose }) => {
             </div>
           </div>
 
-          <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setExportMode('mtga')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                  exportMode === 'mtga'
-                    ? 'bg-neutral-800 text-white'
-                    : 'text-neutral-400 hover:text-neutral-200'
-                }`}
-              >
-                Formato MTGA Completo
-              </button>
-              <button
-                onClick={() => setExportMode('plain')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                  exportMode === 'plain'
-                    ? 'bg-neutral-800 text-white'
-                    : 'text-neutral-400 hover:text-neutral-200'
-                }`}
-              >
-                Texto Simples (Nome da carta)
-              </button>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'mtga', label: 'MTGA' },
+                  { id: 'discord', label: 'Discord (.md)' },
+                  { id: 'moxfield', label: 'Moxfield' },
+                  { id: 'archidekt', label: 'Archidekt (.csv)' },
+                  { id: 'plain', label: 'Texto Simples' },
+                ] as { id: ExportFormatMode; label: string }[]
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  onClick={() => setExportMode(m.id)}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                    exportMode === m.id
+                      ? 'bg-neutral-800 text-white'
+                      : 'text-neutral-400 hover:text-neutral-200'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
             </div>
 
             <div className="flex items-center gap-1.5">

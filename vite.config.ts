@@ -8,4 +8,17 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  server: {
+    proxy: {
+      '/moxfield-api': {
+        target: 'https://api2.moxfield.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/moxfield-api/, ''),
+        headers: {
+          'User-Agent': 'MtgaTutor/1.2',
+          'Accept': 'application/json',
+        },
+      },
+    },
+  },
 })
