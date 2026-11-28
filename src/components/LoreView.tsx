@@ -8,6 +8,8 @@ import {
   type LorePhase,
   type LorePlaneswalker,
   type LoreGlossaryTerm,
+  type LoreSource,
+  type LoreVerification,
 } from '../data/loreData';
 import { batchFetchScryfallCards, normalizeDeckCardKey } from '../services/deckLegality';
 import { getOwnedCount } from '../services/collectionStorage';
@@ -35,6 +37,60 @@ import {
   Feather,
 } from 'lucide-react';
 import { scryfallFetch } from '../services/scryfallClient';
+
+const VERIFICATION_LABEL: Record<LoreVerification, string> = {
+  verificado: 'Verificado em fontes',
+  parcial: 'Parcialmente verificado',
+  nao_verificado: 'Não verificado',
+};
+
+const LoreSourcesPanel: React.FC<{
+  sources?: LoreSource[];
+  lastVerified?: string;
+  verification?: LoreVerification;
+  unverifiedNotes?: string[];
+}> = ({ sources, lastVerified, verification, unverifiedNotes }) => {
+  if (!sources?.length && !unverifiedNotes?.length) return null;
+  return (
+    <div className="px-3.5 py-3 rounded-xl bg-elevated border border-white/[0.06] space-y-2 text-xs select-text">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-semibold uppercase tracking-wider text-[11px] text-zinc-400">Fontes</span>
+        {verification && (
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+              verification === 'verificado'
+                ? 'border-emerald-400/30 text-emerald-300'
+                : verification === 'parcial'
+                  ? 'border-accent-400/30 text-accent-300'
+                  : 'border-zinc-500/30 text-zinc-400'
+            }`}
+          >
+            {VERIFICATION_LABEL[verification]}
+          </span>
+        )}
+        {lastVerified && <span className="text-[10px] text-zinc-500">Última verificação: {lastVerified}</span>}
+      </div>
+      {unverifiedNotes && unverifiedNotes.length > 0 && (
+        <ul className="list-disc pl-4 space-y-0.5 text-zinc-400">
+          {unverifiedNotes.map((n, i) => (
+            <li key={i}>{n}</li>
+          ))}
+        </ul>
+      )}
+      {sources && sources.length > 0 && (
+        <ul className="space-y-0.5">
+          {sources.map((src) => (
+            <li key={src.url}>
+              <a href={src.url} target="_blank" rel="noopener noreferrer" className="text-accent-300 hover:text-accent-200 underline underline-offset-2 break-words">
+                {src.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
 
 interface LoreViewProps {
   collection: PlayerCollection | null;
@@ -774,6 +830,13 @@ export const LoreView: React.FC<LoreViewProps> = ({
                     {activeEra.impact}
                   </div>
 
+                  <LoreSourcesPanel
+                    sources={activeEra.sources}
+                    lastVerified={activeEra.lastVerified}
+                    verification={activeEra.verification}
+                    unverifiedNotes={activeEra.unverifiedNotes}
+                  />
+
                   {/* Key Characters */}
                   {activeEra.keyPlaneswalkers.length > 0 && (
                     <div className="space-y-2">
@@ -1410,6 +1473,8 @@ export const LoreView: React.FC<LoreViewProps> = ({
               ))}
             </div>
           </div>
+
+          <LoreSourcesPanel sources={selectedPw.sources} lastVerified={selectedPw.lastVerified} />
 
           {/* Afetos e Desafetos + O Porquê */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

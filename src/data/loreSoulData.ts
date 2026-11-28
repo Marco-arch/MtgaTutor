@@ -11,7 +11,7 @@ export interface CharacterSoulProfile {
 export const LORE_CHARACTER_SOUL: Record<string, CharacterSoulProfile> = {
   jace: {
     personality: 'Brilhante, paranoico, incansável',
-    currentDilemma: 'Acredita que apenas reescrevendo a própria realidade poderá apagar a dor do Multiverso — mesmo que isso custe quem ele ama.',
+    currentDilemma: 'Morto em Reality Fracture (2026): pediu a Vraska que o matasse para impedir a colisão entre o Multiverso e o Echoverse. Enterrado em Vryn; sua centelha passou para Tam.',
     quote: 'Se você precisa lembrar quem é para fazer o que é certo, então você nunca soube de verdade.',
     quoteSource: 'Jace, Cunning Castaway',
     richBio:
@@ -123,7 +123,7 @@ export const LORE_CHARACTER_SOUL: Record<string, CharacterSoulProfile> = {
   },
   vraska: {
     personality: 'Astuta, protetora dos marginalizados, ferida pela traição',
-    currentDilemma: 'Ao lado de Jace na busca por um recomeço impossível, questiona até onde vale seguir o plano do homem que ama.',
+    currentDilemma: 'Matou Jace a pedido dele, com uma adaga ochrana, para salvar o Multiverso. Agora vive o luto em Vryn ao lado de Tam e Loot.',
     quote: 'Eles me chamavam de monstro antes mesmo de eu olhar nos olhos deles.',
     quoteSource: 'Vraska, Golgari Queen',
     richBio:
@@ -454,30 +454,30 @@ export const LORE_CHARACTER_SOUL: Record<string, CharacterSoulProfile> = {
 export const LORE_LEGENDS: LorePlaneswalker[] = [
   {
     id: 'tam',
-    name: 'Tam, a Possibilidade',
+    name: 'Tam',
     title: 'A Criação que Aprendeu a Duvidar',
     characterType: 'Lenda do Multiverso',
     homePlane: 'Arcavios (Strixhaven)',
     colors: ['U', 'G'],
-    sparkStatus: 'Sem Centelha (Lenda)',
+    sparkStatus: 'Ativa',
     personality: 'Observadora, leal, em conflito ético',
     currentDilemma:
-      'Enquanto ajuda Jace Beleren a reunir as peças finais para estabilizar sua nova realidade, começa a questionar os métodos do próprio criador.',
+      'Herdou a centelha de Jace em Reality Fracture e usou Emrakul para devorar o Echoverse. Agora precisa decidir que tipo de planeswalker será.',
     quote: 'Fui pensada para obedecer. Mas cada mundo que vejo me ensina a perguntar por quê.',
-    quoteSource: 'Tam, the Possibility (Secrets of Strixhaven)',
+    quoteSource: 'Citação do app (não oficial)',
     bio: 'Um ser trazido à existência pelo próprio pensamento de Jace Beleren. Estudante de Quandrix em Strixhaven, Tam serviu fielmente ao seu criador e mentor como espiã e agente pelo Multiverso. Mas ao ajudá-lo a reunir as peças finais para estabilizar uma nova realidade, começou a questionar seus métodos — descobrindo, à própria custa, o que significa ter livre-arbítrio.',
     deeds: [
       {
         era: 'Secrets of Strixhaven (2026)',
-        title: 'Investigação dos Snarls em Arcavios',
+        title: 'A Escolha de Tam',
         description:
-          'Ao lado dos colegas de Strixhaven, investigou as anomalias de mana que enlouqueciam os Arcaicos antes de cair através de uma fenda na realidade.',
+          'Reunida aos colegas de Lorwyn Eclipsed, investigou os Arcaicos descontrolados e acabou sequestrando a oráculo Jadzi para ajudar Jace.',
       },
       {
         era: 'Reality Fracture (2026)',
-        title: 'A Ruptura com o Criador',
+        title: 'Herdeira da Centelha',
         description:
-          'Despertou dúvidas profundas sobre o plano de Jace para o Echoverse, tornando-se peça decisiva no destino da realidade.',
+          'Criada por Jace como salvaguarda e sucessora, recebeu a centelha dele após sua morte e convocou Emrakul para devorar o Echoverse.',
       },
     ],
     allies: [
@@ -501,9 +501,9 @@ export const LORE_LEGENDS: LorePlaneswalker[] = [
         reason: 'As distorções na realidade ameaçam apagar tanto Arcavios quanto sua própria existência.',
       },
     ],
-    signatureCards: ['Tam, the Possibility', 'Quandrix Apprentice', 'Eureka Moment'],
-    scryfallQuery: 'name:"Tam, the Possibility" OR (set:stx watermark:quandrix t:legendary)',
-    matchKeywords: ['tam, the possibility'],
+    signatureCards: ['Tam, Mindful First-Year'],
+    scryfallQuery: 'name:"Tam, Mindful First-Year" OR (t:legendary name:Tam)',
+    matchKeywords: ['tam, mindful', 'tam, the possibility'],
   },
   {
     id: 'yawgmoth',
@@ -690,7 +690,7 @@ export const LORE_LEGENDS: LorePlaneswalker[] = [
     name: 'Loot',
     title: 'A Chave do Império Fomori',
     characterType: 'Lenda do Multiverso',
-    homePlane: 'Desconhecido (Cofre Maag Taranau)',
+    homePlane: 'Desconhecido (Cofre Fomori de Thunder Junction)',
     colors: ['U', 'R', 'G'],
     sparkStatus: 'Sem Centelha (Lenda)',
     personality: 'Inocente, curioso, mapa vivo do Multiverso',
@@ -701,22 +701,22 @@ export const LORE_LEGENDS: LorePlaneswalker[] = [
     deeds: [
       {
         era: 'Foras da Lei de Thunder Junction',
-        title: 'Abertura de Maag Taranau',
+        title: 'O Assalto ao Cofre Fomori',
         description: 'Libertado do cofre Fomori e acolhido por Jace e Vraska.',
       },
       {
         era: 'Aetherdrift & Reality Fracture',
         title: 'O Mapa Disputado',
-        description: 'Tornou-se o alvo central das facções que disputam o controle dos Omenpaths e do Echoverse.',
+        description: 'Disputado no Grande Prêmio de Ghirapur; usado por Jace para chegar ao Reino de Meditação. No fim de Reality Fracture, está em Vryn com Vraska e Tam.',
       },
     ],
     allies: [
       { id: 'vraska', name: 'Vraska', relation: 'Guardiã Afetuosa', reason: 'Vraska o protegeu com ternura maternal desde Thunder Junction.' },
-      { id: 'jace', name: 'Jace Beleren', relation: 'Tutor Complexo', reason: 'Jace o acolheu, embora também dependa de seu mapa para o plano do Echoverse.' },
+      { id: 'jace', name: 'Jace Beleren', relation: 'Tutor Complexo', reason: 'Jace o buscou no Cofre Fomori e usou seu mapa mental no plano que levou ao Echoverse.' },
     ],
     rivals: [
       { id: 'oko', name: 'Oko', relation: 'Saqueador', reason: 'Oko tentou roubar o cofre e usar Loot como mercadoria.' },
-      { id: 'valgavoth', name: 'Valgavoth', relation: 'Predador', reason: 'O demônio de Duskmourn cobiçava seu mapa para expandir sua Casa.' },
+      { id: 'valgavoth', name: 'Valgavoth', relation: 'Predador', reason: 'Loot passou por Duskmourn na fuga de Vraska; a captura por Valgavoth não foi confirmada.' },
     ],
     signatureCards: ['Loot, the Key to Everything', 'Loot, Exuberant Explorer', 'Loot, the Pathfinder'],
     scryfallQuery: 'name:"Loot, the Key to Everything" OR name:"Loot, Exuberant Explorer" OR name:"Loot, the Pathfinder"',

@@ -12,6 +12,15 @@ export interface LoreSceneCard {
   caption: string;
 }
 
+export interface LoreSource {
+  label: string;
+  url: string;
+}
+
+export type LoreVerification = 'verificado' | 'parcial' | 'nao_verificado';
+
+export const LORE_LAST_REVIEW = '2026-11-28';
+
 export interface LoreEra {
   id: string;
   order: number;
@@ -27,6 +36,10 @@ export interface LoreEra {
   impact: string;
   keyPlaneswalkers: string[]; // IDs matching LORE_PLANESWALKERS
   iconicCards: string[];
+  sources?: LoreSource[];
+  lastVerified?: string;
+  verification?: LoreVerification;
+  unverifiedNotes?: string[];
 }
 
 export interface LoreRelation {
@@ -66,9 +79,11 @@ export interface LorePlaneswalker {
   signatureCards: string[];
   scryfallQuery: string;
   matchKeywords: string[];
+  sources?: LoreSource[];
+  lastVerified?: string;
 }
 
-export const LORE_ERAS: LoreEra[] = [
+const RAW_LORE_ERAS: LoreEra[] = [
   {
     id: 'creation_elder_dragons_thran',
     order: 1,
@@ -650,211 +665,285 @@ export const LORE_ERAS: LoreEra[] = [
     order: 20,
     phase: 'omenpaths',
     title: 'Era dos Omenpaths: Eldraine, Ixalan, Ravnica & Thunder Junction',
-    periodLabel: '4563 AR',
+    periodLabel: '4563 AR (sets de 2023–2024)',
     epigraph: 'Quando as fronteiras entre os mundos se rasgaram, até quem nunca teve asas aprendeu a atravessar o céu.',
-    epigraphAuthor: 'Crônicas dos Omenpaths',
+    epigraphAuthor: 'Epígrafe do app (não oficial)',
     summary:
-      'Sem suas centelhas, antigos heróis e vilões viajam pelos portais Omenpaths. Eldraine enfrenta o Sono Amaldiçoado; Quintorius desperta sua centelha em Ixalan; e Jace e Vraska ressurgem em Thunder Junction com Loot.',
+      'Após a Marcha das Máquinas, as centelhas da maioria dos planeswalkers se apagaram e os Omenpaths passaram a ligar planos fisicamente. Eldraine, Ixalan e Ravnica lidam com as cicatrizes da invasão; em Thunder Junction, Jace (disfarçado de Ashiok) contrata a gangue de Oko para roubar o Cofre Fomori e sai de lá com Vraska e Loot.',
     storyChronicle: [
-      'Com o desligamento das centelhas (Desparkening) e a abertura dos Omenpaths conectando planos fisicamente, qualquer criatura passou a poder viajar entre mundos. Em Eldraine, a bruxa Eriette e Ashiok mergulharam o reino no Sono Amaldiçoado; o Alto Rei Will Kenrith e sua irmã gêmea Rowan se dividiram em lados opostos, enquanto o jovem Kellan partiu pelos Omenpaths.',
-      'Nas profundezas de Ixalan, o arqueólogo loxodon Quintorius Kand descobriu ruínas ancestrais do antigo Império Fomori e despertou uma rara nova centelha. Em Ravnica (Assassinatos na Mansão Karlov), a cidade enfrentou uma onda de crimes orquestrada por Oba (um dos três rostos de Trostani) em vingança pelas perdas da invasão.',
-      'Em Thunder Junction — um plano fronteiriço recém-conectado por Omenpaths — Oko reuniu uma gangue de vilões (incluindo Vraska, Rakdos e Tinybones) para abrir o cofre Fomori Maag Taranau. Dentro do cofre havia apenas Loot, uma pequena criatura Fomori cuja mente contém um mapa vivo em tempo real de todo o Multiverso. Jace Beleren (que havia se disfarçado de Ashiok durante todo o assalto e protegido sua mente e a de Vraska durante a completação) revelou-se e partiu com Vraska e Loot para iniciar seu plano secreto.',
+      'Com o desligamento das centelhas e a abertura dos Omenpaths, qualquer criatura passou a poder viajar entre mundos. Em Wilds of Eldraine, a bruxa Eriette mergulhou o reino no Sono Amaldiçoado; Will e Rowan Kenrith seguiram caminhos opostos e o jovem Kellan partiu pelos Omenpaths em busca do pai, Oko.',
+      'Em The Lost Caverns of Ixalan, o arqueólogo loxodon Quintorius Kand teve sua centelha acesa — um dos raros novos planeswalkers do pós-invasão. Em Murders at Karlov Manor, uma série de assassinatos em Ravnica foi ligada ao trauma da invasão phyrexiana.',
+      'Em Outlaws of Thunder Junction, Oko reuniu uma gangue (Kellan, Annie Flash, Vraska e outros) para roubar o Cofre Fomori de Akul. O contratante "Ashiok" era Jace Beleren disfarçado — Jace havia protegido a própria mente e a de Vraska da phyresis. O alvo real era Loot, uma pequena criatura cuja mente contém um mapa do Multiverso, incluindo os Omenpaths. No epílogo, Jace e Vraska concluem que os Omenpaths são uma ameaça existencial que precisa ser fechada.',
     ],
     sceneCards: [
-      { cardName: 'Jace Reawakened', caption: 'Jace ressurgindo em Thunder Junction após sobreviver à completação.' },
-      { cardName: 'Vraska, the Silencer', caption: 'Vraska ao lado de Jace na Era dos Omenpaths.' },
-      { cardName: 'Quintorius Kand', caption: 'Quintorius despertando sua centelha nas Cavernas Perdidas de Ixalan.' },
-      { cardName: 'Loot, the Key to Everything', caption: 'Loot, a criatura Fomori que guarda o mapa vivo do Multiverso.' },
+      { cardName: 'Jace Reawakened', caption: 'Jace ressurgindo em Thunder Junction após sobreviver à invasão.' },
+      { cardName: 'Quintorius Kand', caption: 'Quintorius, um dos novos planeswalkers do pós-invasão.' },
+      { cardName: 'Oko, the Ringleader', caption: 'Oko lidera a gangue do assalto ao Cofre Fomori.' },
     ],
     events: [
-      { title: 'Terras Selvagens de Eldraine', detail: 'Após a invasão, a bruxa Eriette e Ashiok mergulham Eldraine no Sono Amaldiçoado. Rowan e Will Kenrith se dividem em ideologias opostas, enquanto Kellan inicia sua jornada pelos Omenpaths.' },
-      { title: 'Despertar de Quintorius em Ixalan', detail: 'Nas Cavernas Perdidas de Ixalan, o arqueólogo loxodon Quintorius Kand descobre tecnologia ancestral do Império Fomori e acende uma rara nova centelha.' },
-      { title: 'Assassinatos na Mansão Karlov', detail: 'Em Ravnica, Oba usa o pólen de Mat\'Selesnya para vingar as perdas da invasão, expondo a fragilidade do pós-guerra.' },
-      { title: 'O Assalto de Thunder Junction', detail: 'Oko recruta Vraska e vilões para abrir o cofre Fomori Maag Taranau. Dentro está Loot — uma criatura Fomori cujo cérebro contém um mapa vivo de todo o Multiverso — resgatado por Jace (disfarçado de Ashiok) e Vraska, que sobreviveram à completação.' },
+      { title: 'Wilds of Eldraine', detail: 'Eriette lança o Sono Amaldiçoado; Rowan e Will Kenrith divergem; Kellan parte pelos Omenpaths.' },
+      { title: 'The Lost Caverns of Ixalan', detail: 'Quintorius Kand acende sua centelha nas cavernas de Ixalan.' },
+      { title: 'Murders at Karlov Manor', detail: 'Assassinatos em Ravnica expõem o trauma da invasão phyrexiana.' },
+      { title: 'O Assalto ao Cofre Fomori', detail: 'Jace, disfarçado de Ashiok, contrata Oko; ao fim, Jace e Vraska partem com Loot.' },
     ],
-    impact: 'Início do arco Metronome: Jace e Vraska obtêm com Loot o poder de mapear e reescrever o Multiverso.',
-    keyPlaneswalkers: ['quintorius', 'jace', 'vraska', 'oko', 'ashiok', 'kaya', 'ral', 'chandra', 'loot'],
-    iconicCards: ['Jace Reawakened', 'Vraska, the Silencer', 'Quintorius Kand', 'Loot, the Key to Everything'],
+    impact: 'Início do arco de Jace: com Loot, ele e Vraska passam a buscar uma forma de fechar os Omenpaths.',
+    keyPlaneswalkers: ['quintorius', 'jace', 'vraska', 'oko', 'ashiok', 'kaya', 'loot'],
+    iconicCards: ['Jace Reawakened', 'Quintorius Kand', 'Oko, the Ringleader', 'Vraska, the Silencer'],
+    verification: 'verificado',
+    lastVerified: '2026-11-28',
+    sources: [
+      { label: 'Magic Story — OTJ Epílogo (Wizards)', url: 'https://magic.wizards.com/en/news/magic-story/epilogue-2-bring-the-end-part-2' },
+      { label: 'MTG Wiki — Jace Beleren', url: 'https://mtg.fandom.com/wiki/Jace_Beleren' },
+      { label: 'Draftsim — Recap até Reality Fracture', url: 'https://draftsim.com/mtg-reality-fracture-story-recap/' },
+    ],
   },
   {
     id: 'bloomburrow_duskmourn',
     order: 21,
     phase: 'omenpaths',
     title: 'Bloomburrow & Duskmourn: A Casa dos Horrores',
-    periodLabel: '4564 AR',
+    periodLabel: '4564 AR (sets de 2024)',
     epigraph: 'Algumas portas levam a vales de esperança. Outras abrem para uma casa que nunca esquece o gosto do medo.',
-    epigraphAuthor: 'Kaito Shizuki, em Duskmourn',
+    epigraphAuthor: 'Epígrafe do app (não oficial)',
     summary:
-      'Ral Zarek investiga Omenpaths no mundo animal de Bloomburrow; em seguida, Kaito, Tyvar, Nashi e a Imperatriz Errante invadem a Casa viva do demônio Valgavoth em Duskmourn.',
+      'Ral Zarek persegue pistas do assalto de Thunder Junction até Bloomburrow e recebe a profecia de Helga sobre o "mago de azul". Em Duskmourn, Kaito, a Errante, Tyvar, Niko e Zimone resgatam Nashi da Casa do demônio Valgavoth, enquanto Jace aparece caçando Vraska e Loot.',
     storyChronicle: [
-      'Rastreando anomalias nos Omenpaths, Ral Zarek atravessou um portal até Bloomburrow — um plano sem humanos onde todos os visitantes se transformam em animais antropomórficos (Ral tornou-se uma lontra elétrica). Junto à camundonga Mabel e aos defensores de Valley, Ral ajudou a conter as Bestas da Calamidade e o dragão Dragonhawk, que havia entrado pelo portal.',
-      'Logo depois, Nashi (filho adotivo de Tamiyo) atravessou uma porta misteriosa levando o pergaminho de memória de sua mãe e foi parar em Duskmourn — um plano inteiro devorado por uma mansão viva e infinita controlada pelo demônio-mariposa Valgavoth.',
-      'Kaito Shizuki, Tyvar Kell, a Imperatriz Errante e a prodígio Zimone lideraram uma expedição de resgate pelos corredores mortais da Casa, libertando Nashi e descobrindo que Valgavoth cobiçava o mapa de Loot para expandir suas portas de terror por todo o Multiverso.',
+      'Em Bloomburrow, um plano de animais, Ral Zarek buscava respostas sobre o assalto de Thunder Junction. Não encontrou Jace, mas ouviu a profecia de Helga: os reis no escuro voltarão e o mago de azul trará o fim (episódio "Nightfall in Fountainport"). Jace, Vraska e Loot são apenas mencionados.',
+      'Em Duskmourn, um plano inteiro devorado pela Casa viva do demônio Valgavoth, Nashi ficou preso. Uma equipe organizada por Niv-Mizzet — Kaito Shizuki, a Errante, Tyvar Kell, Niko Aris e Zimone Wola, com Aminatou dando apoio de fora — entrou na Casa guiada pela sobrevivente Winter.',
+      'Nashi foi resgatado por Winter, Niko e a Errante. Jace apareceu dentro da Casa caçando Vraska e Loot e abandonou Kaito em uma armadilha. Winter traiu o grupo para escapar e acabou tomada por Valgavoth. Kaito mantém a centelha; Niko e Aminatou estão sem centelha; a Errante finalmente se livrou de sua centelha instável.',
     ],
     sceneCards: [
-      { cardName: 'Ral, Crackling Wit', caption: 'Ral Zarek transformado em lontra no plano de Bloomburrow.' },
-      { cardName: 'Mabel, Heir to Cragflame', caption: 'Mabel liderando os heróis animais de Valley.' },
-      { cardName: 'Kaito, Bane of Nightmares', caption: 'Kaito infiltrado nos corredores sombrios de Duskmourn.' },
-      { cardName: 'Valgavoth, Terror Eater', caption: 'O demônio ancião que transformou um plano inteiro em sua Casa.' },
+      { cardName: 'Mabel, Heir to Cragflame', caption: 'Mabel, heroína de Valley em Bloomburrow.' },
+      { cardName: 'Kaito, Bane of Nightmares', caption: 'Kaito nos corredores da Casa de Valgavoth.' },
+      { cardName: 'Valgavoth, Terror Eater', caption: 'O demônio ancião que devorou Duskmourn.' },
     ],
     events: [
-      { title: 'Calamidade em Bloomburrow', detail: 'Ral Zarek (transformado em lontra) e os heróis animais de Valley enfrentam Dragonhawk e as Bestas da Calamidade despertadas por Omenpaths instáveis.' },
-      { title: 'Desaparecimento de Nashi em Duskmourn', detail: 'Nashi entra por uma porta anômala buscando preservar as memórias de Tamiyo e fica preso na mansão viva de Valgavoth.' },
-      { title: 'Pesadelo em Duskmourn', detail: 'Kaito, Tyvar, Zimone e a Imperatriz Errante infiltram-se na Casa de Valgavoth para resgatar Nashi, descobrindo os planos do demônio para usar portas interplanares.' },
+      { title: 'A Profecia de Helga', detail: 'Ral Zarek ouve em Bloomburrow que "o mago de azul trará o fim".' },
+      { title: 'Resgate de Nashi', detail: 'Kaito, a Errante, Tyvar, Niko e Zimone invadem a Casa; Nashi é salvo.' },
+      { title: 'Jace na Casa', detail: 'Jace persegue Vraska e Loot e abandona Kaito numa armadilha.' },
+      { title: 'Traição de Winter', detail: 'Winter trai o grupo e é tomada por Valgavoth.' },
     ],
-    impact: 'Valgavoth torna-se uma ameaça interplanar ativa; aumento da instabilidade nos Omenpaths.',
-    keyPlaneswalkers: ['ral', 'kaito', 'wanderer', 'tyvar', 'niko', 'valgavoth'],
-    iconicCards: ['Ral, Crackling Wit', 'Kaito, Bane of Nightmares', 'Valgavoth, Terror Eater', 'Mabel, Heir to Cragflame'],
+    impact: 'Jace passa a ser visto como ameaça; Valgavoth continua ativo.',
+    keyPlaneswalkers: ['ral', 'kaito', 'wanderer', 'tyvar', 'niko', 'valgavoth', 'jace'],
+    iconicCards: ['Kaito, Bane of Nightmares', 'Valgavoth, Terror Eater', 'Mabel, Heir to Cragflame'],
+    verification: 'parcial',
+    lastVerified: '2026-11-28',
+    unverifiedNotes: [
+      'Uma fonte secundária diz que Valgavoth captura Loot no fim de Duskmourn; os resumos dos episódios não confirmam.',
+    ],
+    sources: [
+      { label: 'Draftsim — História de Duskmourn', url: 'https://draftsim.com/mtg-duskmourn-house-of-horror-story/' },
+      { label: 'Draftsim — Recap até Reality Fracture', url: 'https://draftsim.com/mtg-reality-fracture-story-recap/' },
+    ],
   },
   {
     id: 'aetherdrift_tarkir_dragonstorm',
     order: 22,
     phase: 'omenpaths',
     title: 'Aetherdrift & Tarkir: Dragonstorm',
-    periodLabel: '4565 AR',
+    periodLabel: '4564–4565 AR (sets de 2025)',
     epigraph: 'Chamas, motores e tempestades de dragões — o Multiverso nunca correu tão rápido para o desconhecido.',
-    epigraphAuthor: 'Chandra Nalaar, no Grande Prêmio de Ghirapur',
+    epigraphAuthor: 'Epígrafe do app (não oficial)',
     summary:
-      'Chandra compete na Grande Corrida interplanar de Avishkar pelo Aetherspark para ajudar Nissa. Em seguida, tempestades dracônicas interplanares eclodem em Tarkir com Elspeth, Narset e Sarkhan.',
+      'Chandra corre o Grande Prêmio de Ghirapur pelo Aetherspark para devolver o poder a Nissa; Jace e Vraska sabotam a corrida para recuperar Loot. Em Tarkir, Jace usa Loot para chegar ao Reino de Meditação, arranca a gema dos chifres de Ugin e é dado como morto.',
     storyChronicle: [
-      'Em Avishkar (antiga Kaladesh), o Grande Prêmio de Ghirapur tornou-se uma corrida interplanar conectando três mundos por Omenpaths (Avishkar, Amonkhet e Muraganda). O prêmio máximo era o Aetherspark — uma centelha artificial capaz de devolver a viagem planar a quem a portasse.',
-      'Chandra Nalaar entrou na corrida para conquistar o Aetherspark e devolvê-lo a Nissa, enfrentando equipes rivais de dez facções enquanto Jace Beleren e Vraska buscavam recuperar Loot em meio ao caos da pista.',
-      'Pouco depois, em Tarkir: Dragonstorm, tempestades dracônicas gigantescas começaram a rasgar o céu de Tarkir e transbordar pelos Omenpaths para outros planos. Narset e Sarkhan Vol enfrentaram o ressurgimento dos clãs e do caos dracônico ao lado da Arcanja Elspeth e de manifestações cósmicas ligadas a Ugin.',
+      'Aetherdrift (fevereiro de 2025) acontece em Avishkar (antiga Kaladesh), Amonkhet e Muraganda: o Grande Prêmio de Ghirapur é uma corrida interplanar pelos Omenpaths, e o prêmio é o Aetherspark, que guardaria uma centelha. Chandra corre para devolver a Nissa o poder perdido na invasão; a equipe de Duskmourn, liderada por Winter, planeja usar Loot para trapacear.',
+      'No fim da corrida, Jace e Vraska sabotam a chegada para recuperar Loot. Jace domina mentalmente os outros líderes de equipe para atacar Chandra — o ataque mental que a deixa ferida até Strixhaven — e leva Loot. Um ataque de dragão encerra a corrida, e Elspeth enfrenta a criatura.',
+      'Em Tarkir: Dragonstorm (abril de 2025), Narset e Elspeth investigam a origem das tempestades de dragões que agora atravessam os Omenpaths. Jace, sem Vraska, usa a magia mental de Loot para alcançar o Reino de Meditação — onde Ugin e Nicol Bolas jazem — e arranca a gema dos chifres de Ugin dizendo que ela vai consertar o Multiverso. O Reino colapsa e quase todos acreditam que Jace morreu; a última cena mostra uma silhueta de capa azul.',
     ],
     sceneCards: [
-      { cardName: 'The Aetherspark', caption: 'A centelha artificial disputada no Grande Prêmio de Aetherdrift.' },
-      { cardName: 'Ugin, Eye of the Storms', caption: 'A presença cósmica de Ugin em Tarkir: Dragonstorm.' },
-      { cardName: 'Elspeth, Storm Slayer', caption: 'Elspeth enfrentando as tempestades dracônicas de Tarkir.' },
+      { cardName: 'The Aetherspark', caption: 'O prêmio do Grande Prêmio de Ghirapur.' },
+      { cardName: 'Ugin, Eye of the Storms', caption: 'Ugin no Reino de Meditação.' },
+      { cardName: 'Elspeth, Storm Slayer', caption: 'Elspeth enfrentando dragões nas tempestades.' },
     ],
     events: [
-      { title: 'O Grande Prêmio de Aetherdrift', detail: 'Equipes de vários planos correm por Avishkar, Amonkhet e Muraganda pelo prêmio supremo: o Aetherspark (centelha artificial). Chandra corre por Nissa enquanto Loot é disputado por facções.' },
-      { title: 'Alianças e Sabotagens em Muraganda & Amonkhet', detail: 'Durante a travessia pelos Omenpaths, corredores enfrentam dinossauros ancestrais em Muraganda e os deuses sobreviventes de Amonkhet, incluindo Samut e Hazoret.' },
-      { title: 'Tempestades Dracônicas em Tarkir', detail: 'Em Tarkir: Dragonstorm, tempestades mágicas de dragões transbordam pelos Omenpaths; Narset, Sarkhan e Elspeth enfrentam o ressurgimento do poder dracônico e ecos de Ugin.' },
+      { title: 'O Grande Prêmio de Ghirapur', detail: 'Corrida por Avishkar, Amonkhet e Muraganda pelo Aetherspark; Chandra corre por Nissa.' },
+      { title: 'Sabotagem de Jace', detail: 'Jace domina os líderes de equipe, fere Chandra mentalmente e leva Loot.' },
+      { title: 'Tempestades de Dragões', detail: 'Narset e Elspeth investigam as tempestades em Tarkir.' },
+      { title: 'A Gema de Ugin', detail: 'Jace rouba a gema dos chifres de Ugin; o Reino de Meditação colapsa e ele é dado como morto.' },
     ],
-    impact: 'Disputa pelo Aetherspark e colisão dracônica nos Omenpaths.',
-    keyPlaneswalkers: ['chandra', 'nissa', 'elspeth', 'narset', 'sarkhan', 'ugin', 'samut', 'daretti'],
+    impact: 'Jace vira antagonista declarado e some com a gema de Ugin.',
+    keyPlaneswalkers: ['chandra', 'nissa', 'elspeth', 'narset', 'sarkhan', 'ugin', 'jace', 'vraska', 'loot'],
     iconicCards: ['The Aetherspark', 'Ugin, Eye of the Storms', 'Elspeth, Storm Slayer', 'Sarkhan, Dragon Ascendant'],
+    verification: 'parcial',
+    lastVerified: '2026-11-28',
+    unverifiedNotes: ['Quem venceu a corrida e o destino do Aetherspark não foram confirmados nas fontes lidas.'],
+    sources: [
+      { label: 'Draftsim — Aetherdrift', url: 'https://draftsim.com/mtg-aetherdrift/' },
+      { label: 'Draftsim — Recap até Reality Fracture', url: 'https://draftsim.com/mtg-reality-fracture-story-recap/' },
+    ],
   },
   {
     id: 'edge_of_eternities',
     order: 23,
     phase: 'omenpaths',
-    title: 'Edge of Eternities — A Borda Cósmica de Sothera',
-    periodLabel: 'Agosto de 2025 (4565 AR)',
+    title: 'Edge of Eternities — Sothera e a Pedra do Fim',
+    periodLabel: 'Agosto de 2025',
     epigraph: 'Onde os mapas terminam e a luz dobra diante do vazio, antigos impérios ainda sussurram entre as estrelas.',
-    epigraphAuthor: 'Registros da Borda de Sothera',
+    epigraphAuthor: 'Epígrafe do app (não oficial)',
     summary:
-      'A narrativa expande-se para o espaço cósmico na borda das Eternidades Cegas ao redor do supervazio de Sothera, revelando facções interestelares, naves estelares e vestígios profundos do antigo Império Fomori.',
+      'Na Borda (The Edge), um plano espacial que cerca o Multiverso e faz fronteira com as Eternidades Cegas, o sol do sistema Sothera vira um supervazio. Tezzeret contrata os catadores Sami e Tannuk para buscar a Endstone, em meio à guerra religiosa entre Monoístas e Somistas e à chegada dos Eldrazi.',
     storyChronicle: [
-      'Afastando-se dos planos de fantasia tradicionais, Edge of Eternities levou a história de Magic para a fronteira cósmica conhecida como The Edge — a borda extrema onde o espaço físico encontra as Eternidades Cegas, orbitando o misterioso supervazio de Sothera.',
-      'Facções espaciais, naves estelares e exploradores disputam tecnologia ancestral em meio a anomalias gravitacionais, enquanto Tezzeret (em seu novo corpo de darksteel) opera nos bastidores como capitão e estrategista dessa fronteira.',
-      'As expedições ao redor de Sothera revelaram a real extensão do antigo Império Fomori e como sua ciência cósmica se conecta diretamente aos Omenpaths, ao cofre Maag Taranau e ao plano final de Jace Beleren no arco Metronome.',
+      'A Borda é um plano espacial ao redor do Multiverso conhecido, vizinho das Eternidades Cegas, lar dos Eldrazi. A história se passa no sistema Sothera, cujo sol está se tornando um supervazio, e opõe o Palatinado Celestial e o Monasteriat em uma guerra religiosa (Monoístas contra Somistas).',
+      'Tezzeret, expulso das Eternidades Cegas por meios ainda desconhecidos, prospera na Borda. Ele contrata os catadores Sami e Tannuk para recuperar a Endstone na colônia mineira abandonada de Sigma\'s Reach.',
+      'No clímax, os Eldrazi surgem durante a batalha na estação Infinite Guideline. Sami, Tannuk e Mantis fogem; a coluna abre suas comportas, e a nave Seriema salta em dobra rumo à borda de Sothera, a Wurmwall. Tezzeret e Sami alcançam seus objetivos. O set tem pouca ligação direta com o arco de Jace.',
     ],
     sceneCards: [
-      { cardName: 'Sothera, the Supervoid', caption: 'O supervazio cósmico no centro de Edge of Eternities.' },
-      { cardName: 'Tezzeret, Cruel Captain', caption: 'Tezzeret navegando pelas fronteiras espaciais com seu corpo de darksteel.' },
-      { cardName: 'The Eternity Elevator', caption: 'Arquitetura cósmica ligando a borda espacial às Eternidades Cegas.' },
+      { cardName: 'Sothera, the Supervoid', caption: 'O supervazio no centro do sistema.' },
+      { cardName: 'Tezzeret, Cruel Captain', caption: 'Tezzeret, contratante da missão pela Endstone.' },
+      { cardName: 'The Eternity Elevator', caption: 'Arquitetura cósmica da Borda.' },
     ],
     events: [
-      { title: 'O Supervazio de Sothera', detail: 'Na fronteira cósmica do Multiverso, facções espaciais disputam poder e sobrevivência ao redor de Sothera, revelando anomalias antigas conectadas às Eternidades Cegas.' },
-      { title: 'Tezzeret na Fronteira Espacial', detail: 'Livre de Nova Phyrexia e revestido em darksteel, Tezzeret atua como capitão na Borda Cósmica, manipulando facções em busca de artefatos planares.' },
-      { title: 'Ecos do Império Fomori', detail: 'Descobertas interestelares ligam a tecnologia ancestral Fomori (como o cofre Maag Taranau e Loot) à arquitetura cósmica do Multiverso.' },
+      { title: 'O Supervazio de Sothera', detail: 'O sol de Sothera vira um supervazio.' },
+      { title: 'Missão pela Endstone', detail: 'Tezzeret contrata Sami e Tannuk para buscar a Endstone em Sigma\'s Reach.' },
+      { title: 'Guerra Religiosa', detail: 'Palatinado Celestial contra Monasteriat (Monoístas contra Somistas).' },
+      { title: 'Os Eldrazi na Infinite Guideline', detail: 'Eldrazi atacam no clímax; a Seriema foge em dobra rumo à Wurmwall.' },
     ],
-    impact: 'Expansão cósmica da lore de Magic e aprofundamento dos mistérios Fomori no arco Metronome.',
-    keyPlaneswalkers: ['jace', 'teferi', 'tezzeret'],
+    impact: 'Expansão cósmica da lore; Tezzeret volta a operar com objetivos próprios.',
+    keyPlaneswalkers: ['tezzeret'],
     iconicCards: ['Sothera, the Supervoid', 'Tezzeret, Cruel Captain', 'The Eternity Elevator'],
+    verification: 'verificado',
+    lastVerified: '2026-11-28',
+    sources: [
+      { label: 'Planeswalker\'s Guide to Edge of Eternities (Wizards)', url: 'https://magic.wizards.com/en/news/magic-story/planeswalkers-guide-to-edge-of-eternities' },
+      { label: 'The Legends of Edge of Eternities (Wizards)', url: 'https://magic.wizards.com/en/news/magic-story/the-legends-of-edge-of-eternities' },
+      { label: 'MTG Wiki — Mission for the Endstone', url: 'https://mtg.wiki/page/Mission_for_the_Endstone' },
+      { label: 'Card Kingdom — História de EOE', url: 'https://blog.cardkingdom.com/what-happens-in-the-edge-of-the-eternities-story' },
+    ],
   },
   {
     id: 'lorwyn_eclipsed',
     order: 24,
     phase: 'omenpaths',
-    title: 'Lorwyn Eclipsed — O Eclipse Permanente',
-    periodLabel: 'Janeiro de 2026 (4565 AR)',
+    title: 'Lorwyn Eclipsed — Os Calouros e a Liliana de Branco',
+    periodLabel: 'Janeiro de 2026',
     epigraph: 'O sol e a sombra não se alternam mais. Agora ambos disputam o mesmo instante.',
-    epigraphAuthor: 'Lluwen de Lorwyn',
+    epigraphAuthor: 'Epígrafe do app (não oficial)',
     summary:
-      'Com o colapso da Grande Aurora após a queda de Oona, Lorwyn e Shadowmoor fundem-se em um eclipse permanente de luz e trevas, onde Oko manifesta sua natureza dividida e um grupo de estudantes de Strixhaven acaba preso em um desvio dimensional.',
+      'O retorno a Lorwyn-Shadowmoor apresenta cinco calouros de Strixhaven — Abigale, Lluwen, Kirol, Sanar e Tam — e reúne pela primeira vez os cinco planeswalkers originais de Lorwyn na mesma história. No episódio final, Liliana encontra uma versão de si mesma vestida de branco.',
     storyChronicle: [
-      'Quase duas décadas após a queda de Oona, as leis mágicas que separavam o verão idílico de Lorwyn da noite sombria de Shadowmoor ruíram por completo. Em vez de alternarem a cada trezentos anos, as duas metades do plano passaram a sangrar diretamente uma sobre a outra em um eclipse permanente.',
-      'Kithkins, tritões, fadas, entes, gigantes e goblins precisaram lidar com essa dualidade simultânea enquanto Oko manifestava sua própria natureza dividida entre luz e sombra.',
-      'Durante o caos do eclipse, um grupo de estudantes de Strixhaven acabou desviado para o plano por uma anomalia dimensional e retornou a Arcavios acompanhado pelo elfo Lluwen — conectando os eventos diretamente a Secrets of Strixhaven.',
+      'Lorwyn Eclipsed retorna ao plano de Lorwyn-Shadowmoor. A história apresenta cinco estudantes de primeiro ano de Strixhaven: Abigale, Lluwen, Kirol, Sanar e Tam.',
+      'Pela primeira vez, os cinco planeswalkers originais de Lorwyn (Jace, Chandra, Liliana, Garruk e Ajani) aparecem na mesma história de um set.',
+      'No episódio 7 ("The Charm Dissolves Apace"), os estudantes voltam para casa e levam bronca de Liliana; em seguida surge uma segunda Liliana vestida de branco — a primeira pista do Echoverse.',
     ],
     sceneCards: [
-      { cardName: 'Oko, Thief of Crowns', caption: 'Oko no centro da dualidade feérica de Lorwyn-Shadowmoor.' },
-      { cardName: 'Oona, Queen of the Fae', caption: 'O legado da antiga rainha cujo colapso gerou o eclipse.' },
-      { cardName: 'Bitterblossom', caption: 'O florescer simultâneo da luz e das trevas no plano.' },
+      { cardName: 'Tam, Mindful First-Year', caption: 'Tam, a caloura de Strixhaven ligada ao destino de Jace.' },
+      { cardName: 'Oona, Queen of the Fae', caption: 'Lorwyn-Shadowmoor, o plano revisitado.' },
+      { cardName: 'Bitterblossom', caption: 'A dualidade de luz e sombra do plano.' },
     ],
     events: [
-      { title: 'O Eclipse de Lorwyn-Shadowmoor', detail: 'Sem Oona para manter os ciclos separados, os aspectos luminosos de Lorwyn e sombrios de Shadowmoor sangram um sobre o outro em um eclipse perpétuo.' },
-      { title: 'A Dualidade de Oko & Povos Nativos', detail: 'Kithkins, tritões, fadas, entes e goblins enfrentam o colapso das regras de seu mundo, com Oko emergindo no centro do caos feérico.' },
-      { title: 'O Elfo Lluwen & Retorno a Arcavios', detail: 'Após um acidente dimensional envolvendo estudantes de Strixhaven, o elfo Lluwen de Lorwyn acompanha-os de volta para Arcavios.' },
+      { title: 'Os Cinco Calouros', detail: 'Abigale, Lluwen, Kirol, Sanar e Tam são apresentados.' },
+      { title: 'Os Cinco de Lorwyn', detail: 'Jace, Chandra, Liliana, Garruk e Ajani na mesma história pela primeira vez.' },
+      { title: 'A Liliana de Branco', detail: 'Uma segunda Liliana, vestida de branco, aparece no fim.' },
     ],
-    impact: 'Colapso definitivo do ciclo de Lorwyn-Shadowmoor e ponte direta para Secrets of Strixhaven.',
-    keyPlaneswalkers: ['oko'],
-    iconicCards: ['Oko, Thief of Crowns', 'Oona, Queen of the Fae', 'Bitterblossom'],
+    impact: 'Prepara Secrets of Strixhaven e o Echoverse.',
+    keyPlaneswalkers: ['liliana', 'jace', 'chandra', 'ajani', 'garruk', 'tam'],
+    iconicCards: ['Tam, Mindful First-Year', 'Oona, Queen of the Fae', 'Bitterblossom'],
+    verification: 'parcial',
+    lastVerified: '2026-11-28',
+    unverifiedNotes: [
+      'Removido: "eclipse permanente fundindo Lorwyn e Shadowmoor" e "dualidade de Oko" — não encontrados em fonte.',
+      'Os detalhes do conflito local de Lorwyn não foram verificados.',
+    ],
+    sources: [
+      { label: 'Draftsim — Planeswalkers em Lorwyn Eclipsed', url: 'https://draftsim.com/lorwyn-eclipsed-story-planeswalkers/' },
+      { label: 'Wargamer — A Liliana de branco', url: 'https://www.wargamer.com/magic-the-gathering/white-liliana-teased' },
+    ],
   },
   {
     id: 'secrets_of_strixhaven',
     order: 25,
     phase: 'omenpaths',
-    title: 'Secrets of Strixhaven — Os Arcaicos & O Homem de Branco',
-    periodLabel: 'Abril de 2026 (4565 AR)',
+    title: 'Secrets of Strixhaven — Os Arcaicos e a Escolha de Tam',
+    periodLabel: 'Abril de 2026',
     epigraph: 'Até o pensamento mais brilhante pode gerar uma criatura que aprende a duvidar do próprio criador.',
-    epigraphAuthor: 'Tam, a Possibilidade',
+    epigraphAuthor: 'Epígrafe do app (não oficial)',
     summary:
-      'Arcavios se recupera da invasão phyrexiana enquanto os antigos Arcaicos enlouquecem devido a anomalias ("snarls") no tecido de mana. Chandra e Ajani entram em conflito perseguindo o rastro psíquico de Jace, culminando na queda da estudante Tam através de uma fenda na realidade.',
+      'Os Arcaicos de Strixhaven saem de controle. Os cinco calouros se reúnem quando um Arcaico ataca Lluwen e leva a oráculo Jadzi. Chandra e Ajani entram em choque; no fim, descobre-se que os Arcaicos são anomalias temporais causadas por Jace reescrevendo o passado, e Tam sequestra Jadzi para ajudá-lo.',
     storyChronicle: [
-      'Em Arcavios, a Universidade de Strixhaven reconstruía seus prédios e memoriais após a invasão phyrexiana. Cinco estudantes do segundo ano — Abigale (Silverquill), Sanar (Prismari), Kirol (Lorehold), Tam (Quandrix) e o elfo Lluwen (Witherbloom) — investigavam anomalias de mana ("snarls") que faziam os milenares Arcaicos entrarem em fúria destrutiva.',
-      'Ao mesmo tempo, Chandra Nalaar (aliada aos piromantes renegados "The Shattered") confrontou Ajani Goldmane, ainda atormentada pelas memórias da traição phyrexiana de Ajani e decidida a rastrear a marca psíquica que Jace havia deixado em sua mente. A batalha entre Chandra e Ajani perto de uma fenda instável atraiu o Professor Dellian Fel e os estudantes.',
-      'No caos da fenda se abrindo, Tam empurrou a administradora Jadzi para dentro do rasgo na realidade e saltou logo atrás enquanto Lluwen acalmava o Arcaico. Do outro lado — em um escritório suspenso em um "lugar-que-não-existe" — Tam encontrou um homem vestido de branco com tatuagens brilhantes: Jace Beleren, preparando o golpe final sobre a realidade.',
+      'Em Strixhaven, os Arcaicos se tornam imprevisíveis. Os cinco estudantes de Lorwyn Eclipsed se reencontram quando um Arcaico ataca Lluwen e leva a oráculo Jadzi.',
+      'Chandra, ainda ferida pelo ataque mental de Jace em Aetherdrift, culpa Jace pelo descontrole dos Arcaicos; Ajani acredita que Jace está morto. Os dois entram em choque várias vezes. Jadzi tenta curar um Arcaico ferido.',
+      'A revelação: os Arcaicos são anomalias temporais causadas pela tentativa de Jace de reescrever o passado. Tam sequestra Jadzi para ajudar Jace; estudantes e planeswalkers saem feridos, e Tam se sente culpada enquanto Jace começa a "consertar" o Multiverso. Na história paralela "Off the Record", um Ral de cores invertidas ("Professor Zerak") manipula estudantes a roubar um tomo proibido.',
     ],
     sceneCards: [
-      { cardName: 'Professor Onyx', caption: 'Strixhaven e as cicatrizes mágicas de Arcavios.' },
-      { cardName: 'Chandra, Hope\'s Beacon', caption: 'Chandra rastreando a assinatura psíquica de Jace.' },
-      { cardName: 'Ajani, Nacatl Pariah', caption: 'Ajani confrontado por Chandra diante das anomalias de mana.' },
+      { cardName: 'Tam, Mindful First-Year', caption: 'Tam, que escolhe ajudar Jace.' },
+      { cardName: 'Chandra, Hope\'s Beacon', caption: 'Chandra culpando Jace pelos Arcaicos.' },
+      { cardName: 'Ajani, Nacatl Pariah', caption: 'Ajani, convencido de que Jace morreu.' },
     ],
     events: [
-      { title: 'Os Estudantes do Segundo Ano', detail: 'Abigale (Silverquill), Sanar (Prismari), Kirol (Lorehold), Tam (Quandrix) e Lluwen (Witherbloom) investigam anomalias de mana pelo campus reconstruído de Strixhaven.' },
-      { title: 'Fúria dos Arcaicos', detail: 'Um Arcaico colossal próximo ao Túmulo do Titã entra em fúria destrutiva provocado por rupturas energéticas profundas no plano.' },
-      { title: 'Confronto entre Chandra e Ajani', detail: 'Aliada aos piromantes renegados "The Shattered", Chandra confronta Ajani por desconfianças da era phyrexiana enquanto ambos rastreiam o rastro psíquico deixado por Jace em Arcavios.' },
-      { title: 'Queda na Fenda & O Homem de Branco', detail: 'Em meio ao caos, Tam empurra a administradora Jadzi para dentro de um "snarl" de realidade e salta atrás; do outro lado, em um escritório fora da realidade, encontra um homem de branco com tatuagens brilhantes (Jace Beleren), abrindo caminho para Reality Fracture.' },
+      { title: 'O Ataque a Lluwen', detail: 'Um Arcaico ataca Lluwen e leva a oráculo Jadzi; os calouros se reúnem.' },
+      { title: 'Chandra contra Ajani', detail: 'Chandra culpa Jace; Ajani o crê morto; os dois se enfrentam.' },
+      { title: 'Anomalias Temporais', detail: 'Os Arcaicos enlouquecem por causa de Jace reescrevendo o passado.' },
+      { title: 'A Escolha de Tam', detail: 'Tam sequestra Jadzi para ajudar Jace.' },
     ],
-    impact: 'Ruptura da estabilidade planar em Arcavios e revelação direta do plano de Jace para Reality Fracture.',
-    keyPlaneswalkers: ['chandra', 'ajani', 'jace', 'liliana', 'quintorius', 'tam'],
-    iconicCards: ['Professor Onyx', 'Chandra, Hope\'s Beacon', 'Ajani, Nacatl Pariah', 'Jace Reawakened'],
+    impact: 'Leva direto a Reality Fracture.',
+    keyPlaneswalkers: ['chandra', 'ajani', 'jace', 'tam'],
+    iconicCards: ['Tam, Mindful First-Year', 'Chandra, Hope\'s Beacon', 'Ajani, Nacatl Pariah'],
+    verification: 'parcial',
+    lastVerified: '2026-11-28',
+    unverifiedNotes: [
+      'Removido: "The Shattered", "Professor Dellian Fel" e "Tam empurra Jadzi numa fenda e encontra o homem de branco" — não encontrados em fonte.',
+      'As escolas de cada calouro não foram confirmadas.',
+    ],
+    sources: [
+      { label: 'Draftsim — Recap até Reality Fracture', url: 'https://draftsim.com/mtg-reality-fracture-story-recap/' },
+      { label: 'Draftsim — Hexhaven e Reality Fracture', url: 'https://draftsim.com/mtg-hexhaven-reality-fracture/' },
+    ],
   },
   {
     id: 'reality_fracture',
     order: 26,
     phase: 'omenpaths',
-    title: 'Reality Fracture — O Teórico Jace & O Echoverse',
-    periodLabel: 'Outubro de 2026 (Clímax do Arco Metronome)',
+    title: 'Reality Fracture — O Teórico & O Echoverse',
+    periodLabel: 'Outubro de 2026',
     epigraph: 'Para apagar toda a dor do Multiverso, ele estava disposto a quebrar a própria realidade. Coube a quem o amava detê-lo.',
-    epigraphAuthor: 'Vraska, diante do Echoverse',
+    epigraphAuthor: 'Epígrafe do app (não oficial)',
     summary:
-      'Convencido de que a dor do Multiverso é incurável, Jace Beleren ("O Teórico") usa seu poder para construir o Echoverse — uma realidade espelhada e reescrita onde Phyrexia, os Eldrazi e Nicol Bolas nunca existiram — obrigando heróis a enfrentar versões alteradas de si mesmos.',
+      'Jace, como "o Teórico", cria o Echoverse, um Multiverso alternativo com versões distorcidas dos heróis (como a Liliana de branco e a escola sombria Hexhaven). A colisão entre os dois Multiversos só termina quando Vraska, a pedido de Jace, o mata com uma adaga ochrana. A centelha de Jace passa para Tam, que convoca Emrakul para devorar o Echoverse.',
     storyChronicle: [
-      'Profundamente quebrado pelos horrores da completação phyrexiana, pelas mortes de Gideon e Tamiyo e pela convicção de que o Multiverso está condenado a um ciclo infinito de guerras, Jace Beleren assumiu a identidade de "O Teórico" (The Theorist). Concluindo que apenas proteger o mundo não basta, ele decidiu reescrever a própria história.',
-      'Usando o conhecimento mapeado por Loot e a arquitetura mágica manipulada através de Arcavios, Jace construiu o Echoverse — uma realidade espelhada e sintética onde os maiores traumas da história (os Phyrexianos, os titãs Eldrazi e Nicol Bolas) foram completamente apagados da existência. Nesse mundo editado, destinos inteiros mudaram, e mortos como Tamiyo permanecem vivos (como no episódio inicial "Tam, Alive").',
-      'Quando o Echoverse colide com a linha do tempo real como um espelho estilhaçado, surgem os Pares Ecoados (Echoed Pairs): heróis e vilões do Multiverso precisam enfrentar suas próprias contrapartes alteradas e resistir a um manipulador da realidade com controle administrativo sobre a existência — confrontando a pergunta final de Reality Fracture: uma mentira pacífica vale mais do que uma verdade dolorosa?',
+      'Convencido de que os Omenpaths levariam a uma guerra sem fim, Jace — agora chamado de "o Teórico" — usou o que obteve com Loot e com a gema de Ugin para criar o Echoverse, um Multiverso alternativo moldado à sua visão, com contrapartes distorcidas dos personagens e Hexhaven, um espelho sombrio de Strixhaven.',
+      'A existência do Echoverse ameaçou colidir com o Multiverso real. No episódio 7, Liliana se liberta e Vraska passa a reunir os fragmentos de Jace; as aberrações tentam sobrepujar o Teórico.',
+      'No episódio 9 ("Unafraid"), Jace pede a Vraska que o mate para impedir a colisão. Ela crava uma adaga ochrana no coração dele; os fragmentos se reúnem e ele morre como Jace Beleren. No episódio 10 ("Happy Birthday"), Jace é enterrado em Vryn; sua centelha passa para Tam, criada por ele como salvaguarda e sucessora. Tam, agora planeswalker, convoca Emrakul para devorar o Echoverse, e a história termina em Vryn com Tam reunida a Vraska e Loot.',
     ],
     sceneCards: [
-      { cardName: 'Jace, the Mind Sculptor', caption: 'Jace Beleren como O Teórico, arquiteto do Echoverse.' },
-      { cardName: 'Tamiyo, the Moon Sage', caption: 'Ecos de realidades onde figuras caídas nunca morreram.' },
-      { cardName: 'Vraska, Golgari Queen', caption: 'Vraska diante das consequências da realidade reescrita.' },
-      { cardName: 'Time Spiral', caption: 'A colisão entre a linha do tempo real e o espelho do Echoverse.' },
+      { cardName: 'Jace Reawakened', caption: 'Jace, o Teórico, arquiteto do Echoverse.' },
+      { cardName: 'Vraska, the Silencer', caption: 'Vraska, quem dá a Jace o fim que ele pediu.' },
+      { cardName: 'Emrakul, the Promised End', caption: 'Emrakul, chamada por Tam para devorar o Echoverse.' },
     ],
     events: [
-      { title: 'Ascensão de "O Teórico"', detail: 'Jace decide que proteger a realidade atual não basta: ele se torna o arquiteto supremo de uma nova existência "sem dor", agindo como antagonista trágico com controle administrativo sobre o tecido planar.' },
-      { title: 'Construção do Echoverse', detail: 'Jace cria o Echoverse, uma linha histórica alternativa e espelhada onde grandes catástrofes (os Phyrexianos, os titãs Eldrazi e Nicol Bolas) são apagadas da existência — alterando drasticamente o destino de cada herói e vilão (incluindo ecos onde mortos como Tamiyo permanecem vivos).' },
-      { title: 'Os Pares Ecoados (Echoed Pairs)', detail: 'A realidade principal e o Echoverse colidem como um espelho estilhaçado, colocando personagens da linha real frente a frente com suas contrapartes perfeitas ou distorcidas da realidade sintética de Jace.' },
-      { title: 'O Preço da Perfeição vs. Livre-Arbítrio', detail: 'Os heróis descobrem que o Echoverse é frágil e artificial: remover toda dor também apaga escolhas, crescimento e a própria verdade histórica, desencadeando a batalha final pela estabilidade do cosmos.' },
+      { title: 'O Teórico & o Echoverse', detail: 'Jace cria um Multiverso alternativo com versões distorcidas dos heróis.' },
+      { title: 'Liliana se Liberta', detail: 'No episódio 7, Liliana se liberta e Vraska reúne os fragmentos de Jace.' },
+      { title: 'A Morte de Jace', detail: 'No episódio 9, Vraska mata Jace a pedido dele, com uma adaga ochrana.' },
+      { title: 'A Centelha de Tam', detail: 'No episódio 10, Tam herda a centelha de Jace e usa Emrakul para devorar o Echoverse.' },
     ],
-    impact: 'Clímax do arco Metronome: o Multiverso confronta se uma mentira pacífica vale mais do que uma verdade dolorosa.',
-    keyPlaneswalkers: ['jace', 'vraska', 'tamiyo', 'elspeth', 'chandra', 'liliana', 'ajani', 'kaito', 'tam', 'loot'],
-    iconicCards: ['Jace, the Mind Sculptor', 'Tamiyo, the Moon Sage', 'Vraska, Golgari Queen', 'Time Spiral'],
+    impact: 'Morte de Jace Beleren; Tam torna-se a nova planeswalker; o Echoverse é destruído.',
+    keyPlaneswalkers: ['jace', 'vraska', 'liliana', 'tam', 'loot', 'chandra', 'ajani'],
+    iconicCards: ['Jace Reawakened', 'Vraska, the Silencer', 'Emrakul, the Promised End'],
+    verification: 'verificado',
+    lastVerified: '2026-11-28',
+    unverifiedNotes: [
+      'Removido: "arco Metronome" e "Pares Ecoados (Echoed Pairs)" — termos não encontrados em fonte. O arco é tratado aqui como "arco de Jace / Omenpaths".',
+      'Removido: "Echoverse sem Phyrexia, Eldrazi e Bolas" e "Tamiyo viva" — não confirmados.',
+    ],
+    sources: [
+      { label: 'Magic Story — Reality Fracture ep. 9 "Unafraid" (Wizards)', url: 'https://magic.wizards.com/en/news/magic-story/reality-fracture-episode-9-unafraid' },
+      { label: 'Magic Story — Reality Fracture ep. 10 "Happy Birthday" (Wizards)', url: 'https://magic.wizards.com/en/news/magic-story/reality-fracture-episode-10-happy-birthday' },
+      { label: 'Star City Games — Episódio 7', url: 'https://articles.starcitygames.com/magic-the-gathering/liliana-breaks-free-vraska-collects-jaces-in-magics-reality-fracture-episode-7/' },
+      { label: 'Card Kingdom — O que aconteceu em Reality Fracture', url: 'https://blog.cardkingdom.com/what-happened-in-reality-fracture/' },
+    ],
   },
 ];
+
+const DEFAULT_ERA_SOURCES: LoreSource[] = [
+  { label: 'MTG Wiki — Timeline', url: 'https://mtg.fandom.com/wiki/Timeline' },
+  { label: 'Magic Story (Wizards)', url: 'https://magic.wizards.com/en/news/magic-story' },
+];
+
+export const LORE_ERAS: LoreEra[] = RAW_LORE_ERAS.map((era) => ({
+  ...era,
+  sources: era.sources ?? DEFAULT_ERA_SOURCES,
+  verification: era.verification ?? 'nao_verificado',
+}));
 
 const BASE_LORE_PLANESWALKERS: LorePlaneswalker[] = [
   {
@@ -863,13 +952,17 @@ const BASE_LORE_PLANESWALKERS: LorePlaneswalker[] = [
     title: 'O Escultor de Mentes',
     homePlane: 'Vryn',
     colors: ['U'],
-    sparkStatus: 'Desacesa (Omenpaths)',
+    sparkStatus: 'Falecido / Sacrificada',
     bio: 'Telepata prodígio de Vryn que perdeu suas memórias múltiplas vezes. Foi o Pacto das Guildas Vivo de Ravnica e um dos fundadores da Sentinela, sempre buscando controle lógico mesmo quando suas emoções o traem.',
     deeds: [
       { era: 'Ravnica', title: 'Pacto das Guildas Vivo', description: 'Decifrou o Labirinto Implícito e tornou-se a encarnação mágica da paz entre as dez guildas de Ravnica.' },
       { era: 'Ixalan', title: 'Recuperação da Memória', description: 'Após ser derrotado por Bolas em Amonkhet, recuperou suas memórias suprimidas em Ixalan e se apaixonou por Vraska.' },
-      { era: 'Era dos Omenpaths', title: 'Fuga de Phyrexia e Loot', description: 'Sobreviveu à completação protegendo parte de sua mente e ressurgiu em Thunder Junction com Vraska e o fofinho Fomori Loot.' },
-      { era: 'Reality Fracture (2026)', title: 'O Teórico & O Echoverse', description: 'Consumido pelo trauma, assumiu o papel de "O Teórico" e construiu o Echoverse — uma realidade espelhada onde Phyrexia, Eldrazi e Nicol Bolas nunca existiram.' },
+      { era: 'Outlaws of Thunder Junction (2024)', title: 'O Falso Ashiok e Loot', description: 'Protegeu a própria mente e a de Vraska da phyresis; disfarçado de Ashiok, contratou Oko para roubar o Cofre Fomori e saiu com Vraska e Loot.' },
+      { era: 'Duskmourn (2024)', title: 'Caçada na Casa', description: 'Entrou na Casa de Valgavoth atrás de Vraska e Loot e abandonou Kaito numa armadilha.' },
+      { era: 'Aetherdrift (2025)', title: 'Sabotagem do Grande Prêmio', description: 'Dominou mentalmente os líderes de equipe para atacar Chandra e tomou Loot.' },
+      { era: 'Tarkir: Dragonstorm (2025)', title: 'A Gema de Ugin', description: 'Usou Loot para chegar ao Reino de Meditação, arrancou a gema dos chifres de Ugin e foi dado como morto.' },
+      { era: 'Secrets of Strixhaven (2026)', title: 'Reescrevendo o Passado', description: 'Suas tentativas de reescrever o passado geraram as anomalias temporais que enlouqueceram os Arcaicos.' },
+      { era: 'Reality Fracture (2026)', title: 'O Teórico, o Echoverse e a Morte', description: 'Como "o Teórico", criou o Echoverse. Para impedir a colisão dos Multiversos, pediu a Vraska que o matasse; foi enterrado em Vryn e sua centelha passou para Tam.' },
     ],
     allies: [
       { id: 'vraska', name: 'Vraska', relation: 'Parceira & Amor', reason: 'Em Ixalan, sem memórias, Jace descobriu a verdadeira bondade de Vraska além de sua reputação de assassina, formando um vínculo inquebrável.' },
@@ -1478,7 +1571,7 @@ const BASE_LORE_PLANESWALKERS: LorePlaneswalker[] = [
     sparkStatus: 'Desacesa (Omenpaths)',
     bio: 'Metamorfo feérico anarquista que odeia governantes e ordem rígida. Causou caos em Eldraine ao transformar o Rei Kenrith em um alce e depois liderou o assalto ao cofre Fomori em Thunder Junction.',
     deeds: [
-      { era: 'Eldraine & Thunder Junction', title: 'Rei Alce & O Grande Assalto', description: 'Desencadeou uma guerra em Eldraine e reuniu uma gangue de vilões para roubar Maag Taranau.' },
+      { era: 'Eldraine & Thunder Junction', title: 'Rei Alce & O Grande Assalto', description: 'Desencadeou uma guerra em Eldraine e reuniu uma gangue de vilões para roubar o Cofre Fomori de Akul.' },
       { era: 'Lorwyn Eclipsed (2026)', title: 'O Eclipse de Lorwyn-Shadowmoor', description: 'No retorno a Lorwyn-Shadowmoor, sua natureza dividida manifestou-se diretamente no eclipse entre luz e trevas.' },
     ],
     allies: [
@@ -2131,8 +2224,17 @@ const BASE_LORE_PLANESWALKERS: LorePlaneswalker[] = [
   },
 ];
 
+// Personagens com fatos de 2024–2026 revisados contra fontes em LORE_LAST_REVIEW.
+const REVIEWED_CHARACTERS = new Set(['jace', 'vraska', 'tam', 'loot']);
+
+const wikiSource = (name: string): LoreSource => ({
+  label: `MTG Wiki — ${name}`,
+  url: `https://mtg.fandom.com/wiki/${encodeURIComponent(name.replace(/ /g, '_'))}`,
+});
+
 export const LORE_PLANESWALKERS: LorePlaneswalker[] = [...BASE_LORE_PLANESWALKERS, ...LORE_LEGENDS].map(
   (pw) => {
+    pw = { ...pw, sources: pw.sources ?? [wikiSource(pw.name)], lastVerified: pw.lastVerified ?? (REVIEWED_CHARACTERS.has(pw.id) ? LORE_LAST_REVIEW : undefined) };
     const soul = LORE_CHARACTER_SOUL[pw.id];
     if (!soul) {
       return {
@@ -2337,7 +2439,7 @@ export const LORE_PLANES: LorePlane[] = [
     subtitle: 'A Universidade das Cinco Faculdades',
     status: 'Ativo (Omenpaths)',
     description:
-      'Plano marcado por anomalias de mana ("snarls") e pela prestigiosa Universidade de Strixhaven, fundada por cinco Dragões Anciãos. Hoje investiga distorções planares do arco Metronome.',
+      'Plano marcado por anomalias de mana ("snarls") e pela prestigiosa Universidade de Strixhaven, fundada por cinco Dragões Anciãos. Em 2026, os Arcaicos enlouqueceram por anomalias temporais causadas por Jace (Secrets of Strixhaven).',
     factions: ['Silverquill', 'Prismari', 'Witherbloom', 'Lorehold', 'Quandrix', 'Oriq'],
     iconicCard: 'Biblioplex',
     keyPlaneswalkers: ['liliana', 'quintorius', 'will_kenrith', 'rowan_kenrith', 'kasmina'],
@@ -2539,11 +2641,11 @@ export const LORE_GLOSSARY: LoreGlossaryTerm[] = [
   },
   {
     id: 'metronome_echoverse',
-    term: 'Arco Metronome & O Echoverse',
+    term: 'O Echoverse (arco de Jace)',
     category: 'Evento / Era',
-    summary: 'O clímax narrativo de 2025–2026 liderado pelo plano cósmico de Jace Beleren.',
+    summary: 'Multiverso alternativo criado por Jace, "o Teórico", em Reality Fracture (2026).',
     details:
-      'Após os Omenpaths, Jace e Vraska buscaram o mapa de Loot (do antigo Império Fomori) para reescrever a realidade e apagar o sofrimento das invasões, culminando na colisão de ecos planares de Reality Fracture.',
-    iconicCard: 'Reality Fracture',
+      'De Thunder Junction a Reality Fracture, Jace buscou fechar os Omenpaths e refazer o Multiverso usando o mapa mental de Loot e a gema de Ugin. O Echoverse trouxe versões distorcidas dos personagens e Hexhaven, um espelho sombrio de Strixhaven. Terminou com a morte de Jace pelas mãos de Vraska e com Tam usando Emrakul para devorar o Echoverse. O nome "arco Metronome" não foi encontrado em fonte oficial.',
+    iconicCard: 'Jace Reawakened',
   },
 ];
