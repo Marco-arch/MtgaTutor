@@ -37,6 +37,7 @@ import {
   Feather,
 } from 'lucide-react';
 import { scryfallFetch } from '../services/scryfallClient';
+import { CardLoreView } from './CardLoreView';
 
 const VERIFICATION_LABEL: Record<LoreVerification, string> = {
   verificado: 'Verificado em fontes',
@@ -105,7 +106,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
   onClearInitialPlaneswalker,
   onInspectCard,
 }) => {
-  const [mode, setMode] = React.useState<'timeline' | 'planeswalkers' | 'planes' | 'glossary'>(
+  const [mode, setMode] = React.useState<'timeline' | 'planeswalkers' | 'planes' | 'glossary' | 'card'>(
     initialPlaneswalkerId ? 'planeswalkers' : 'timeline'
   );
   const [selectedPwId, setSelectedPwId] = React.useState<string | null>(
@@ -472,10 +473,27 @@ export const LoreView: React.FC<LoreViewProps> = ({
               <BookMarked className="w-3.5 h-3.5" />
               <span>Glossário ({LORE_GLOSSARY.length})</span>
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'card' && !selectedPw}
+              onClick={() => {
+                setMode('card');
+                setSelectedPwId(null);
+              }}
+              className={`relative shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors border-b-2 ${
+                mode === 'card' && !selectedPw
+                  ? 'bg-accent-500/20 text-accent-100 border-accent-400'
+                  : 'text-zinc-400 hover:text-white border-transparent'
+              }`}
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span>Lore da Carta</span>
+            </button>
           </div>
         </div>
 
-        {!selectedPw && (
+        {!selectedPw && mode !== 'card' && (
           <div className="relative">
             <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -601,7 +619,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
           </div>
         )}
 
-        {mode === 'glossary' && !selectedPw && (
+      {mode === 'glossary' && !selectedPw && (
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
             {(
               [
@@ -1255,6 +1273,10 @@ export const LoreView: React.FC<LoreViewProps> = ({
       )}
 
       {/* VIEW 4: MULTIVERSE GLOSSARY */}
+      {mode === 'card' && !selectedPw && (
+        <CardLoreView onOpenCharacter={openPlaneswalker} onOpenEra={openEraInTimeline} />
+      )}
+
       {mode === 'glossary' && !selectedPw && (
         filteredGlossary.length === 0 ? (
           <div className="bg-surface border border-white/[0.08] rounded-2xl p-8 text-center space-y-3">
