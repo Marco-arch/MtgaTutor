@@ -15,7 +15,7 @@ import {
   type SaltCardItem,
 } from '../services/commanderHubService';
 import { useDeckBuilder } from '../services/deckBuilderStore';
-import { CardImage } from './CardImage';
+import { CardImage, CdnImg } from './CardImage';
 import { CustomSelect } from './CustomSelect';
 import { ColorIdentityDots, ManaIcon } from './ManaSymbols';
 import { MtgaRarityIcon } from './MtgaCurrencyIcons';
@@ -900,7 +900,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
         <>
           {/* Hero Card */}
           <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-zinc-900/80">
-            <img
+            <CdnImg
               src={dossier.artCropUrl}
               alt=""
               className="absolute inset-0 w-full h-full object-cover opacity-20 blur-[2px] scale-105 pointer-events-none"

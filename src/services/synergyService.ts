@@ -12,6 +12,7 @@ import {
 } from './deckLegality';
 import { getCachedCardImage, resolveCardImagesBatch } from './scryfallImageCache';
 import { getOfflineApiCache, setOfflineApiCache } from './offlineDb';
+import { scryfallCdnUrlFromId } from './scryfallImageResolver';
 
 export interface SynergyCardItem {
   id: string;
@@ -137,14 +138,12 @@ function mapCardView(cv: any, verified?: LegalCard): SynergyCardItem {
     card: verified,
     imageUrl:
       cachedImg ||
-      (scryfallId
-        ? `https://api.scryfall.com/cards/${scryfallId}?format=image&version=normal`
-        : `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(frontName)}&format=image&version=normal`),
+      scryfallCdnUrlFromId(scryfallId, 'normal') ||
+      `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(frontName)}&format=image&version=normal`,
     artCropUrl:
       cachedArt ||
-      (scryfallId
-        ? `https://api.scryfall.com/cards/${scryfallId}?format=image&version=art_crop`
-        : `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(frontName)}&format=image&version=art_crop`),
+      scryfallCdnUrlFromId(scryfallId, 'art_crop') ||
+      `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(frontName)}&format=image&version=art_crop`,
     inclusionPct,
     synergyPct,
     numDecks: cv.num_decks,

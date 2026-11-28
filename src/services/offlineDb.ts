@@ -1,6 +1,7 @@
 import type { Card, Deck, PlayerCollection } from '../types';
 import { getCachedCardImage, normalizeCardImageKey } from './scryfallImageCache';
 import { scryfallFetch } from './scryfallClient';
+import { isScryfallApiImageUrl, resolveCdnImageUrl } from './scryfallImageResolver';
 
 export type OfflineCatalogScope = 'arena' | 'global';
 
@@ -675,7 +676,10 @@ export async function cacheImageUrlOffline(key: string, imageUrl: string): Promi
     });
     if (exists) return true;
 
-    const res = await scryfallFetch(imageUrl);
+    // URLs da API (?format=image) viram URLs do CDN antes do download, em lote.
+    const finalUrl = isScryfallApiImageUrl(imageUrl) ? await resolveCdnImageUrl(imageUrl) : imageUrl;
+    if (!finalUrl) return false;
+    const res = await scryfallFetch(finalUrl);
     if (!res.ok) return false;
     const blob = await res.blob();
     if (!blob || blob.size < 200) return false;

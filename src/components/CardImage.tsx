@@ -9,6 +9,7 @@ import {
   getOfflineImageUrl,
 } from '../services/offlineDb';
 import { showCardHoverPreview, hideCardHoverPreview } from './CardHoverPreview';
+import { peekCdnImageUrl, resolveCdnImageUrl, scryfallCdnUrlFromId, useCdnImageUrl } from '../services/scryfallImageResolver';
 
 interface CardImageProps {
   card?: Card;
@@ -79,7 +80,7 @@ function buildImageCandidates({
   const resolvedId = scryfallId || (card?.id && UUID_REGEX.test(card.id) ? card.id : undefined);
 
   if (resolvedId && UUID_REGEX.test(resolvedId)) {
-    add(`https://api.scryfall.com/cards/${resolvedId}?format=image&version=${scryVer}`);
+    add(scryfallCdnUrlFromId(resolvedId, scryVer));
   }
 
   if (card?.set && card?.collector_number && card.set.toUpperCase() !== 'MTGA') {
@@ -208,7 +209,33 @@ export const CardImage: React.FC<CardImageProps> = ({
     };
   }, []);
 
-  const currentSrc = offlineBlobUrl || (offlineChecked ? candidates[attemptIdx] : undefined);
+  // URLs da API (?format=image) nunca vão direto pro <img>: são convertidas em lote
+  // para cards.scryfall.io pelo scryfallImageResolver, que respeita os limites da API.
+  const [, forceRender] = React.useReducer((x: number) => x + 1, 0);
+  const rawCandidate = offlineChecked && !offlineBlobUrl ? candidates[attemptIdx] : undefined;
+  const peeked = rawCandidate ? peekCdnImageUrl(rawCandidate) : undefined;
+  const resolving = Boolean(rawCandidate) && peeked === undefined;
+
+  React.useEffect(() => {
+    if (!rawCandidate) return;
+    const now = peekCdnImageUrl(rawCandidate);
+    if (now === null) {
+      setAttemptIdx((prev) => prev + 1);
+      return;
+    }
+    if (now !== undefined) return;
+    let cancelled = false;
+    resolveCdnImageUrl(rawCandidate).then((url) => {
+      if (cancelled) return;
+      if (url) forceRender();
+      else setAttemptIdx((prev) => prev + 1);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [rawCandidate]);
+
+  const currentSrc = offlineBlobUrl || peeked || undefined;
 
   React.useEffect(() => {
     if (currentSrc || offlineCardMeta?.oracle_text) return;
@@ -225,7 +252,7 @@ export const CardImage: React.FC<CardImageProps> = ({
   }, [currentSrc, offlineCardMeta?.oracle_text, card?.arena_id, frontName]);
 
   if (!currentSrc) {
-    if (!offlineChecked) {
+    if (!offlineChecked || resolving) {
       return <div className={`${className} bg-zinc-900/70 animate-pulse`} />;
     }
     if (fallback !== undefined) {
@@ -391,4 +418,14 @@ export const CardImage: React.FC<CardImageProps> = ({
       }
     />
   );
+};
+
+/**
+ * <img> simples que aceita URLs da API da Scryfall (?format=image) e as troca
+ * pela URL do CDN antes de renderizar. Não renderiza nada enquanto resolve.
+ */
+export const CdnImg: React.FC<React.ImgHTMLAttributes<HTMLImageElement> & { src?: string }> = ({ src, ...rest }) => {
+  const url = useCdnImageUrl(src);
+  if (!url) return null;
+  return <img src={url} {...rest} />;
 };

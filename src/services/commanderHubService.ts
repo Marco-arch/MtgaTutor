@@ -10,6 +10,7 @@ import {
 import { getCachedCardImage } from './scryfallImageCache';
 import { fetchEdhrecPageJson, slugifyCardName } from './synergyService';
 import { scryfallFetch } from './scryfallClient';
+import { scryfallCdnUrlFromId } from './scryfallImageResolver';
 
 export interface CommanderThemeTag {
   slug: string;
@@ -236,14 +237,12 @@ function resolveCardImages(name: string, verified?: Card, fallbackId?: string) {
   return {
     imageUrl:
       cachedNormal ||
-      (id
-        ? `https://api.scryfall.com/cards/${id}?format=image&version=normal`
-        : `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(frontName)}&format=image&version=normal`),
+      scryfallCdnUrlFromId(id, 'normal') ||
+      `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(frontName)}&format=image&version=normal`,
     artCropUrl:
       cachedArt ||
-      (id
-        ? `https://api.scryfall.com/cards/${id}?format=image&version=art_crop`
-        : `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(frontName)}&format=image&version=art_crop`),
+      scryfallCdnUrlFromId(id, 'art_crop') ||
+      `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(frontName)}&format=image&version=art_crop`,
   };
 }
 
