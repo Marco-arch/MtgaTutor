@@ -7,7 +7,9 @@ import {
   findMentionedCharacters,
   findWikiLore,
   resolveSetLore,
-  translateToPortuguese,
+  translateWikiText,
+  needsTranslation,
+  targetLanguage,
   type SetLoreInfo,
   type LoreCard,
   type WikiExtract,
@@ -82,8 +84,8 @@ export const CardLoreView: React.FC<CardLoreViewProps> = ({ onOpenCharacter, onO
       findWikiLore(c, info.plane?.id)
         .then((w) => {
           setWiki(w);
-          if (w) {
-            translateToPortuguese(w.extract)
+          if (w && needsTranslation()) {
+            translateWikiText(w.extract)
               .then(setTranslated)
               .catch(() => setTranslateFailed(true));
           }
@@ -230,7 +232,7 @@ export const CardLoreView: React.FC<CardLoreViewProps> = ({ onOpenCharacter, onO
                       </button>
                     )}
                   </div>
-                  {!translated && !translateFailed && (
+                  {!translated && !translateFailed && needsTranslation() && (
                     <p className="text-[11px] text-zinc-500 inline-flex items-center gap-1">
                       <Loader2 className="w-3 h-3 animate-spin" /> Traduzindo...
                     </p>
@@ -242,7 +244,7 @@ export const CardLoreView: React.FC<CardLoreViewProps> = ({ onOpenCharacter, onO
                     {translated && !showOriginal ? translated : wiki.extract}
                   </p>
                   {translated && !showOriginal && (
-                    <p className="text-[10px] text-zinc-500">Tradução automática (MyMemory) do texto da MTG Wiki.</p>
+                    <p className="text-[10px] text-zinc-500">Tradução automática (MyMemory) para {targetLanguage()}, o idioma do sistema.</p>
                   )}
                   <a
                     href={wiki.url}

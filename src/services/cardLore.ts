@@ -404,8 +404,24 @@ function chunkText(text: string, max = 450): string[] {
   return chunks;
 }
 
-export async function translateToPortuguese(text: string): Promise<string> {
-  const key = `mymemory:pt:${hashText(text)}`;
+/**
+ * Idioma de destino. O app não tem preferência de idioma própria, então usa
+ * o do sistema (no Capacitor, navigator.language reflete o idioma do Android).
+ */
+export function targetLanguage(): string {
+  const lang = (typeof navigator !== 'undefined' && (navigator.languages?.[0] || navigator.language)) || 'pt-BR';
+  return lang;
+}
+
+/** true quando o idioma de destino é inglês: o texto da wiki já está nele. */
+export function needsTranslation(lang = targetLanguage()): boolean {
+  return !lang.toLowerCase().startsWith('en');
+}
+
+/** Traduz do inglês para o idioma do sistema; devolve o próprio texto se ele for inglês. */
+export async function translateWikiText(text: string, lang = targetLanguage()): Promise<string> {
+  if (!needsTranslation(lang)) return text;
+  const key = `mymemory:${lang.toLowerCase()}:${hashText(text)}`;
   const cached = await getOfflineApiCache<string>(key);
   if (cached) return cached;
   const out: string[] = [];
@@ -414,7 +430,7 @@ export async function translateToPortuguese(text: string): Promise<string> {
       out.push(chunk);
       continue;
     }
-    const res = await fetch(`https://api.mymemory.translated.net/get?langpair=en|pt-BR&q=${encodeURIComponent(chunk.trim())}`);
+    const res = await fetch(`https://api.mymemory.translated.net/get?langpair=en|${encodeURIComponent(lang)}&q=${encodeURIComponent(chunk.trim())}`);
     const json = (await res.json()) as { responseStatus: number | string; quotaFinished?: boolean; responseData?: { translatedText?: string } };
     const t = json.responseData?.translatedText;
     if (Number(json.responseStatus) !== 200 || json.quotaFinished || !t || /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(t)) {
