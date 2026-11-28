@@ -1,3 +1,4 @@
+import { scryfallFetch } from './scryfallClient';
 import type { Card, Deck, DeckCard, PlayerCollection } from '../types';
 import { detectCardRoles } from './cardSubstitutions';
 import { getOwnedCount } from './collectionStorage';
@@ -156,7 +157,7 @@ async function fetchScryfallThemeBoosters(
 
   if (!isOffline) {
     try {
-      const res = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(q)}&order=edhrec`);
+      const res = await scryfallFetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(q)}&order=edhrec`);
       if (res.ok) {
         const json = await res.json();
         const online = ((json.data || []) as any[])

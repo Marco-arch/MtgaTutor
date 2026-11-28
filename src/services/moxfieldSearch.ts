@@ -1,3 +1,4 @@
+import { scryfallFetch } from './scryfallClient';
 import { Capacitor } from '@capacitor/core';
 import type { MTGAFormat, Deck, DeckCard, Card } from '../types';
 
@@ -412,7 +413,7 @@ async function fetchTopArenaCommandersForColors(colors: string[]): Promise<strin
     const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(
       `is:commander f:historicbrawl id=${idQuery}`
     )}&order=edhrec`;
-    const res = await fetch(url);
+    const res = await scryfallFetch(url);
     if (!res.ok) return [];
     const json = await res.json();
     if (!Array.isArray(json.data)) return [];
