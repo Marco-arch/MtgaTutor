@@ -906,6 +906,21 @@ $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Any, $
 $listener.Start()
 
 $lastGistSync = Get-Date
+# Cache da ultima resposta: evita reler o Player.log (varios segundos) a cada pedido em sequencia.
+$cachedJson = $null
+$cachedAt = [DateTime]::MinValue
+$cachedLogWrite = [DateTime]::MinValue
+# Ja deixa a colecao pronta: o primeiro pedido do celular nao espera a leitura (~15-20 s).
+try {
+    Write-Host "Preparando a colecao..." -ForegroundColor Gray
+    $cachedLogWrite = if (Test-Path $LogPath) { (Get-Item $LogPath).LastWriteTimeUtc } else { [DateTime]::MinValue }
+    $warm = Parse-MtgaLog
+    $cachedJson = ($warm | ConvertTo-Json -Depth 6 -Compress)
+    $cachedAt = Get-Date
+    Write-Host "Pronto: $($warm.totalUniqueCards) cartas." -ForegroundColor Green
+} catch {
+    Write-Host "Nao foi possivel preparar a colecao agora: $_" -ForegroundColor Yellow
+}
 $lastLogWrite = if (Test-Path $LogPath) { (Get-Item $LogPath).LastWriteTimeUtc } else { [DateTime]::MinValue }
 
 try {
@@ -927,9 +942,15 @@ try {
         }
         $client = $listener.AcceptTcpClient()
         try {
+            # Sem limite de leitura, uma conexao antecipada do navegador (que nunca envia o pedido)
+            # travava o servidor inteiro, que atende um cliente por vez.
+            $client.ReceiveTimeout = 3000
+            $client.SendTimeout = 30000
             $stream = $client.GetStream()
+            $stream.ReadTimeout = 3000
             $reader = New-Object System.IO.StreamReader($stream)
             $requestLine = $reader.ReadLine()
+            if ([string]::IsNullOrEmpty($requestLine)) { continue }
             while ($true) {
                 $line = $reader.ReadLine()
                 if ([string]::IsNullOrEmpty($line)) { break }
@@ -939,9 +960,20 @@ try {
             if ($requestLine -match "GET /health") {
                 $bodyJson = (@{ status = "ok"; logFound = (Test-Path $LogPath) } | ConvertTo-Json -Compress)
             } elseif ($requestLine -match "GET /collection") {
-                $data = Parse-MtgaLog
-                $bodyJson = ($data | ConvertTo-Json -Depth 6 -Compress)
-                Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Colecao sincronizada com o Android ($($data.totalUniqueCards) cartas unicas)." -ForegroundColor Cyan
+                $curLogWrite = if (Test-Path $LogPath) { (Get-Item $LogPath).LastWriteTimeUtc } else { [DateTime]::MinValue }
+                # Com o MTGA fechado nada muda ate o log ser reescrito; aberto, a memoria pode mudar (30 s).
+                $mtgaOpen = [bool](Get-Process -Name 'MTGA' -ErrorAction SilentlyContinue)
+                if ($cachedJson -and $curLogWrite -eq $cachedLogWrite -and (-not $mtgaOpen -or ((Get-Date) - $cachedAt).TotalSeconds -lt 30)) {
+                    $bodyJson = $cachedJson
+                    Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Colecao enviada (cache)." -ForegroundColor Cyan
+                } else {
+                    $data = Parse-MtgaLog
+                    $bodyJson = ($data | ConvertTo-Json -Depth 6 -Compress)
+                    $cachedJson = $bodyJson
+                    $cachedAt = Get-Date
+                    $cachedLogWrite = $curLogWrite
+                    Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Colecao sincronizada ($($data.totalUniqueCards) cartas unicas)." -ForegroundColor Cyan
+                }
             } else {
                 $bodyJson = (@{ service = "MtgaTutor PC Sync"; endpoints = @("/health", "/collection") } | ConvertTo-Json -Compress)
             }
