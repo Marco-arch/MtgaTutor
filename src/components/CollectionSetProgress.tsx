@@ -7,7 +7,17 @@ import { loadSavedDecks } from '../services/deckStorage';
 import { computeGlobalPackRoi } from '../services/packRecommender';
 import { MtgaRarityIcon } from './MtgaCurrencyIcons';
 import { ManaIcon } from './ManaSymbols';
-import { scryfallFetch } from '../services/scryfallClient';
+import {
+  buildOwnershipIndex,
+  computeSetCompletion,
+  getCachedRoster,
+  setOfEntry,
+  loadRoster,
+  RARITIES,
+  COLOR_KEYS,
+  type SetCompletion,
+  type Tally,
+} from '../services/setCompletion';
 
 interface CollectionSetProgressProps {
   entries: LocalCardEntry[];
@@ -16,69 +26,90 @@ interface CollectionSetProgressProps {
   onSelectSet: (code: string) => void;
 }
 
-interface SetBreakdownTotals {
-  totalUnique: number;
-  rarity: Record<'common' | 'uncommon' | 'rare' | 'mythic', number>;
-  color: Record<'W' | 'U' | 'B' | 'R' | 'G' | 'C', number>;
-}
-
-const SET_TOTALS_CACHE = new Map<string, SetBreakdownTotals>();
-
-async function fetchArenaSetBreakdown(code: string): Promise<SetBreakdownTotals | null> {
-  const upper = code.toUpperCase();
-  const cached = SET_TOTALS_CACHE.get(upper);
-  if (cached) return cached;
-
-  const totals: SetBreakdownTotals = {
-    totalUnique: 0,
-    rarity: { common: 0, uncommon: 0, rare: 0, mythic: 0 },
-    color: { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 },
-  };
-
-  try {
-    let url: string | null =
-      `https://api.scryfall.com/cards/search?q=${encodeURIComponent(`set:${upper.toLowerCase()} game:arena is:booster`)}&unique=cards`;
-    let pages = 0;
-    while (url && pages < 5) {
-      pages++;
-      const res: Response = await scryfallFetch(url);
-      if (!res.ok) {
-        if (pages === 1 && url.includes('is%3Abooster')) {
-          url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(`set:${upper.toLowerCase()} game:arena`)}&unique=cards`;
-          continue;
-        }
-        break;
-      }
-      const json: any = await res.json();
-      const data = Array.isArray(json.data) ? json.data : [];
-      for (const c of data) {
-        totals.totalUnique++;
-        const r = (c.rarity || 'common') as keyof SetBreakdownTotals['rarity'];
-        if (totals.rarity[r] !== undefined) totals.rarity[r]++;
-        const ci: string[] = Array.isArray(c.color_identity) ? c.color_identity : [];
-        if (ci.length === 0) {
-          totals.color.C++;
-        } else {
-          for (const col of ci) {
-            const k = col.toUpperCase() as keyof SetBreakdownTotals['color'];
-            if (totals.color[k] !== undefined) totals.color[k]++;
-          }
-        }
-      }
-      url = json.has_more && json.next_page ? json.next_page : null;
-    }
-
-    if (totals.totalUnique > 0) {
-      SET_TOTALS_CACHE.set(upper, totals);
-      return totals;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
 const EXCLUDED_SET_TYPES = new Set(['commander', 'promo', 'funny', 'minigame', 'token', 'memorabilia']);
+const COLLAPSED_COUNT = 8;
+
+const RARITY_LABEL: Record<string, string> = { common: 'Comum', uncommon: 'Incomum', rare: 'Rara', mythic: 'Mítica' };
+const COLOR_LABEL: Record<string, string> = { W: 'Branco', U: 'Azul', B: 'Preto', R: 'Vermelho', G: 'Verde', C: 'Incolor' };
+
+interface SetRow {
+  code: string;
+  name: string;
+  iconUrl?: string;
+  releasedAt: string;
+  printedSize?: number;
+}
+
+const ProgressRing: React.FC<{
+  pct: number | null;
+  size: number;
+  stroke: number;
+  glow?: boolean;
+  children?: React.ReactNode;
+}> = ({ pct, size, stroke, glow, children }) => {
+  const r = (size - stroke) / 2;
+  const circ = 2 * Math.PI * r;
+  const done = pct !== null && pct >= 100;
+  const color = done ? '#fbbf24' : '#22d3ee';
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className={`-rotate-90 ${pct === null ? 'animate-pulse' : ''}`}>
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="rgba(9,9,11,0.9)"
+          stroke="rgba(255,255,255,0.1)"
+          strokeWidth={stroke}
+        />
+        {pct !== null && (
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke={color}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={circ}
+            strokeDashoffset={circ - (Math.min(100, pct) / 100) * circ}
+            style={{
+              filter: glow ? `drop-shadow(0 0 5px ${color})` : undefined,
+              transition: 'stroke-dashoffset 0.6s ease',
+            }}
+          />
+        )}
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center">{children}</div>
+    </div>
+  );
+};
+
+const TallyRow: React.FC<{ icon: React.ReactNode; label: string; tally: Tally }> = ({ icon, label, tally }) => {
+  const pct = tally.total > 0 ? (tally.owned / tally.total) * 100 : 0;
+  const done = tally.total > 0 && tally.owned >= tally.total;
+  return (
+    <div className="flex items-center gap-2.5" title={label}>
+      <span className="w-5 flex justify-center shrink-0">{icon}</span>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-baseline justify-between text-[11px] leading-none mb-1">
+          <span className="text-zinc-400">{label}</span>
+          <span className={`font-mono font-semibold ${done ? 'text-amber-300' : 'text-zinc-200'}`}>
+            {tally.owned}/{tally.total}
+          </span>
+        </div>
+        <div className="h-1.5 bg-zinc-800/80 rounded-full overflow-hidden">
+          <div
+            className={`h-full rounded-full transition-all ${
+              done ? 'bg-amber-400' : 'bg-gradient-to-r from-sky-600 to-cyan-300'
+            }`}
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export const CollectionSetProgress: React.FC<CollectionSetProgressProps> = ({
   entries,
@@ -87,157 +118,84 @@ export const CollectionSetProgress: React.FC<CollectionSetProgressProps> = ({
   onSelectSet,
 }) => {
   const [expanded, setExpanded] = useState(false);
-  const [setTotals, setSetTotals] = useState<SetBreakdownTotals | null>(null);
-  const [loadingTotals, setLoadingTotals] = useState(false);
+  const [rosterTick, setRosterTick] = useState(0);
+  const [failed, setFailed] = useState<Set<string>>(() => new Set());
 
-  const setStats = useMemo(() => {
-    const ownedBySet = new Map<string, Map<string, LocalCardEntry>>();
+  // Sets em que o jogador tem cartas (pela impressão que o Arena registrou).
+  const setRows = useMemo<SetRow[]>(() => {
+    const owned = new Set<string>();
     for (const e of entries) {
-      const code = (e.meta?.set || '').toUpperCase();
-      if (!code) continue;
-      if (!ownedBySet.has(code)) ownedBySet.set(code, new Map());
-      const map = ownedBySet.get(code)!;
-      const key = e.name.toLowerCase();
-      const prev = map.get(key);
-      if (!prev || e.qty > prev.qty) {
-        map.set(key, e);
-      }
+      const code = setOfEntry(e);
+      if (code) owned.add(code);
     }
-
-    const setMap = new Map<string, ScryfallSetInfo>();
-    for (const s of sets) {
-      setMap.set(s.code.toUpperCase(), s);
-    }
-
-    const list: {
-      code: string;
-      name: string;
-      iconUrl?: string;
-      ownedUnique: number;
-      ownedCopies: number;
-      totalUnique: number;
-      totalCopies: number;
-      pct: number;
-      releasedAt: string;
-      entriesList: LocalCardEntry[];
-    }[] = [];
-
+    const info = new Map(sets.map((s) => [s.code.toUpperCase(), s]));
     const todayIso = new Date().toISOString().slice(0, 10);
-
-    for (const [code, cardMap] of ownedBySet.entries()) {
-      const info = setMap.get(code);
-      if (info && EXCLUDED_SET_TYPES.has(info.set_type)) continue;
-      if (info && info.set_type === 'masters' && !info.digital) continue;
-      if (info?.released_at && info.released_at > todayIso) continue;
-      if (info && info.card_count < 30) continue;
-
-      const entriesList = Array.from(cardMap.values());
-      const ownedUnique = entriesList.length;
-      const ownedCopies = entriesList.reduce((sum, e) => sum + Math.min(4, Math.max(1, e.qty)), 0);
-      const rawCount = info?.card_count || ownedUnique;
-      const estimatedArenaUnique = rawCount > 360 ? 290 : rawCount;
-      const totalUnique = Math.max(ownedUnique, estimatedArenaUnique);
-      const totalCopies = totalUnique * 4;
-      const pct = totalCopies > 0 ? Math.min(100, Number(((ownedCopies / totalCopies) * 100).toFixed(1))) : 0;
-
-      list.push({
+    const rows: SetRow[] = [];
+    for (const code of owned) {
+      const s = info.get(code);
+      if (s && EXCLUDED_SET_TYPES.has(s.set_type)) continue;
+      if (s && s.set_type === 'masters' && !s.digital) continue;
+      if (s?.released_at && s.released_at > todayIso) continue;
+      if (s && s.card_count < 30) continue;
+      rows.push({
         code,
-        name: info?.name || code,
-        iconUrl: info?.icon_svg_uri,
-        ownedUnique,
-        ownedCopies,
-        totalUnique,
-        totalCopies,
-        pct,
-        releasedAt: info?.released_at || '',
-        entriesList,
+        name: s?.name || code,
+        iconUrl: s?.icon_svg_uri,
+        releasedAt: s?.released_at || '',
+        printedSize: s?.printed_size,
       });
     }
-
-    return list.sort((a, b) => {
-      const dateCmp = (b.releasedAt || '').localeCompare(a.releasedAt || '');
-      if (dateCmp !== 0) return dateCmp;
-      return b.ownedCopies - a.ownedCopies;
-    });
+    return rows.sort((a, b) => b.releasedAt.localeCompare(a.releasedAt));
   }, [entries, sets]);
 
-  const activeSet = useMemo(
-    () => setStats.find((s) => s.code === activeSetCode.toUpperCase()) || null,
-    [setStats, activeSetCode]
-  );
-
+  // Baixa (uma vez, fica salvo no aparelho) a lista de cartas de cada set, começando pelo selecionado.
   useEffect(() => {
-    if (!activeSet) {
-      setSetTotals(null);
-      return;
-    }
     let cancelled = false;
-    setLoadingTotals(true);
-    fetchArenaSetBreakdown(activeSet.code)
-      .then((res) => {
-        if (!cancelled) setSetTotals(res);
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingTotals(false);
-      });
+    const active = activeSetCode.toUpperCase();
+    const queue = [...setRows].sort((a, b) => Number(b.code === active) - Number(a.code === active));
+    (async () => {
+      for (const row of queue) {
+        if (cancelled) return;
+        if (getCachedRoster(row.code, row.releasedAt)) continue;
+        const roster = await loadRoster(row.code, { printedSize: row.printedSize, releasedAt: row.releasedAt });
+        if (cancelled) return;
+        if (!roster || roster.length === 0) setFailed((prev) => new Set(prev).add(row.code));
+        setRosterTick((t) => t + 1);
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, [activeSet?.code]);
+  }, [setRows, activeSetCode]);
 
-  const activeBreakdown = useMemo(() => {
-    if (!activeSet) return null;
-    const rarityOwned = { common: 0, uncommon: 0, rare: 0, mythic: 0 };
-    const colorOwned = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
+  const index = useMemo(() => buildOwnershipIndex(entries), [entries]);
 
-    for (const e of activeSet.entriesList) {
-      const r = (e.meta?.rarity || 'common') as keyof typeof rarityOwned;
-      if (rarityOwned[r] !== undefined) rarityOwned[r]++;
-      const ci = e.meta?.color_identity || e.meta?.colors || [];
-      if (ci.length === 0) {
-        colorOwned.C++;
-      } else {
-        for (const col of ci) {
-          const k = col.toUpperCase() as keyof typeof colorOwned;
-          if (colorOwned[k] !== undefined) colorOwned[k]++;
-        }
-      }
+  const completions = useMemo(() => {
+    void rosterTick; // recalcula quando chega um roster novo
+    const map = new Map<string, SetCompletion>();
+    for (const row of setRows) {
+      const roster = getCachedRoster(row.code, row.releasedAt);
+      if (roster && roster.length > 0) map.set(row.code, computeSetCompletion(row.code, roster, index));
     }
+    return map;
+  }, [setRows, index, rosterTick]);
 
-    const totalUnique = setTotals?.totalUnique || activeSet.totalUnique;
-    const totalCopies = totalUnique * 4;
-    const pct = totalCopies > 0 ? Math.min(100, Number(((activeSet.ownedCopies / totalCopies) * 100).toFixed(1))) : activeSet.pct;
-
-    return {
-      totalUnique,
-      totalCopies,
-      pct,
-      rarityOwned,
-      colorOwned,
-      rarityTotal: setTotals?.rarity || {
-        common: Math.max(rarityOwned.common, Math.round(totalUnique * 0.34)),
-        uncommon: Math.max(rarityOwned.uncommon, Math.round(totalUnique * 0.34)),
-        rare: Math.max(rarityOwned.rare, Math.round(totalUnique * 0.24)),
-        mythic: Math.max(rarityOwned.mythic, Math.round(totalUnique * 0.08)),
-      },
-      colorTotal: setTotals?.color || {
-        W: Math.max(colorOwned.W, Math.round(totalUnique * 0.18)),
-        U: Math.max(colorOwned.U, Math.round(totalUnique * 0.18)),
-        B: Math.max(colorOwned.B, Math.round(totalUnique * 0.18)),
-        R: Math.max(colorOwned.R, Math.round(totalUnique * 0.18)),
-        G: Math.max(colorOwned.G, Math.round(totalUnique * 0.18)),
-        C: Math.max(colorOwned.C, Math.round(totalUnique * 0.12)),
-      },
-    };
-  }, [activeSet, setTotals]);
+  // Sets que não têm cartas no Arena (ou falharam) não ficam presos em "carregando".
+  const visibleRows = useMemo(
+    () => setRows.filter((r) => completions.has(r.code) || !failed.has(r.code)),
+    [setRows, completions, failed]
+  );
 
   const packRoi = useMemo(() => {
     return computeGlobalPackRoi(loadSavedDecks(), getPlayerCollection());
   }, [entries.length]);
 
-  if (setStats.length === 0) return null;
+  if (visibleRows.length === 0) return null;
 
-  const displayedSets = expanded ? setStats : setStats.slice(0, 3);
+  const activeRow = visibleRows.find((r) => r.code === activeSetCode.toUpperCase()) || null;
+  const activeStats = activeRow ? completions.get(activeRow.code) || null : null;
+  const displayed = expanded ? visibleRows : visibleRows.slice(0, COLLAPSED_COUNT);
+  const loadedCount = visibleRows.filter((r) => completions.has(r.code)).length;
 
   return (
     <div className="bg-surface border border-white/[0.08] rounded-2xl overflow-hidden">
@@ -248,195 +206,124 @@ export const CollectionSetProgress: React.FC<CollectionSetProgressProps> = ({
       >
         <div className="flex items-center gap-2 text-xs font-bold text-zinc-200 min-w-0">
           <Package className="w-4 h-4 text-sky-400 shrink-0" />
-          <span className="truncate">Progresso por Coleção (Sets)</span>
+          <span className="truncate">Progresso por Coleção</span>
           <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-[11px] text-sky-200 font-semibold whitespace-nowrap shrink-0">
-            {setStats.length} coleções
+            {visibleRows.length} sets
           </span>
+          {loadedCount < visibleRows.length && <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400 shrink-0" />}
         </div>
         <span className="flex items-center gap-1 text-[11px] font-semibold text-zinc-400 whitespace-nowrap shrink-0">
           <span>{expanded ? 'Recolher' : 'Ver todas'}</span>
-          {expanded ? (
-            <ChevronDown className="w-4 h-4" />
-          ) : (
-            <ChevronRight className="w-4 h-4" />
-          )}
+          {expanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
         </span>
       </button>
 
-      {/* Circular MTGA Medallion Grid */}
+      {/* Medalhões dos sets */}
       <div
-        className={`px-4 pb-3.5 pt-2 border-t border-white/[0.05] grid gap-2.5 ${
-          expanded
-            ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 max-h-80 overflow-y-auto overscroll-contain'
-            : 'grid-cols-1 md:grid-cols-3'
+        className={`px-3 pb-3 pt-3 border-t border-white/[0.05] grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-x-1 gap-y-3 ${
+          expanded ? 'max-h-96 overflow-y-auto overscroll-contain' : ''
         }`}
       >
-        {displayedSets.map((st) => {
-          const isSelected = activeSetCode.toUpperCase() === st.code;
-          const radius = 17;
-          const circumference = 2 * Math.PI * radius;
-          const strokeDashoffset = circumference - (Math.min(100, st.pct) / 100) * circumference;
-
+        {displayed.map((row) => {
+          const st = completions.get(row.code);
+          const isSelected = activeRow?.code === row.code;
           return (
             <button
-              key={st.code}
+              key={row.code}
               type="button"
-              onClick={() => onSelectSet(isSelected ? '' : st.code)}
-              className={`p-2.5 rounded-xl border text-left transition-all flex items-center gap-3 ${
-                isSelected
-                  ? 'bg-sky-500/15 border-sky-400/80 ring-1 ring-sky-400/60 shadow-[0_0_22px_rgba(34,211,238,0.35)]'
-                  : 'bg-zinc-950/65 border-white/[0.07] hover:border-sky-400/40 hover:bg-zinc-900/80'
+              onClick={() => onSelectSet(isSelected ? '' : row.code)}
+              title={st ? `${row.name}: ${st.owned}/${st.total} cartas` : row.name}
+              className={`group flex flex-col items-center gap-1 rounded-xl py-1.5 transition-colors ${
+                isSelected ? 'bg-sky-500/10' : 'hover:bg-white/[0.03]'
               }`}
             >
-              {/* MTGA Circular Medallion Ring */}
-              <div className="relative w-10 h-10 shrink-0 flex items-center justify-center">
-                <svg className="w-10 h-10 -rotate-90" viewBox="0 0 40 40">
-                  <circle
-                    cx="20"
-                    cy="20"
-                    r={radius}
-                    fill="rgba(9,9,11,0.85)"
-                    stroke="rgba(255,255,255,0.12)"
-                    strokeWidth="3"
-                  />
-                  <circle
-                    cx="20"
-                    cy="20"
-                    r={radius}
-                    fill="none"
-                    stroke="#22d3ee"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    strokeDasharray={circumference}
-                    strokeDashoffset={strokeDashoffset}
-                    className={isSelected ? 'drop-shadow-[0_0_6px_rgba(34,211,238,0.9)]' : ''}
-                  />
-                </svg>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  {st.iconUrl ? (
-                    <img
-                      src={st.iconUrl}
-                      alt={st.code}
-                      className={`w-4.5 h-4.5 invert transition-opacity ${
-                        isSelected ? 'opacity-100' : 'opacity-85'
-                      }`}
-                      loading="lazy"
-                    />
+              <div
+                className={`rounded-full transition-transform ${
+                  isSelected ? 'scale-105 shadow-[0_0_18px_rgba(34,211,238,0.45)]' : 'group-hover:scale-105'
+                }`}
+              >
+                <ProgressRing pct={st ? st.pct : null} size={54} stroke={4} glow={isSelected}>
+                  {row.iconUrl ? (
+                    <img src={row.iconUrl} alt={row.code} className="w-6 h-6 invert opacity-90" loading="lazy" />
                   ) : (
-                    <span className="text-[11px] font-bold text-zinc-200">{st.code}</span>
+                    <span className="text-[10px] font-bold text-zinc-200">{row.code}</span>
                   )}
-                </div>
+                </ProgressRing>
               </div>
-
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className={`font-semibold truncate ${isSelected ? 'text-sky-100' : 'text-zinc-100'}`}>
-                    {st.name}
-                  </span>
-                  <span className={`font-bold shrink-0 ${isSelected ? 'text-sky-300' : 'text-zinc-300'}`}>
-                    {st.pct}%
-                  </span>
-                </div>
-                <div className="w-full h-1.5 bg-zinc-800/90 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all bg-gradient-to-r from-sky-500 to-sky-300 ${
-                      isSelected ? 'shadow-[0_0_8px_rgba(34,211,238,0.85)]' : ''
-                    }`}
-                    style={{ width: `${Math.max(2, st.pct)}%` }}
-                  />
-                </div>
-                <div className="flex items-center justify-between text-[11px] text-zinc-400">
-                  <span>{st.code}</span>
-                  <span className="font-mono">
-                    {st.ownedCopies.toLocaleString('pt-BR')}/{st.totalCopies.toLocaleString('pt-BR')}
-                  </span>
-                </div>
-              </div>
+              <span className={`text-[11px] font-bold leading-none ${isSelected ? 'text-sky-200' : 'text-zinc-200'}`}>
+                {st ? `${st.pct}%` : '…'}
+              </span>
+              <span className="text-[10px] leading-none text-zinc-500 font-mono">{row.code}</span>
             </button>
           );
         })}
       </div>
 
-      {/* MTGA Detailed Breakdown for Selected Set */}
-      {activeSet && activeBreakdown && (
-        <div className="px-4 py-3.5 border-t border-sky-500/25 bg-gradient-to-b from-sky-950/25 to-zinc-950/80 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              {activeSet.iconUrl && (
-                <img
-                  src={activeSet.iconUrl}
-                  alt={activeSet.code}
-                  className="w-6 h-6 invert opacity-95 drop-shadow-[0_0_8px_rgba(34,211,238,0.5)]"
-                />
+      {/* Painel do set selecionado */}
+      {activeRow && (
+        <div className="px-4 py-4 border-t border-sky-500/20 bg-gradient-to-b from-sky-950/30 to-zinc-950/80">
+          <div className="flex items-center gap-4 mb-4">
+            <ProgressRing pct={activeStats ? activeStats.pct : null} size={76} stroke={5} glow>
+              <div className="flex flex-col items-center leading-none">
+                {activeRow.iconUrl && <img src={activeRow.iconUrl} alt="" className="w-6 h-6 invert mb-1" />}
+                <span className="text-[11px] font-bold text-white">{activeStats ? `${activeStats.pct}%` : '…'}</span>
+              </div>
+            </ProgressRing>
+            <div className="min-w-0">
+              <h4 className="text-base font-extrabold text-white leading-tight truncate">{activeRow.name}</h4>
+              {activeRow.releasedAt && (
+                <p className="text-[11px] text-zinc-400 mt-0.5">
+                  Lançamento:{' '}
+                  {new Date(`${activeRow.releasedAt}T12:00:00Z`).toLocaleDateString('pt-BR', {
+                    day: '2-digit',
+                    month: 'long',
+                    year: 'numeric',
+                  })}
+                </p>
               )}
-              <div>
-                <h4 className="text-sm font-bold text-white flex items-center gap-2">
-                  <span>{activeSet.name}</span>
-                  <span className="text-xs font-semibold text-sky-300">{activeBreakdown.pct}%</span>
-                </h4>
-                {activeSet.releasedAt && (
-                  <p className="text-[11px] text-zinc-400">
-                    Lançamento: {new Date(`${activeSet.releasedAt}T12:00:00Z`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}
-                  </p>
-                )}
+              {activeStats ? (
+                <p className="text-xs text-zinc-300 mt-1">
+                  <strong className="text-white">{activeStats.owned}</strong> de {activeStats.total} cartas
+                  <span className="text-zinc-500"> · </span>
+                  <span className="text-zinc-400">{activeStats.playsets} com 4 cópias</span>
+                </p>
+              ) : (
+                <p className="text-xs text-zinc-400 mt-1 flex items-center gap-1.5">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400" />
+                  Carregando a lista de cartas do set…
+                </p>
+              )}
+            </div>
+          </div>
+
+          {activeStats && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
+              <div className="space-y-2.5">
+                {RARITIES.map((rar) => (
+                  <TallyRow
+                    key={rar}
+                    label={RARITY_LABEL[rar]}
+                    tally={activeStats.rarity[rar]}
+                    icon={<MtgaRarityIcon rarity={rar} className="w-3.5 h-4" />}
+                  />
+                ))}
+              </div>
+              <div className="space-y-2.5">
+                {COLOR_KEYS.map((col) => (
+                  <TallyRow
+                    key={col}
+                    label={COLOR_LABEL[col]}
+                    tally={activeStats.color[col]}
+                    icon={<ManaIcon color={col} size="xs" />}
+                  />
+                ))}
               </div>
             </div>
-
-            <div className="flex items-center gap-2 text-xs font-mono text-zinc-300">
-              {loadingTotals && <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400" />}
-              <span>
-                {activeSet.ownedCopies.toLocaleString('pt-BR')} / {activeBreakdown.totalCopies.toLocaleString('pt-BR')} cópias
-              </span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {/* Rarities */}
-            <div className="space-y-1.5">
-              {(['common', 'uncommon', 'rare', 'mythic'] as const).map((rar) => {
-                const owned = activeBreakdown.rarityOwned[rar];
-                const total = Math.max(owned, activeBreakdown.rarityTotal[rar]);
-                const pct = total > 0 ? Math.min(100, (owned / total) * 100) : 0;
-                return (
-                  <div key={rar} className="flex items-center gap-2 text-[11px]">
-                    <MtgaRarityIcon rarity={rar} className="w-3.5 h-4 shrink-0" />
-                    <span className="w-12 font-mono text-zinc-300 shrink-0">
-                      {owned}/{total}
-                    </span>
-                    <div className="flex-1 h-2 bg-zinc-900 rounded-full overflow-hidden border border-white/[0.06]">
-                      <div
-                        className="h-full bg-gradient-to-r from-sky-500 to-sky-300 shadow-[0_0_8px_rgba(34,211,238,0.65)] rounded-full transition-all"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Colors */}
-            <div className="space-y-1.5">
-              {(['W', 'U', 'B', 'R', 'G', 'C'] as const).map((col) => {
-                const owned = activeBreakdown.colorOwned[col];
-                const total = Math.max(owned, activeBreakdown.colorTotal[col]);
-                const pct = total > 0 ? Math.min(100, (owned / total) * 100) : 0;
-                return (
-                  <div key={col} className="flex items-center gap-2 text-[11px]">
-                    <ManaIcon color={col} size="xs" />
-                    <span className="w-12 font-mono text-zinc-300 shrink-0">
-                      {owned}/{total}
-                    </span>
-                    <div className="flex-1 h-2 bg-zinc-900 rounded-full overflow-hidden border border-white/[0.06]">
-                      <div
-                        className="h-full bg-gradient-to-r from-sky-500 to-sky-300 shadow-[0_0_8px_rgba(34,211,238,0.65)] rounded-full transition-all"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          )}
+          <p className="text-[10px] text-zinc-500 mt-3">
+            Conta como o MTGA: cartas únicas do set (sem terrenos básicos) com pelo menos 1 cópia. Multicoloridas contam
+            em cada cor.
+          </p>
         </div>
       )}
 

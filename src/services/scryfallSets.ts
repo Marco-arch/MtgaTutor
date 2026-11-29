@@ -4,12 +4,13 @@ export interface ScryfallSetInfo {
   name: string;
   set_type: string;
   card_count: number;
+  printed_size?: number;
   icon_svg_uri?: string;
   released_at?: string;
   digital?: boolean;
 }
 
-const SETS_META_CACHE_KEY = 'mtgatutor_scryfall_sets_v3';
+const SETS_META_CACHE_KEY = 'mtgatutor_scryfall_sets_v4';
 let memorySets: ScryfallSetInfo[] | null = null;
 
 export async function fetchScryfallSets(): Promise<ScryfallSetInfo[]> {
@@ -39,6 +40,7 @@ export async function fetchScryfallSets(): Promise<ScryfallSetInfo[]> {
         name: s.name || s.code,
         set_type: s.set_type || '',
         card_count: s.card_count || 0,
+        printed_size: s.printed_size || undefined,
         icon_svg_uri: s.icon_svg_uri,
         released_at: s.released_at,
         digital: Boolean(s.digital),
