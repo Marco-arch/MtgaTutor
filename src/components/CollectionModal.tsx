@@ -494,8 +494,6 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
     return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
   };
   const offlineInstalled = offlineStatus.cardCount > 0 && Boolean(offlineStatus.scope);
-  const modeLabel = (scope: OfflineCatalogScope | null | undefined, version: 'small' | 'normal' | null | undefined) =>
-    `${scope === 'global' ? 'Todas as cartas' : 'Só cartas do Arena'} · ${version === 'normal' ? 'HD' : 'Leve'}`;
   const missingImgs = pendingImages?.missing ?? 0;
   const hasPending = offlineInstalled && (hasScryfallUpdate || missingImgs > 0 || !offlineStatus.complete);
   const pendingLabel = [
@@ -637,46 +635,64 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
 
         {/* 2) Offline */}
         <section className="p-3.5 bg-elevated border border-white/[0.07] rounded-xl space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] uppercase font-semibold text-zinc-500 flex items-center gap-1.5">
-              <Database className="w-3.5 h-3.5" /> Acesso offline
-            </span>
-            {offlineInstalled && !hasPending && (
-              <span className="text-[11px] text-emerald-300 flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Tudo baixado
-              </span>
-            )}
-            {hasPending && (
-              <span className="text-[11px] text-amber-300 text-right">Pendente: {pendingLabel || 'concluir download'}</span>
-            )}
-          </div>
+          <span className="text-[11px] uppercase font-semibold text-zinc-500 flex items-center gap-1.5">
+            <Database className="w-3.5 h-3.5" /> Cartas para usar sem internet
+          </span>
 
           {offlineInstalled ? (
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="p-2 bg-zinc-900/60 rounded-lg">
-                <div className="text-[10px] text-zinc-500">Modo</div>
-                <div className="text-[11px] font-semibold text-white leading-tight">
-                  {modeLabel(offlineStatus.scope, offlineStatus.version)}
+            <div className="space-y-2">
+              <div className="text-lg font-bold text-white leading-tight">
+                {offlineStatus.cardCount.toLocaleString('pt-BR')} cartas baixadas
+              </div>
+              <ul className="text-[11px] text-zinc-300 space-y-0.5">
+                <li>
+                  <span className="text-zinc-500">Quais cartas:</span>{' '}
+                  {offlineStatus.scope === 'global' ? 'todas as cartas do Magic' : 'só as cartas que existem no Arena'}
+                </li>
+                <li>
+                  <span className="text-zinc-500">Qualidade das imagens:</span>{' '}
+                  {offlineStatus.version === 'normal' ? 'HD (mais nítidas, ocupam mais espaço)' : 'leve (menores, economizam espaço)'}
+                </li>
+              </ul>
+              {pendingImages && pendingImages.total > 0 && (
+                <div className="space-y-1">
+                  <div className="flex justify-between text-[11px] text-zinc-400">
+                    <span>
+                      Imagens: {(pendingImages.total - pendingImages.missing).toLocaleString('pt-BR')} de{' '}
+                      {pendingImages.total.toLocaleString('pt-BR')}
+                    </span>
+                    <span>
+                      {Math.floor(((pendingImages.total - pendingImages.missing) / pendingImages.total) * 100)}%
+                    </span>
+                  </div>
+                  <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-emerald-500"
+                      style={{ width: `${((pendingImages.total - pendingImages.missing) / pendingImages.total) * 100}%` }}
+                    />
+                  </div>
                 </div>
-              </div>
-              <div className="p-2 bg-zinc-900/60 rounded-lg">
-                <div className="text-[10px] text-zinc-500">Cartas</div>
-                <div className="text-sm font-bold text-white">{offlineStatus.cardCount.toLocaleString('pt-BR')}</div>
-              </div>
-              <div className="p-2 bg-zinc-900/60 rounded-lg">
-                <div className="text-[10px] text-zinc-500">Imagens</div>
-                <div className="text-sm font-bold text-white">
-                  {pendingImages
-                    ? `${(pendingImages.total - pendingImages.missing).toLocaleString('pt-BR')}/${pendingImages.total.toLocaleString('pt-BR')}`
-                    : offlineStatus.imageCount.toLocaleString('pt-BR')}
+              )}
+              {!hasPending ? (
+                <div className="text-[11px] text-emerald-300 flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Tudo baixado. O app funciona sem internet.
                 </div>
-              </div>
+              ) : (
+                <div className="text-[11px] text-amber-300">
+                  Falta baixar: {pendingLabel || 'terminar o download'}. Sem internet, essas cartas aparecem sem imagem.
+                </div>
+              )}
+              {offlineStatus.updatedAt && (
+                <div className="text-[10px] text-zinc-500">Última atualização: {fmtDate(offlineStatus.updatedAt)}</div>
+              )}
             </div>
           ) : (
-            <p className="text-[11px] text-zinc-400">Nada baixado. Sem internet o app não consegue mostrar cartas nem imagens.</p>
-          )}
-          {offlineInstalled && offlineStatus.updatedAt && (
-            <div className="text-[11px] text-zinc-500">Última atualização: {fmtDate(offlineStatus.updatedAt)}</div>
+            <div>
+              <div className="text-lg font-bold text-white leading-tight">Nenhuma carta baixada</div>
+              <p className="text-[11px] text-zinc-400">
+                Sem internet o app não mostra cartas nem imagens. Escolha abaixo o que baixar.
+              </p>
+            </div>
           )}
 
           {offlineProgress && (
@@ -688,7 +704,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                   onClick={() => offlineAbortRef.current?.abort()}
                   className="text-red-400 hover:underline ml-2 shrink-0"
                 >
-                  Cancelar
+                  Pausar
                 </button>
               </div>
               <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
@@ -699,6 +715,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                   }}
                 />
               </div>
+              <div className="text-[10px] text-zinc-500">Pode pausar: depois ele continua de onde parou.</div>
             </div>
           )}
 
@@ -712,49 +729,55 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
               className="w-full py-2.5 px-3 bg-accent-400 hover:bg-accent-300 disabled:opacity-50 text-zinc-950 rounded-lg text-xs font-bold flex items-center justify-center gap-2"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Baixar só o que falta{pendingLabel ? ` (${pendingLabel})` : ''}</span>
+              <span>Baixar o que falta{pendingLabel ? ` (${pendingLabel})` : ''}</span>
             </button>
           )}
 
           {(!offlineInstalled || showModePicker) && (
             <div className="space-y-2">
+              <div className="text-[11px] text-zinc-400">Quais cartas?</div>
               <div className="grid grid-cols-2 gap-1.5">
                 {(
                   [
-                    ['arena', 'Só cartas do Arena'],
-                    ['global', 'Todas as cartas'],
+                    ['arena', 'Só do Arena', '~13 mil cartas'],
+                    ['global', 'Todas do Magic', '~33 mil cartas'],
                   ] as const
-                ).map(([v, label]) => (
+                ).map(([v, label, hint]) => (
                   <button
                     key={v}
                     type="button"
                     onClick={() => setPickScope(v)}
-                    className={`py-1.5 rounded-lg text-[11px] font-medium border ${
+                    className={`py-1.5 px-2 rounded-lg text-[11px] font-medium border text-center ${
                       pickScope === v
                         ? 'bg-accent-500/20 border-accent-500/50 text-accent-100'
                         : 'bg-zinc-900 border-white/[0.08] text-zinc-300'
                     }`}
                   >
-                    {label}
+                    <div>{label}</div>
+                    <div className="text-[10px] text-zinc-500 font-normal">{hint}</div>
                   </button>
                 ))}
+              </div>
+              <div className="text-[11px] text-zinc-400">Qualidade das imagens?</div>
+              <div className="grid grid-cols-2 gap-1.5">
                 {(
                   [
-                    ['small', 'Imagens leves'],
-                    ['normal', 'Imagens HD'],
+                    ['small', 'Leve', 'menor, ocupa pouco'],
+                    ['normal', 'HD', 'nítida, ~6x mais espaço'],
                   ] as const
-                ).map(([v, label]) => (
+                ).map(([v, label, hint]) => (
                   <button
                     key={v}
                     type="button"
                     onClick={() => setPickVersion(v)}
-                    className={`py-1.5 rounded-lg text-[11px] font-medium border ${
+                    className={`py-1.5 px-2 rounded-lg text-[11px] font-medium border text-center ${
                       pickVersion === v
                         ? 'bg-accent-500/20 border-accent-500/50 text-accent-100'
                         : 'bg-zinc-900 border-white/[0.08] text-zinc-300'
                     }`}
                   >
-                    {label}
+                    <div>{label}</div>
+                    <div className="text-[10px] text-zinc-500 font-normal">{hint}</div>
                   </button>
                 ))}
               </div>
@@ -768,9 +791,9 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                 className="w-full py-2.5 px-3 bg-accent-400 hover:bg-accent-300 disabled:opacity-50 text-zinc-950 rounded-lg text-xs font-bold flex items-center justify-center gap-2"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Baixar: {modeLabel(pickScope, pickVersion)}</span>
+                <span>Baixar</span>
               </button>
-              <p className="text-[10px] text-zinc-500">Só baixa o que ainda não está no aparelho.</p>
+              <p className="text-[10px] text-zinc-500">Só baixa o que ainda não está no aparelho. Use Wi-Fi.</p>
             </div>
           )}
 
@@ -782,7 +805,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                 onClick={() => setShowModePicker((s) => !s)}
                 className="text-accent-300 hover:underline disabled:opacity-50"
               >
-                {showModePicker ? 'Cancelar troca' : 'Trocar modo'}
+                {showModePicker ? 'Cancelar' : 'Mudar o que baixar'}
               </button>
               <button
                 type="button"
@@ -790,7 +813,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                 onClick={handleClearOffline}
                 className="text-zinc-500 hover:text-red-400 flex items-center gap-1 disabled:opacity-50"
               >
-                <Trash2 className="w-3 h-3" /> Apagar offline
+                <Trash2 className="w-3 h-3" /> Apagar tudo
               </button>
             </div>
           )}
@@ -804,12 +827,16 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
             className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs text-zinc-300 hover:text-white"
           >
             <span className="text-left">
-              Avançado <span className="text-zinc-500">· PC Wi-Fi, código, nuvem, backup</span>
+              Outras opções <span className="text-zinc-500">· sync sem Wi-Fi, backup</span>
             </span>
             <ChevronDown className={`w-4 h-4 transition-transform ${showAdvanced ? 'rotate-180' : ''}`} />
           </button>
           {showAdvanced && (
             <div className="px-3.5 pb-3.5 space-y-4">
+              <p className="text-[11px] text-zinc-500">
+                Não precisa usar no dia a dia. Serve para sincronizar quando o celular não está no mesmo Wi-Fi do PC
+                (código ou nuvem) e para salvar ou restaurar um backup.
+              </p>
           {!isNative && (
             <div className="space-y-1.5">
               <input type="file" ref={fileInputRef} onChange={handleFileSelect} accept=".log,.txt" className="hidden" />
@@ -1044,7 +1071,13 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
   }
 
   return (
-    <div onClick={onClose} className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto touch-none">
+    <div
+      onClick={(e) => {
+        // Fecha só ao tocar no fundo escuro; cliques dentro do cartão não podem fechar a janela.
+        if (e.target === e.currentTarget) onClose?.();
+      }}
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+    >
       {innerCard}
     </div>
   );
