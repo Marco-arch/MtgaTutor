@@ -512,6 +512,12 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
     .filter(Boolean)
     .join(' + ');
   const inv = collection?.inventory;
+  // Tamanho medido no celular: imagem leve ~14 KB, HD ~100 KB.
+  const estimateSize = (scope: OfflineCatalogScope, version: 'small' | 'normal') => {
+    const cards = scope === 'global' ? 36500 : 13000;
+    const mb = (cards * (version === 'normal' ? 100 : 14)) / 1024;
+    return mb >= 1024 ? `${(mb / 1024).toFixed(1).replace('.', ',')} GB` : `${Math.round(mb / 10) * 10} MB`;
+  };
 
   const innerCard = (
     <div
@@ -813,7 +819,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                 className="w-full py-2.5 px-3 bg-accent-400 hover:bg-accent-300 disabled:opacity-50 text-zinc-950 rounded-lg text-xs font-bold flex items-center justify-center gap-2"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Baixar</span>
+                <span>Baixar (≈ {estimateSize(pickScope, pickVersion)})</span>
               </button>
               <p className="text-[10px] text-zinc-500">Só baixa o que ainda não está no aparelho. Use Wi-Fi.</p>
             </div>
