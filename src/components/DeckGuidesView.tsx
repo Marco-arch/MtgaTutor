@@ -366,6 +366,11 @@ export const DeckGuidesView: React.FC<DeckGuidesViewProps> = ({
           {saved.rare} raras, {saved.uncommon} incomuns
         </p>
         <RarityCost counts={res.adaptedReport.missingByRarity} label="Cartas faltando:" />
+        {res.adaptedReport.canCraft ? (
+          <p className="text-emerald-400 font-semibold">Dá para completar agora com seus curingas.</p>
+        ) : (
+          <RarityCost counts={res.adaptedReport.missingWildcards} label="Curingas que faltam:" />
+        )}
         {res.substitutions.length > 0 && (
           <ul className="max-h-28 overflow-y-auto space-y-0.5 text-zinc-400">
             {res.substitutions.map((s) => (

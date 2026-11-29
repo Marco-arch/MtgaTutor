@@ -222,10 +222,15 @@ export async function autoSyncOnStartup(
   const pcAddr = getSavedPcSyncAddress();
   if (pcAddr) {
     try {
-      const pcCol = await Promise.race([
-        syncFromPcServer(pcAddr),
-        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), 1800)),
-      ]);
+      // Sonda rápida: se o PC não responde em 1,8 s está offline/outra rede. Se responde, espera a
+      // coleção completa — o PC leva vários segundos para ler um Player.log grande (40+ MB).
+      const base = pcAddr.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+      const healthUrl = `http://${base.includes(':') ? base : `${base}:4747`}/health`;
+      const probe = new AbortController();
+      const probeTimer = setTimeout(() => probe.abort(), 1800);
+      const health = await fetch(healthUrl, { signal: probe.signal }).finally(() => clearTimeout(probeTimer));
+      if (!health.ok) throw new Error('pc offline');
+      const pcCol = await syncFromPcServer(pcAddr);
       if (pcCol && pcCol.totalUniqueCards > 0) {
         latestCol = pcCol;
         syncedFrom = 'pc';

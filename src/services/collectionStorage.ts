@@ -95,7 +95,8 @@ export async function syncFromPcServer(address: string): Promise<PlayerCollectio
 
   const url = `http://${cleanAddr}/collection`;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
+  // Player.log grande (40+ MB) leva ~8 s só para o PC processar; 8 s cortava o sync pelo Wi-Fi.
+  const timeout = setTimeout(() => controller.abort(), 45000);
 
   try {
     const res = await fetch(url, {
