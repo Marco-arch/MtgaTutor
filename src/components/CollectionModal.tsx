@@ -108,6 +108,11 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
   const [pendingImages, setPendingImages] = React.useState<{ total: number; missing: number } | null>(null);
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const statusRef = React.useRef<HTMLDivElement>(null);
+  // A mensagem fica no topo; rola até ela para o resultado não passar despercebido.
+  React.useEffect(() => {
+    if (statusMessage) statusRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [statusMessage]);
   const backupInputRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
@@ -125,6 +130,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
       setPendingImages(null);
       return;
     }
+    if (isOfflineBusy) return; // durante o download a barra de progresso já mostra o andamento
     let alive = true;
     getOfflinePendingImages(offlineStatus.version ?? null).then((r) => {
       if (alive) setPendingImages(r);
@@ -132,7 +138,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
     return () => {
       alive = false;
     };
-  }, [offlineStatus.cardCount, offlineStatus.imageCount, offlineStatus.scope, offlineStatus.version]);
+  }, [offlineStatus.cardCount, offlineStatus.imageCount, offlineStatus.scope, offlineStatus.version, isOfflineBusy]);
 
   const handleSaveCloudToken = () => {
     const raw = cloudInput.trim();
@@ -530,6 +536,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
       <div className={inline ? 'p-4 sm:p-5 space-y-4' : 'p-4 overflow-y-auto space-y-4'}>
         {statusMessage && (
           <div
+            ref={statusRef}
             className={`p-3 rounded-lg text-xs flex items-start gap-2 border ${
               statusMessage.type === 'success'
                 ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-200'
@@ -655,14 +662,16 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                 <li>
                   <span className="text-zinc-500">Qualidade das imagens:</span>{' '}
                   {!qualityChosen
-                    ? 'nenhuma escolhida ainda'
+                    ? isOfflineBusy
+                      ? 'baixando agora'
+                      : 'nenhuma escolhida ainda'
                     : offlineStatus.version === 'normal'
                       ? 'HD (mais nítidas, ocupam mais espaço)'
                       : 'leve (menores, economizam espaço)'}
                 </li>
               </ul>
-              {!pendingImages && <div className="text-[11px] text-zinc-500">Contando imagens...</div>}
-              {pendingImages && pendingImages.total > 0 && (
+              {!pendingImages && !isOfflineBusy && <div className="text-[11px] text-zinc-500">Contando imagens...</div>}
+              {pendingImages && pendingImages.total > 0 && !isOfflineBusy && (
                 <div className="space-y-1">
                   <div className="flex justify-between text-[11px] text-zinc-400">
                     <span>
@@ -681,7 +690,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                   </div>
                 </div>
               )}
-              {!qualityChosen ? (
+              {isOfflineBusy ? null : !qualityChosen ? (
                 <div className="text-[11px] text-amber-300">
                   O texto das cartas já funciona sem internet. Para ver as imagens offline, escolha a qualidade abaixo e
                   toque em Baixar.
@@ -746,7 +755,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
             </button>
           )}
 
-          {(!offlineInstalled || !qualityChosen || showModePicker) && (
+          {!isOfflineBusy && (!offlineInstalled || !qualityChosen || showModePicker) && (
             <div className="space-y-2">
               <div className="text-[11px] text-zinc-400">Quais cartas?</div>
               <div className="grid grid-cols-2 gap-1.5">
