@@ -44,31 +44,81 @@ export interface SetCompletion {
 
 const ROSTER_KEY_PREFIX = 'mtgatutor_set_roster_v1_';
 const RECENT_TTL_MS = 3 * 24 * 60 * 60 * 1000;
+const RECENT_SET_MS = 90 * 24 * 60 * 60 * 1000;
 const memRosters = new Map<string, RosterCard[]>();
+/** Quando cada roster em memória foi gerado (para saber se um set recente precisa ser atualizado). */
+const memTs = new Map<string, number>();
 const inFlight = new Map<string, Promise<RosterCard[] | null>>();
 
-function readStored(code: string, releasedAt?: string): RosterCard[] | null {
+// Índice embutido no app (scripts/build-set-rosters.mjs): todos os sets do Arena até o build.
+type BundledCard = [string, number[], string, string];
+const RARITY_BY_CHAR: Record<string, Rarity> = { c: 'common', u: 'uncommon', r: 'rare', m: 'mythic' };
+let bundled: { ts: number; sets: Record<string, BundledCard[]> } | null = null;
+let bundledPromise: Promise<boolean> | null = null;
+const arenaIdToSet = new Map<number, string>();
+
+/** Carrega (uma vez, em chunk separado) o índice embutido de sets. */
+export function ensureBundledRosters(): Promise<boolean> {
+  if (bundled) return Promise.resolve(true);
+  if (!bundledPromise) {
+    bundledPromise = import('../data/setRosters.json')
+      .then((mod) => {
+        const data = (mod.default ?? mod) as unknown as { generatedAt: string; sets: Record<string, BundledCard[]> };
+        bundled = { ts: Date.parse(data.generatedAt) || 0, sets: data.sets };
+        for (const [code, cards] of Object.entries(data.sets)) {
+          for (const card of cards) for (const id of card[1]) arenaIdToSet.set(id, code);
+        }
+        return true;
+      })
+      .catch(() => false);
+  }
+  return bundledPromise;
+}
+
+function fromBundle(code: string): RosterCard[] | null {
+  const cards = bundled?.sets[code];
+  if (!cards || cards.length === 0) return null;
+  return cards.map(([n, ids, r, c]) => ({ n, ids, r: RARITY_BY_CHAR[r] || 'common', c }));
+}
+
+function readStored(code: string): StoredRoster | null {
   try {
     const raw = localStorage.getItem(ROSTER_KEY_PREFIX + code);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as StoredRoster;
-    if (!Array.isArray(parsed.cards) || parsed.cards.length === 0) return null;
-    // Sets recentes ainda ganham cartas na Scryfall; sets antigos não mudam mais.
-    const isRecent = !releasedAt || Date.now() - Date.parse(releasedAt) < 90 * 24 * 60 * 60 * 1000;
-    if (isRecent && Date.now() - parsed.ts > RECENT_TTL_MS) return null;
-    return parsed.cards;
+    return Array.isArray(parsed.cards) && parsed.cards.length > 0 ? parsed : null;
   } catch {
     return null;
   }
 }
 
-export function getCachedRoster(code: string, releasedAt?: string): RosterCard[] | null {
+/** Melhor roster disponível sem rede (memória, aparelho ou índice embutido), mesmo que antigo. */
+export function getCachedRoster(code: string): RosterCard[] | null {
   const upper = code.toUpperCase();
   const mem = memRosters.get(upper);
   if (mem) return mem;
-  const stored = readStored(upper, releasedAt);
-  if (stored) memRosters.set(upper, stored);
-  return stored;
+  const stored = readStored(upper);
+  const bundleTs = bundled?.sets[upper] ? bundled.ts : -1;
+  if (stored && stored.ts >= bundleTs) {
+    memRosters.set(upper, stored.cards);
+    memTs.set(upper, stored.ts);
+    return stored.cards;
+  }
+  const fromIdx = fromBundle(upper);
+  if (fromIdx) {
+    memRosters.set(upper, fromIdx);
+    memTs.set(upper, bundleTs);
+    return fromIdx;
+  }
+  return null;
+}
+
+/** Sets recentes ainda ganham cartas na Scryfall; sets antigos não mudam mais. */
+export function isRosterStale(code: string, releasedAt?: string): boolean {
+  const upper = code.toUpperCase();
+  if (!getCachedRoster(upper)) return true;
+  const isRecent = !releasedAt || Date.now() - Date.parse(releasedAt) < RECENT_SET_MS;
+  return isRecent && Date.now() - (memTs.get(upper) || 0) > RECENT_TTL_MS;
 }
 
 function cardColors(c: any): string[] {
@@ -139,8 +189,7 @@ export async function loadRoster(
   opts: { printedSize?: number; releasedAt?: string } = {}
 ): Promise<RosterCard[] | null> {
   const upper = code.toUpperCase();
-  const cached = getCachedRoster(upper, opts.releasedAt);
-  if (cached) return cached;
+  if (!isRosterStale(upper, opts.releasedAt)) return getCachedRoster(upper);
   const pending = inFlight.get(upper);
   if (pending) return pending;
 
@@ -148,15 +197,17 @@ export async function loadRoster(
     .then((cards) => {
       if (cards && cards.length > 0) {
         memRosters.set(upper, cards);
+        memTs.set(upper, Date.now());
         try {
           localStorage.setItem(ROSTER_KEY_PREFIX + upper, JSON.stringify({ ts: Date.now(), cards } satisfies StoredRoster));
         } catch {
           // sem espaço: fica só em memória nesta sessão
         }
       }
-      return cards;
+      // Sem rede: continua com o que já tinha (índice embutido ou cópia antiga).
+      return cards && cards.length > 0 ? cards : getCachedRoster(upper) || cards;
     })
-    .catch(() => null)
+    .catch(() => getCachedRoster(upper))
     .finally(() => inFlight.delete(upper));
   inFlight.set(upper, p);
   return p;
@@ -173,6 +224,8 @@ export interface OwnershipIndex {
  * enquanto ele não chega, o fallback por nome aponta para outra edição e é ignorado.
  */
 export function setOfEntry(e: LocalCardEntry): string {
+  const byIndex = e.grpId ? arenaIdToSet.get(Number(e.grpId)) : undefined;
+  if (byIndex) return byIndex;
   if (!e.meta?.set) return '';
   if (e.grpId && Number(e.meta.arena_id) !== Number(e.grpId)) return '';
   return e.meta.set.toUpperCase();

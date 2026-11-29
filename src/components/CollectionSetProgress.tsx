@@ -10,7 +10,9 @@ import { ManaIcon } from './ManaSymbols';
 import {
   buildOwnershipIndex,
   computeSetCompletion,
+  ensureBundledRosters,
   getCachedRoster,
+  isRosterStale,
   setOfEntry,
   loadRoster,
   RARITIES,
@@ -120,9 +122,22 @@ export const CollectionSetProgress: React.FC<CollectionSetProgressProps> = ({
   const [expanded, setExpanded] = useState(false);
   const [rosterTick, setRosterTick] = useState(0);
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
+  const [bundleReady, setBundleReady] = useState(false);
+
+  // Índice de sets embutido no app: lista e progresso aparecem sem esperar a rede.
+  useEffect(() => {
+    let alive = true;
+    ensureBundledRosters().then(() => {
+      if (alive) setBundleReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // Sets em que o jogador tem cartas (pela impressão que o Arena registrou).
   const setRows = useMemo<SetRow[]>(() => {
+    void bundleReady; // com o índice, o set de cada grpId fica conhecido na hora
     const owned = new Set<string>();
     for (const e of entries) {
       const code = setOfEntry(e);
@@ -146,17 +161,18 @@ export const CollectionSetProgress: React.FC<CollectionSetProgressProps> = ({
       });
     }
     return rows.sort((a, b) => b.releasedAt.localeCompare(a.releasedAt));
-  }, [entries, sets]);
+  }, [entries, sets, bundleReady]);
 
-  // Baixa (uma vez, fica salvo no aparelho) a lista de cartas de cada set, começando pelo selecionado.
+  // Só vai à rede para sets ausentes do índice (lançados depois do build) ou recentes desatualizados.
   useEffect(() => {
+    if (!bundleReady) return;
     let cancelled = false;
     const active = activeSetCode.toUpperCase();
     const queue = [...setRows].sort((a, b) => Number(b.code === active) - Number(a.code === active));
     (async () => {
       for (const row of queue) {
         if (cancelled) return;
-        if (getCachedRoster(row.code, row.releasedAt)) continue;
+        if (!isRosterStale(row.code, row.releasedAt)) continue;
         const roster = await loadRoster(row.code, { printedSize: row.printedSize, releasedAt: row.releasedAt });
         if (cancelled) return;
         if (!roster || roster.length === 0) setFailed((prev) => new Set(prev).add(row.code));
@@ -166,15 +182,16 @@ export const CollectionSetProgress: React.FC<CollectionSetProgressProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [setRows, activeSetCode]);
+  }, [setRows, activeSetCode, bundleReady]);
 
-  const index = useMemo(() => buildOwnershipIndex(entries), [entries]);
+  // bundleReady: setOfEntry passa a resolver o set pelo índice
+  const index = useMemo(() => buildOwnershipIndex(entries), [entries, bundleReady]);
 
   const completions = useMemo(() => {
     void rosterTick; // recalcula quando chega um roster novo
     const map = new Map<string, SetCompletion>();
     for (const row of setRows) {
-      const roster = getCachedRoster(row.code, row.releasedAt);
+      const roster = getCachedRoster(row.code);
       if (roster && roster.length > 0) map.set(row.code, computeSetCompletion(row.code, roster, index));
     }
     return map;
