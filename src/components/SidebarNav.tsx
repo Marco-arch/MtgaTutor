@@ -33,7 +33,8 @@ export type AppTabId =
   | 'account_dashboard'
   | 'life_counter'
   | 'syntax'
-  | 'sync_offline';
+  | 'sync_offline'
+  | 'tour';
 
 interface SidebarNavProps {
   activeTab: AppTabId;
@@ -201,6 +202,14 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           id: 'sync_offline',
           label: 'Sync & Offline',
           Icon: Cloud,
+          accent: 'text-zinc-400',
+          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
+          indicator: 'bg-accent-400',
+        },
+        {
+          id: 'tour',
+          label: 'Tour do app',
+          Icon: Compass,
           accent: 'text-zinc-400',
           activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
           indicator: 'bg-accent-400',

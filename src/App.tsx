@@ -36,6 +36,7 @@ import { PlaytestModal } from './components/PlaytestModal';
 import { ExportModal } from './components/ExportModal';
 import { CardDetailModal } from './components/CardDetailModal';
 import { CollectionModal } from './components/CollectionModal';
+import { OnboardingModal, isOnboardingDone } from './components/OnboardingModal';
 import { CollectionView } from './components/CollectionView';
 import { BrawlRecommenderView } from './components/BrawlRecommenderView';
 import { VaultOptimizerModal } from './components/VaultOptimizerModal';
@@ -100,6 +101,10 @@ export function App() {
   const [showCollection, setShowCollection] = React.useState(false);
   const [showVault, setShowVault] = React.useState(false);
   const [showLifeCounter, setShowLifeCounter] = React.useState(false);
+  // Tour de primeira abertura: só para quem ainda não tem coleção (usuários antigos não são interrompidos).
+  const [showOnboarding, setShowOnboarding] = React.useState<boolean>(
+    () => !isOnboardingDone() && !localStorage.getItem('mtgatutor_player_collection_v1')
+  );
   const [showImport, setShowImport] = React.useState(false);
   const [playtestTarget, setPlaytestTarget] = React.useState<Deck | null>(null);
   const [exportTarget, setExportTarget] = React.useState<Deck | null>(null);
@@ -594,6 +599,11 @@ export function App() {
               setShowLifeCounter(true);
               return;
             }
+            if (tab === 'tour') {
+              setShowOnboarding(true);
+              setMobileMenuOpen(false);
+              return;
+            }
             setActiveDeck(null);
             setActiveTab(tab);
           }}
@@ -984,6 +994,19 @@ export function App() {
           collection={collection}
           onClose={() => setShowVault(false)}
           onOpenCollection={() => setShowCollection(true)}
+        />
+      )}
+
+      {showOnboarding && (
+        <OnboardingModal
+          onClose={action => {
+            setShowOnboarding(false);
+            if (action === 'sync' || action === 'explore') {
+              setActiveDeck(null);
+              setActiveTab(action === 'sync' ? 'sync_offline' : 'explore');
+              window.scrollTo({ top: 0 });
+            }
+          }}
         />
       )}
 
