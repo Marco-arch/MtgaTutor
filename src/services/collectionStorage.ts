@@ -14,11 +14,20 @@ export function getSavedPcSyncAddress(): string {
   return localStorage.getItem(PC_SYNC_ADDR_KEY) || '';
 }
 
-export function savePlayerCollection(collection: PlayerCollection): void {
+/**
+ * Salva somando à coleção existente (nunca regride): quantidades ficam no máximo entre a atual e a
+ * nova, nomes já resolvidos são mantidos e um inventário vazio (log sem saldos) não zera curingas.
+ * Retorna a coleção efetivamente salva.
+ */
+export function savePlayerCollection(collection: PlayerCollection): PlayerCollection {
+  let toSave = collection;
   try {
     const existing = getPlayerCollection();
-    let toSave = collection;
-    if (existing && existing.cards && Object.keys(existing.cards).length > Object.keys(collection.cards || {}).length) {
+    const inv = collection.inventory;
+    const incomingHasInventory = Boolean(
+      inv && (inv.wcCommon || inv.wcUncommon || inv.wcRare || inv.wcMythic || inv.gold || inv.gems || inv.vaultProgress)
+    );
+    if (existing && existing.cards && Object.keys(existing.cards).length > 0) {
       const mergedCards: Record<string, number> = { ...existing.cards };
       for (const [id, qty] of Object.entries(collection.cards || {})) {
         mergedCards[id] = Math.max(mergedCards[id] || 0, qty);
@@ -34,6 +43,8 @@ export function savePlayerCollection(collection: PlayerCollection): void {
       }
       toSave = {
         ...collection,
+        inventory: incomingHasInventory ? collection.inventory : existing.inventory,
+        accountName: collection.accountName || existing.accountName,
         cards: mergedCards,
         cardNames: mergedNames,
         totalUniqueCards: Object.keys(mergedCards).length,
@@ -62,6 +73,7 @@ export function savePlayerCollection(collection: PlayerCollection): void {
   } catch (err) {
     console.error('Falha ao salvar acervo no localStorage:', err);
   }
+  return toSave;
 }
 
 export function getPlayerCollection(): PlayerCollection | null {

@@ -509,6 +509,26 @@ export async function downloadScryfallBulkCatalog(
   return status;
 }
 
+/** Quantas imagens do pacote instalado ainda faltam (mesma regra de chave do download incremental). */
+export async function getOfflinePendingImages(
+  version: 'small' | 'normal'
+): Promise<{ total: number; missing: number }> {
+  const [cards, keys] = await Promise.all([getAllOfflineCardsFromDb(), getAllOfflineImageKeys()]);
+  let total = 0;
+  let missing = 0;
+  for (const card of cards) {
+    const hasUrl =
+      card.image_uris?.[version] ||
+      card.image_uris?.normal ||
+      card.card_faces?.[0]?.image_uris?.[version] ||
+      card.card_faces?.[0]?.image_uris?.normal;
+    if (!hasUrl) continue;
+    total++;
+    if (!keys.has(`${card.nameKey}|${version}`)) missing++;
+  }
+  return { total, missing };
+}
+
 export async function downloadFullOfflinePackage(
   scope: OfflineCatalogScope,
   version: 'small' | 'normal',
@@ -527,7 +547,18 @@ export async function downloadFullOfflinePackage(
     signal
   );
 
-  const label = `${scope === 'arena' ? 'Base Arena' : 'Base Global'} ${version === 'small' ? 'Lite' : 'HD'}`;
+  const label = `${scope === 'arena' ? 'Cartas do Arena' : 'Todas as cartas'} (${version === 'small' ? 'leve' : 'HD'})`;
+
+  // Registra o modo já agora (incompleto): se o download for cancelado, a tela mostra o que falta.
+  {
+    const metaDb = await openOfflineDb();
+    await new Promise<void>((resolve) => {
+      const tx = metaDb.transaction(STORE_META, 'readwrite');
+      tx.objectStore(STORE_META).put({ id: 'status', scope, version, scryfallUpdatedAt, complete: false, updatedAt: Date.now() });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  }
 
   // Pre-filter in 1 fast IndexedDB key scan (<50ms) so we ONLY download missing/new images!
   const existingImageKeys = await getAllOfflineImageKeys();

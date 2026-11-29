@@ -14,6 +14,7 @@ import {
   Download,
   Copy,
   Sparkles,
+  ChevronDown,
 } from 'lucide-react';
 import { MtgaGoldIcon, MtgaGemIcon, MtgaRarityIcon } from './MtgaCurrencyIcons';
 import { useModalScrollLock } from '../hooks/useModalScrollLock';
@@ -44,6 +45,7 @@ import {
   clearOfflineData,
   downloadFullOfflinePackage,
   getOfflineStatus,
+  getOfflinePendingImages,
   type OfflineCatalogScope,
   type OfflineProgress,
   type OfflineStatus,
@@ -97,14 +99,38 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
   const [isWatchingLog, setIsWatchingLog] = React.useState(() => isWatchingPcLog());
   const [isQuickBusy, setIsQuickBusy] = React.useState(false);
   const [showLogGuide, setShowLogGuide] = React.useState(false);
+  const [showAdvanced, setShowAdvanced] = React.useState(false);
+  const [showModePicker, setShowModePicker] = React.useState(false);
+  const [pickScope, setPickScope] = React.useState<OfflineCatalogScope>('arena');
+  const [pickVersion, setPickVersion] = React.useState<'small' | 'normal'>('small');
+  const [pendingImages, setPendingImages] = React.useState<{ total: number; missing: number } | null>(null);
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const backupInputRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
-    getOfflineStatus().then(setOfflineStatus);
+    getOfflineStatus().then((st) => {
+      setOfflineStatus(st);
+      if (st.scope) setPickScope(st.scope);
+      if (st.version) setPickVersion(st.version);
+    });
     checkOfflineUpdateAvailable().then((res) => setHasScryfallUpdate(res.hasUpdate));
   }, []);
+
+  // Conta quantas imagens do pacote instalado ainda faltam (só a diferença será baixada).
+  React.useEffect(() => {
+    if (offlineStatus.cardCount === 0 || !offlineStatus.scope) {
+      setPendingImages(null);
+      return;
+    }
+    let alive = true;
+    getOfflinePendingImages(offlineStatus.version === 'normal' ? 'normal' : 'small').then((r) => {
+      if (alive) setPendingImages(r);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [offlineStatus.cardCount, offlineStatus.imageCount, offlineStatus.scope, offlineStatus.version]);
 
   const handleSaveCloudToken = () => {
     const raw = cloudInput.trim();
@@ -178,35 +204,35 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
     }
   };
 
-  const handleDownloadOfflinePackage = async (scope: OfflineCatalogScope, version: 'small' | 'normal') => {
+  const handleDownloadOfflinePackage = async (scope: OfflineCatalogScope, version: 'small' | 'normal'): Promise<boolean> => {
     offlineAbortRef.current?.abort();
     const ctrl = new AbortController();
     offlineAbortRef.current = ctrl;
     setIsOfflineBusy(true);
     setStatusMessage(null);
-    const label = `${scope === 'arena' ? 'Base Arena' : 'Base Global'} ${version === 'small' ? 'Lite' : 'HD'}`;
+    const label = `${scope === 'arena' ? 'Cartas do Arena' : 'Todas as cartas'} (${version === 'small' ? 'leve' : 'HD'})`;
     try {
       const st = await downloadFullOfflinePackage(scope, version, setOfflineProgress, ctrl.signal);
       setOfflineStatus(st);
       setHasScryfallUpdate(false);
-      if (st.alreadyUpToDate && st.newImagesDownloaded === 0) {
-        setStatusMessage({
-          type: 'success',
-          text: `✓ ${label} já está 100% instalada e atualizada (nenhuma carta ou imagem nova para baixar).`,
-        });
-      } else {
-        setStatusMessage({
-          type: 'success',
-          text: `${label} concluída! ${st.cardCount.toLocaleString('pt-BR')} cartas e ${st.imageCount.toLocaleString('pt-BR')} imagens salvas offline (${(st.newImagesDownloaded ?? 0).toLocaleString('pt-BR')} novas baixadas agora).`,
-        });
-      }
+      const novas = st.newImagesDownloaded ?? 0;
+      setStatusMessage({
+        type: 'success',
+        text:
+          novas === 0
+            ? `✓ ${label}: já estava tudo baixado.`
+            : `✓ ${label}: ${novas.toLocaleString('pt-BR')} imagens novas baixadas. Total offline: ${st.cardCount.toLocaleString('pt-BR')} cartas.`,
+      });
+      return true;
     } catch (err: any) {
       if (err?.name !== 'AbortError') {
         setStatusMessage({ type: 'error', text: err.message || `Erro ao baixar ${label}.` });
       }
+      return false;
     } finally {
       setIsOfflineBusy(false);
       setOfflineProgress(null);
+      setOfflineStatus(await getOfflineStatus());
     }
   };
 
@@ -335,12 +361,16 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
       }
 
       setShowLogGuide(false);
-      savePlayerCollection(parsed);
-      onCollectionUpdated(parsed);
-      resolveCollectionCardNames(parsed).catch(() => {});
+      const before = getPlayerCollection()?.totalUniqueCards ?? 0;
+      const merged = savePlayerCollection(parsed);
+      onCollectionUpdated(merged);
+      resolveCollectionCardNames(merged).catch(() => {});
+      const added = Math.max(0, merged.totalUniqueCards - before);
       setStatusMessage({
         type: 'success',
-        text: `Player.log importado! ${parsed.totalUniqueCards.toLocaleString('pt-BR')} cartas únicas carregadas.`,
+        text: `✓ Coleção atualizada: ${merged.totalUniqueCards.toLocaleString('pt-BR')} cartas${
+          added > 0 ? ` (+${added.toLocaleString('pt-BR')} novas)` : ''
+        }${hasInventory ? ', curingas e saldos' : ''} atualizados.`,
       });
     } catch (err: any) {
       setStatusMessage({ type: 'error', text: err.message || 'Erro ao processar o arquivo Player.log.' });
@@ -448,24 +478,35 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
     setStatusMessage({ type: 'success', text: 'Dados da conta desconectados deste aparelho.' });
   };
 
+  const fmtDate = (iso?: string | number | null) => {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  };
+  const offlineInstalled = offlineStatus.cardCount > 0 && Boolean(offlineStatus.scope);
+  const modeLabel = (scope: OfflineCatalogScope | null | undefined, version: 'small' | 'normal' | null | undefined) =>
+    `${scope === 'global' ? 'Todas as cartas' : 'Só cartas do Arena'} · ${version === 'normal' ? 'HD' : 'Leve'}`;
+  const missingImgs = pendingImages?.missing ?? 0;
+  const hasPending = offlineInstalled && (hasScryfallUpdate || missingImgs > 0 || !offlineStatus.complete);
+  const pendingLabel = [
+    hasScryfallUpdate ? 'catálogo novo' : '',
+    missingImgs > 0 ? `${missingImgs.toLocaleString('pt-BR')} imagens` : '',
+  ]
+    .filter(Boolean)
+    .join(' + ');
+  const inv = collection?.inventory;
+
   const innerCard = (
     <div
       className={
         inline
-          ? 'bg-surface border border-white/[0.08] rounded-2xl w-full max-w-4xl mx-auto flex flex-col shadow-xl overflow-hidden'
+          ? 'bg-surface border border-white/[0.08] rounded-2xl w-full max-w-2xl mx-auto flex flex-col shadow-xl overflow-hidden'
           : 'bg-surface border border-white/[0.08] rounded-xl w-full max-w-md max-h-[90vh] flex flex-col shadow-2xl overflow-hidden my-auto'
       }
     >
-      {/* Header */}
       <div className="px-4 py-3.5 border-b border-white/[0.06] flex items-center justify-between">
-        <div>
-          <h2 className="text-sm font-bold text-white tracking-tight">
-            Sync & Acesso Offline (Conta MTGA)
-          </h2>
-          <p className="text-[11px] text-zinc-400">
-            Sincronize PC ↔ Celular e gerencie as bases offline de cartas e imagens
-          </p>
-        </div>
+        <h2 className="text-sm font-bold text-white tracking-tight">Coleção & Offline</h2>
         {!inline && onClose && (
           <button
             onClick={onClose}
@@ -476,25 +517,313 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
         )}
       </div>
 
-      {/* Content Body */}
-      <div className={inline ? 'p-4 sm:p-5 space-y-5' : 'p-4 overflow-y-auto space-y-4'}>
-          {statusMessage && (
-            <div
-              className={`p-3 rounded-lg text-xs flex items-start gap-2 border ${
-                statusMessage.type === 'success'
-                  ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-200'
-                  : 'bg-red-950/40 border-red-500/30 text-red-200'
-              }`}
-            >
-              {statusMessage.type === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+      <div className={inline ? 'p-4 sm:p-5 space-y-4' : 'p-4 overflow-y-auto space-y-4'}>
+        {statusMessage && (
+          <div
+            className={`p-3 rounded-lg text-xs flex items-start gap-2 border ${
+              statusMessage.type === 'success'
+                ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-200'
+                : 'bg-red-950/40 border-red-500/30 text-red-200'
+            }`}
+          >
+            {statusMessage.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+            ) : (
+              <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+            )}
+            <span className="leading-relaxed">{statusMessage.text}</span>
+          </div>
+        )}
+
+        {/* 1) Coleção */}
+        <section className="p-3.5 bg-elevated border border-white/[0.07] rounded-xl space-y-3">
+          <input type="file" ref={fileInputRef} onChange={handleFileSelect} accept=".log,.txt" className="hidden" />
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <span className="text-[11px] uppercase font-semibold text-zinc-500 flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5" /> Sua coleção
+              </span>
+              {collection ? (
+                <>
+                  <div className="text-lg font-bold text-white leading-tight">
+                    {collection.totalUniqueCards.toLocaleString('pt-BR')} cartas
+                  </div>
+                  <div className="text-[11px] text-zinc-400">Atualizada em {fmtDate(collection.lastUpdated)}</div>
+                </>
               ) : (
-                <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                <div className="text-sm text-zinc-300">Nenhuma coleção neste aparelho ainda.</div>
               )}
-              <span className="leading-relaxed">{statusMessage.text}</span>
+            </div>
+            {inv && (
+              <div className="grid grid-cols-4 gap-1.5 text-center shrink-0">
+                {(
+                  [
+                    ['mythic', inv.wcMythic],
+                    ['rare', inv.wcRare],
+                    ['uncommon', inv.wcUncommon],
+                    ['common', inv.wcCommon],
+                  ] as const
+                ).map(([r, n]) => (
+                  <div key={r} className="flex flex-col items-center px-1" title="Curingas">
+                    <MtgaRarityIcon rarity={r} className="w-3 h-3.5" />
+                    <span className="text-xs font-bold text-white">{n}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          {inv && (
+            <div className="flex items-center gap-3 text-[11px] text-zinc-400">
+              <span className="flex items-center gap-1 text-accent-300">
+                <MtgaGoldIcon className="w-3.5 h-3.5" />
+                {inv.gold.toLocaleString('pt-BR')}
+              </span>
+              <span className="flex items-center gap-1 text-sky-300">
+                <MtgaGemIcon className="w-3.5 h-3.5" />
+                {inv.gems.toLocaleString('pt-BR')}
+              </span>
+              <span>Cofre {inv.vaultProgress}%</span>
             </div>
           )}
 
+          <button
+            type="button"
+            disabled={isSyncing}
+            onClick={handlePickLogNoBat}
+            className="w-full py-2.5 px-3 bg-accent-400 hover:bg-accent-300 disabled:opacity-50 text-zinc-950 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+          >
+            {isSyncing ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+            <span>{isSyncing ? 'Lendo Player.log...' : 'Atualizar com Player.log'}</span>
+          </button>
+          <p className="text-[11px] text-zinc-500 leading-relaxed">
+            Soma ao que você já tem, nunca apaga cartas. Atualiza curingas, ouro, gemas e cartas dos decks jogados.{' '}
+            <button type="button" onClick={() => setShowLogGuide((s) => !s)} className="text-accent-300 hover:underline">
+              {showLogGuide ? 'Fechar ajuda' : 'Onde fica o arquivo?'}
+            </button>
+          </p>
+
+          {isWatchingLog && (
+            <div className="flex items-center justify-between text-[11px] text-emerald-300">
+              <span>● Acompanhando o Player.log a cada 15 s</span>
+              <button
+                type="button"
+                onClick={() => {
+                  stopPcLogWatcher();
+                  setIsWatchingLog(false);
+                }}
+                className="text-zinc-400 hover:text-white underline"
+              >
+                Parar
+              </button>
+            </div>
+          )}
+
+          {showLogGuide && (
+            <div className="p-3 rounded-lg bg-zinc-950/90 border border-white/[0.08] text-[11px] text-zinc-300 space-y-1.5">
+              <p>
+                No PC fica em{' '}
+                <code className="text-zinc-200 bg-black/40 px-1 rounded break-all">
+                  %USERPROFILE%\AppData\LocalLow\Wizards Of The Coast\MTGA\Player.log
+                </code>{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText('%USERPROFILE%\\AppData\\LocalLow\\Wizards Of The Coast\\MTGA');
+                    setStatusMessage({ type: 'success', text: 'Caminho da pasta copiado.' });
+                  }}
+                  className="inline-flex items-center gap-0.5 text-accent-300 hover:underline"
+                >
+                  <Copy className="w-3 h-3" /> copiar
+                </button>
+              </p>
+              <p>No celular: mande o arquivo para o aparelho (Drive, cabo, Telegram) e escolha-o aqui.</p>
+              <p>
+                Se vier vazio: no MTGA, <strong>Opções → Conta → Registros Detalhados</strong>, reinicie o jogo e abra a
+                Coleção uma vez.
+              </p>
+              <p className="text-zinc-500">
+                O Player.log não traz a coleção inteira, só o que o jogo registra. Para a base completa use “Puxar do
+                PC” em Avançado de vez em quando.
+              </p>
+            </div>
+          )}
+        </section>
+
+        {/* 2) Offline */}
+        <section className="p-3.5 bg-elevated border border-white/[0.07] rounded-xl space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] uppercase font-semibold text-zinc-500 flex items-center gap-1.5">
+              <Database className="w-3.5 h-3.5" /> Acesso offline
+            </span>
+            {offlineInstalled && !hasPending && (
+              <span className="text-[11px] text-emerald-300 flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Tudo baixado
+              </span>
+            )}
+            {hasPending && (
+              <span className="text-[11px] text-amber-300 text-right">Pendente: {pendingLabel || 'concluir download'}</span>
+            )}
+          </div>
+
+          {offlineInstalled ? (
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="p-2 bg-zinc-900/60 rounded-lg">
+                <div className="text-[10px] text-zinc-500">Modo</div>
+                <div className="text-[11px] font-semibold text-white leading-tight">
+                  {modeLabel(offlineStatus.scope, offlineStatus.version)}
+                </div>
+              </div>
+              <div className="p-2 bg-zinc-900/60 rounded-lg">
+                <div className="text-[10px] text-zinc-500">Cartas</div>
+                <div className="text-sm font-bold text-white">{offlineStatus.cardCount.toLocaleString('pt-BR')}</div>
+              </div>
+              <div className="p-2 bg-zinc-900/60 rounded-lg">
+                <div className="text-[10px] text-zinc-500">Imagens</div>
+                <div className="text-sm font-bold text-white">
+                  {pendingImages
+                    ? `${(pendingImages.total - pendingImages.missing).toLocaleString('pt-BR')}/${pendingImages.total.toLocaleString('pt-BR')}`
+                    : offlineStatus.imageCount.toLocaleString('pt-BR')}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <p className="text-[11px] text-zinc-400">Nada baixado. Sem internet o app não consegue mostrar cartas nem imagens.</p>
+          )}
+          {offlineInstalled && offlineStatus.updatedAt && (
+            <div className="text-[11px] text-zinc-500">Última atualização: {fmtDate(offlineStatus.updatedAt)}</div>
+          )}
+
+          {offlineProgress && (
+            <div className="space-y-1 bg-zinc-950/70 border border-white/[0.06] rounded-lg p-2">
+              <div className="flex items-center justify-between text-[11px] text-zinc-300">
+                <span className="truncate">{offlineProgress.message}</span>
+                <button
+                  type="button"
+                  onClick={() => offlineAbortRef.current?.abort()}
+                  className="text-red-400 hover:underline ml-2 shrink-0"
+                >
+                  Cancelar
+                </button>
+              </div>
+              <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-accent-500 transition-all"
+                  style={{
+                    width: `${Math.min(100, Math.round((offlineProgress.current / Math.max(1, offlineProgress.total)) * 100))}%`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {hasPending && !showModePicker && !isOfflineBusy && (
+            <button
+              type="button"
+              disabled={isOfflineBusy}
+              onClick={() =>
+                handleDownloadOfflinePackage(offlineStatus.scope || 'arena', offlineStatus.version === 'normal' ? 'normal' : 'small')
+              }
+              className="w-full py-2.5 px-3 bg-accent-400 hover:bg-accent-300 disabled:opacity-50 text-zinc-950 rounded-lg text-xs font-bold flex items-center justify-center gap-2"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Baixar só o que falta{pendingLabel ? ` (${pendingLabel})` : ''}</span>
+            </button>
+          )}
+
+          {(!offlineInstalled || showModePicker) && (
+            <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-1.5">
+                {(
+                  [
+                    ['arena', 'Só cartas do Arena'],
+                    ['global', 'Todas as cartas'],
+                  ] as const
+                ).map(([v, label]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setPickScope(v)}
+                    className={`py-1.5 rounded-lg text-[11px] font-medium border ${
+                      pickScope === v
+                        ? 'bg-accent-500/20 border-accent-500/50 text-accent-100'
+                        : 'bg-zinc-900 border-white/[0.08] text-zinc-300'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+                {(
+                  [
+                    ['small', 'Imagens leves'],
+                    ['normal', 'Imagens HD'],
+                  ] as const
+                ).map(([v, label]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setPickVersion(v)}
+                    className={`py-1.5 rounded-lg text-[11px] font-medium border ${
+                      pickVersion === v
+                        ? 'bg-accent-500/20 border-accent-500/50 text-accent-100'
+                        : 'bg-zinc-900 border-white/[0.08] text-zinc-300'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                disabled={isOfflineBusy}
+                onClick={async () => {
+                  const ok = await handleDownloadOfflinePackage(pickScope, pickVersion);
+                  if (ok) setShowModePicker(false);
+                }}
+                className="w-full py-2.5 px-3 bg-accent-400 hover:bg-accent-300 disabled:opacity-50 text-zinc-950 rounded-lg text-xs font-bold flex items-center justify-center gap-2"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Baixar: {modeLabel(pickScope, pickVersion)}</span>
+              </button>
+              <p className="text-[10px] text-zinc-500">Só baixa o que ainda não está no aparelho.</p>
+            </div>
+          )}
+
+          {offlineInstalled && (
+            <div className="flex items-center justify-between text-[11px]">
+              <button
+                type="button"
+                disabled={isOfflineBusy}
+                onClick={() => setShowModePicker((s) => !s)}
+                className="text-accent-300 hover:underline disabled:opacity-50"
+              >
+                {showModePicker ? 'Cancelar troca' : 'Trocar modo'}
+              </button>
+              <button
+                type="button"
+                disabled={isOfflineBusy}
+                onClick={handleClearOffline}
+                className="text-zinc-500 hover:text-red-400 flex items-center gap-1 disabled:opacity-50"
+              >
+                <Trash2 className="w-3 h-3" /> Apagar offline
+              </button>
+            </div>
+          )}
+        </section>
+
+        {/* 3) Avançado */}
+        <section className="border border-white/[0.06] rounded-xl">
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((s) => !s)}
+            className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs text-zinc-300 hover:text-white"
+          >
+            <span className="text-left">
+              Avançado <span className="text-zinc-500">· PC Wi-Fi, código, nuvem, backup</span>
+            </span>
+            <ChevronDown className={`w-4 h-4 transition-transform ${showAdvanced ? 'rotate-180' : ''}`} />
+          </button>
+          {showAdvanced && (
+            <div className="px-3.5 pb-3.5 space-y-4">
           {/* PC Wi-Fi Sync */}
           <form onSubmit={handlePcSync} className="p-3.5 bg-elevated border border-white/[0.07] rounded-xl space-y-3">
             <div className="flex items-center justify-between">
@@ -504,7 +833,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
               </span>
             </div>
             <p className="text-[11px] text-zinc-400 leading-relaxed">
-              Execute <code className="text-zinc-200 bg-black/40 px-1 py-0.5 rounded">Iniciar-Sync.bat</code> no Windows com o MTGA (Detailed Logs) e digite o IP exibido abaixo:
+              Puxa a coleção <strong>completa</strong> (com nomes e decks) direto do PC, com o MtgaTutor-Sync aberto lá. Digite o IP que ele mostra:
             </p>
 
             <div className="flex gap-2">
@@ -525,87 +854,6 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
               </button>
             </div>
           </form>
-
-          {/* Direct Player.log picker (No .bat needed on PC!) */}
-          <div className="p-3.5 rounded-xl bg-emerald-950/20 border border-emerald-500/30 space-y-2.5">
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleFileSelect}
-              accept=".log,.txt"
-              className="hidden"
-            />
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
-                <Upload className="w-3.5 h-3.5" />
-                Ler Player.log no PC (Sem precisar de .bat)
-              </span>
-              <button
-                type="button"
-                onClick={() => setShowLogGuide((s) => !s)}
-                className="text-[11px] text-emerald-300/80 hover:text-emerald-200 underline whitespace-nowrap shrink-0"
-              >
-                {showLogGuide ? 'Ocultar guia' : 'Ajuda / Passo a passo'}
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={isSyncing}
-                onClick={handlePickLogNoBat}
-                className="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-colors"
-              >
-                <Upload className="w-3.5 h-3.5" />
-                <span>Procurar Player.log no PC</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.clipboard?.writeText(
-                    '%USERPROFILE%\\AppData\\LocalLow\\Wizards Of The Coast\\MTGA'
-                  );
-                  setStatusMessage({
-                    type: 'success',
-                    text: 'Caminho da pasta MTGA copiado! Cole na barra de endereço ao abrir o arquivo.',
-                  });
-                }}
-                className="py-2 px-2.5 bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-zinc-300 rounded-lg text-[11px] flex items-center gap-1"
-                title="Copiar caminho da pasta do MTGA no Windows"
-              >
-                <Copy className="w-3 h-3" />
-                <span>Copiar Pasta</span>
-              </button>
-            </div>
-
-            {isWatchingLog && (
-              <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-emerald-950/50 border border-emerald-500/30 text-[11px] text-emerald-300">
-                <span>● Ao Vivo: monitorando alterações do Player.log automaticamente</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopPcLogWatcher();
-                    setIsWatchingLog(false);
-                  }}
-                  className="text-zinc-400 hover:text-white underline"
-                >
-                  Pausar
-                </button>
-              </div>
-            )}
-
-            {showLogGuide && (
-              <div className="p-3 rounded-lg bg-zinc-950/90 border border-accent-500/30 text-[11px] text-zinc-300 space-y-1">
-                <div className="font-bold text-accent-300 mb-1">
-                  Passo a passo caso o Player.log não apareça ou venha vazio:
-                </div>
-                <p>1. Abra o <strong>MTG Arena</strong> no PC.</p>
-                <p>2. Vá em <strong>Opções (engrenagem) → Conta → Ative "Registros Detalhados (Plugin)"</strong>.</p>
-                <p>3. <strong>Feche o MTG Arena</strong> e <strong>abra novamente</strong> para gravar o log.</p>
-                <p>4. Entre na aba <strong>Coleção</strong> (para registrar suas cartas) e clique em <strong>Procurar Player.log no PC</strong> acima.</p>
-              </div>
-            )}
-          </div>
-
           {/* Zero-token 6-char Quick Pair Sync (PC <-> Mobile) */}
           <div className="pt-2 border-t border-white/[0.06] space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -755,95 +1003,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
             )}
           </div>
 
-          {/* Offline Access Manager (IndexedDB + Image Cache) */}
-          <div className="pt-2 border-t border-white/[0.06] space-y-2.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
-                <Database className="w-4 h-4 text-accent-400" />
-                <span>Acesso Offline (IndexedDB + Imagens)</span>
-              </div>
-              <span className="text-[11px] text-zinc-400">
-                {offlineStatus.cardCount.toLocaleString('pt-BR')} cartas • {offlineStatus.imageCount.toLocaleString('pt-BR')} imgs
-              </span>
-            </div>
-
-            {hasScryfallUpdate && offlineStatus.cardCount > 0 && (
-              <div className="px-2.5 py-1.5 rounded-lg bg-accent-500/15 border border-accent-500/30 text-[11px] text-accent-200 flex items-center justify-between">
-                <span>Nova atualização do Scryfall disponível! Toque na sua base para baixar apenas as cartas novas.</span>
-              </div>
-            )}
-            {!hasScryfallUpdate && offlineStatus.complete && offlineStatus.cardCount > 0 && (
-              <div className="px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-[11px] text-emerald-300 flex items-center justify-between">
-                <span>
-                  ✓ {offlineStatus.scope === 'global' ? 'Base Global' : 'Base Arena'}{' '}
-                  {offlineStatus.version === 'normal' ? 'HD' : 'Lite'} instalada e atualizada.
-                </span>
-              </div>
-            )}
-
-            {offlineProgress && (
-              <div className="space-y-1 bg-zinc-950/70 border border-white/[0.06] rounded-lg p-2">
-                <div className="flex items-center justify-between text-[11px] text-zinc-300">
-                  <span className="truncate">{offlineProgress.message}</span>
-                  <button
-                    type="button"
-                    onClick={() => offlineAbortRef.current?.abort()}
-                    className="text-red-400 hover:underline ml-2 shrink-0"
-                  >
-                    Cancelar
-                  </button>
-                </div>
-                <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-accent-500 transition-all"
-                    style={{
-                      width: `${Math.min(100, Math.round((offlineProgress.current / Math.max(1, offlineProgress.total)) * 100))}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-1.5">
-              {(
-                [
-                  { scope: 'arena', version: 'small', label: 'Base Arena Lite', border: 'border-accent-500/25', iconColor: 'text-accent-400' },
-                  { scope: 'arena', version: 'normal', label: 'Base Arena HD', border: 'border-accent-500/25', iconColor: 'text-accent-300' },
-                  { scope: 'global', version: 'small', label: 'Base Global Lite', border: 'border-accent-500/25', iconColor: 'text-accent-400' },
-                  { scope: 'global', version: 'normal', label: 'Base Global HD', border: 'border-accent-500/25', iconColor: 'text-accent-300' },
-                ] as const
-              ).map((pkg) => {
-                const isInstalled =
-                  Boolean(offlineStatus.complete) &&
-                  offlineStatus.scope === pkg.scope &&
-                  offlineStatus.version === pkg.version;
-                return (
-                  <button
-                    key={`${pkg.scope}-${pkg.version}`}
-                    type="button"
-                    disabled={isOfflineBusy}
-                    onClick={() => handleDownloadOfflinePackage(pkg.scope, pkg.version)}
-                    className={`py-2 px-2.5 rounded-lg text-[11px] font-medium flex items-center justify-center gap-1.5 disabled:opacity-50 transition-colors ${
-                      isInstalled
-                        ? 'bg-emerald-950/40 hover:bg-emerald-900/40 border border-emerald-500/40 text-emerald-200'
-                        : `bg-zinc-900 hover:bg-zinc-800 border ${pkg.border} text-zinc-100`
-                    }`}
-                  >
-                    {isInstalled ? (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    ) : (
-                      <Download className={`w-3.5 h-3.5 ${pkg.iconColor} shrink-0`} />
-                    )}
-                    <span>{pkg.label}</span>
-                    {isInstalled && (
-                      <span className="text-[11px] px-1 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-bold">
-                        {hasScryfallUpdate ? 'Atualizar' : 'OK'}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+              <div className="pt-2 border-t border-white/[0.06] space-y-2">
             <button
               type="button"
               disabled={isOfflineBusy}
@@ -876,111 +1036,23 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                 Restaurar Backup (.json)
               </button>
             </div>
-            {(offlineStatus.cardCount > 0 || offlineStatus.imageCount > 0) && (
-              <button
-                type="button"
-                disabled={isOfflineBusy}
-                onClick={handleClearOffline}
-                className="text-[11px] text-zinc-500 hover:text-red-400 flex items-center gap-1"
-              >
-                <Trash2 className="w-3 h-3" />
-                <span>Limpar dados offline</span>
-              </button>
-            )}
-          </div>
-
-          {/* Read-only Collection Summary */}
-          {collection && (
-            <div className="pt-2 border-t border-white/[0.06] space-y-3">
-              <div className="flex items-center justify-between text-xs">
-                <div>
-                  <span className="text-[11px] uppercase font-semibold text-zinc-500 block">
-                    Conta Conectada
-                  </span>
-                  <span className="font-bold text-white text-sm">
-                    {collection.accountName || 'Jogador MTGA'}
-                  </span>
-                </div>
-                <div className="text-right">
-                  <span className="text-[11px] text-zinc-500 block">Sincronizado</span>
-                  <span className="text-zinc-300">
-                    {new Date(collection.lastUpdated).toLocaleDateString('pt-BR', {
-                      day: '2-digit',
-                      month: 'short',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </span>
-                </div>
-              </div>
-
-              {/* Wildcards Read-only */}
-              <div className="grid grid-cols-4 gap-2">
-                <div className="p-2 bg-zinc-900/70 border border-white/[0.05] rounded-lg text-center flex flex-col items-center">
-                  <div className="flex items-center gap-1 text-[11px] text-orange-400 font-semibold">
-                    <MtgaRarityIcon rarity="mythic" className="w-3 h-3.5" />
-                    <span>Míticas</span>
-                  </div>
-                  <span className="text-lg font-bold text-white">{collection.inventory.wcMythic}</span>
-                </div>
-                <div className="p-2 bg-zinc-900/70 border border-white/[0.05] rounded-lg text-center flex flex-col items-center">
-                  <div className="flex items-center gap-1 text-[11px] text-accent-300 font-semibold">
-                    <MtgaRarityIcon rarity="rare" className="w-3 h-3.5" />
-                    <span>Raras</span>
-                  </div>
-                  <span className="text-lg font-bold text-white">{collection.inventory.wcRare}</span>
-                </div>
-                <div className="p-2 bg-zinc-900/70 border border-white/[0.05] rounded-lg text-center flex flex-col items-center">
-                  <div className="flex items-center gap-1 text-[11px] text-sky-400 font-semibold">
-                    <MtgaRarityIcon rarity="uncommon" className="w-3 h-3.5" />
-                    <span>Incomuns</span>
-                  </div>
-                  <span className="text-lg font-bold text-white">{collection.inventory.wcUncommon}</span>
-                </div>
-                <div className="p-2 bg-zinc-900/70 border border-white/[0.05] rounded-lg text-center flex flex-col items-center">
-                  <div className="flex items-center gap-1 text-[11px] text-zinc-400 font-semibold">
-                    <MtgaRarityIcon rarity="common" className="w-3 h-3.5" />
-                    <span>Comuns</span>
-                  </div>
-                  <span className="text-lg font-bold text-white">{collection.inventory.wcCommon}</span>
-                </div>
-              </div>
-
-              {/* Currencies */}
-              <div className="grid grid-cols-3 gap-2 text-xs">
-                <div className="p-2 bg-zinc-900/50 border border-white/[0.04] rounded-lg flex items-center justify-center gap-1.5 text-accent-300">
-                  <MtgaGoldIcon className="w-4 h-4" />
-                  <span className="font-semibold">{collection.inventory.gold.toLocaleString('pt-BR')}</span>
-                </div>
-                <div className="p-2 bg-zinc-900/50 border border-white/[0.04] rounded-lg flex items-center justify-center gap-1.5 text-sky-300">
-                  <MtgaGemIcon className="w-4 h-4" />
-                  <span className="font-semibold">{collection.inventory.gems.toLocaleString('pt-BR')}</span>
-                </div>
-                <div className="p-2 bg-zinc-900/50 border border-white/[0.04] rounded-lg flex items-center justify-center gap-1.5 text-zinc-300">
-                  <KeyRound className="w-3.5 h-3.5 text-accent-400" />
-                  <span className="font-semibold">{collection.inventory.vaultProgress}%</span>
-                </div>
-              </div>
-
-              {/* Total & Disconnect */}
-              <div className="flex items-center justify-between text-xs text-zinc-400 pt-1">
-                <span className="flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5" />
-                  {collection.totalUniqueCards.toLocaleString('pt-BR')} cartas únicas ({collection.totalCards.toLocaleString('pt-BR')} cópias)
-                </span>
-                <button
-                  onClick={handleClear}
-                  className="text-zinc-500 hover:text-red-400 flex items-center gap-1 transition-colors"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Desconectar</span>
-                </button>
+                {collection && (
+                  <button
+                    onClick={handleClear}
+                    className="text-[11px] text-zinc-500 hover:text-red-400 flex items-center gap-1 transition-colors"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Remover coleção deste aparelho</span>
+                  </button>
+                )}
               </div>
             </div>
           )}
-        </div>
+        </section>
       </div>
+    </div>
   );
+
 
   if (inline) {
     return innerCard;

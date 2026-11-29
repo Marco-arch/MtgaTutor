@@ -49,9 +49,9 @@ export function startPcLogWatcher(
         parsed.inventory.wcRare > 0;
       if (!hasData) return;
 
-      savePlayerCollection(parsed);
-      onUpdated(parsed);
-      resolveCollectionCardNames(parsed).catch(() => {});
+      const merged = savePlayerCollection(parsed);
+      onUpdated(merged);
+      resolveCollectionCardNames(merged).catch(() => {});
     } catch {
       // ignore transient read locks while MTGA writes
     }

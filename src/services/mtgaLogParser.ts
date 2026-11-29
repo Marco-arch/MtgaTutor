@@ -459,8 +459,9 @@ export async function parseMtgaLogFile(
   file: File,
   onProgress?: (progressPercent: number) => void
 ): Promise<PlayerCollection> {
-  // For files under 40MB, reading text directly is fast and memory safe in modern mobile WebViews
-  if (file.size < 40 * 1024 * 1024) {
+  // Até 150 MB lê o arquivo inteiro: decks e cartas vistas ficam espalhados pelo log todo, e ler só o
+  // final perdia ~2/3 das cartas num Player.log de 43 MB. Acima disso, só a cauda (memória do WebView).
+  if (file.size < 150 * 1024 * 1024) {
     onProgress?.(30);
     const text = await file.text();
     onProgress?.(70);
