@@ -11,6 +11,7 @@ import {
   buildOwnershipIndex,
   computeSetCompletion,
   ensureBundledRosters,
+  getBundledSetInfo,
   getCachedRoster,
   isRosterStale,
   setOfEntry,
@@ -147,20 +148,26 @@ export const CollectionSetProgress: React.FC<CollectionSetProgressProps> = ({
     const todayIso = new Date().toISOString().slice(0, 10);
     const rows: SetRow[] = [];
     for (const code of owned) {
-      const s = info.get(code);
-      if (s && EXCLUDED_SET_TYPES.has(s.set_type)) continue;
-      if (s && s.set_type === 'masters' && !s.digital) continue;
-      if (s?.released_at && s.released_at > todayIso) continue;
-      if (s && s.card_count < 30) continue;
+      // Lista da Scryfall (pode falhar no celular) com o índice embutido como reserva.
+      const live = info.get(code);
+      const local = getBundledSetInfo(code);
+      const setType = live?.set_type || local?.setType || '';
+      const digital = live ? Boolean(live.digital) : Boolean(local?.digital);
+      const releasedAt = live?.released_at || local?.releasedAt || '';
+      if (EXCLUDED_SET_TYPES.has(setType)) continue;
+      if (setType === 'masters' && !digital) continue;
+      if (releasedAt && releasedAt > todayIso) continue;
+      if (live && live.card_count < 30) continue;
       rows.push({
         code,
-        name: s?.name || code,
-        iconUrl: s?.icon_svg_uri,
-        releasedAt: s?.released_at || '',
-        printedSize: s?.printed_size,
+        name: live?.name || local?.name || code,
+        iconUrl: live?.icon_svg_uri || local?.iconUrl || undefined,
+        releasedAt,
+        printedSize: live?.printed_size,
       });
     }
-    return rows.sort((a, b) => b.releasedAt.localeCompare(a.releasedAt));
+    // Mais recente → mais antigo; mesma data: set principal antes dos complementares.
+    return rows.sort((a, b) => b.releasedAt.localeCompare(a.releasedAt) || a.code.length - b.code.length || a.code.localeCompare(b.code));
   }, [entries, sets, bundleReady]);
 
   // Só vai à rede para sets ausentes do índice (lançados depois do build) ou recentes desatualizados.

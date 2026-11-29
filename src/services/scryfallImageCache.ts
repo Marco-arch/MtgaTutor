@@ -242,6 +242,12 @@ export function seedArenaMetaBatch(
   }
 }
 
+/** Set da impressão segundo o banco de cartas do próprio MTGA (enviado pelo sync do PC). */
+export function getArenaPrintingSet(grpId: string | number): string | undefined {
+  ensureLoaded();
+  return printingHints.get(String(grpId))?.set;
+}
+
 export function getCachedCardMeta(
   name?: string,
   grpId?: string | number,

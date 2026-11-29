@@ -1,4 +1,5 @@
 import { scryfallFetch } from './scryfallClient';
+import { getArenaPrintingSet } from './scryfallImageCache';
 import type { LocalCardEntry } from './scryfallCardFilter';
 
 /**
@@ -53,7 +54,8 @@ const inFlight = new Map<string, Promise<RosterCard[] | null>>();
 // Índice embutido no app (scripts/build-set-rosters.mjs): todos os sets do Arena até o build.
 type BundledCard = [string, number[], string, string];
 const RARITY_BY_CHAR: Record<string, Rarity> = { c: 'common', u: 'uncommon', r: 'rare', m: 'mythic' };
-let bundled: { ts: number; sets: Record<string, BundledCard[]> } | null = null;
+type BundledMeta = [string, string, string, number, string];
+let bundled: { ts: number; sets: Record<string, BundledCard[]>; meta: Record<string, BundledMeta> } | null = null;
 let bundledPromise: Promise<boolean> | null = null;
 const arenaIdToSet = new Map<number, string>();
 
@@ -63,8 +65,12 @@ export function ensureBundledRosters(): Promise<boolean> {
   if (!bundledPromise) {
     bundledPromise = import('../data/setRosters.json')
       .then((mod) => {
-        const data = (mod.default ?? mod) as unknown as { generatedAt: string; sets: Record<string, BundledCard[]> };
-        bundled = { ts: Date.parse(data.generatedAt) || 0, sets: data.sets };
+        const data = (mod.default ?? mod) as unknown as {
+          generatedAt: string;
+          sets: Record<string, BundledCard[]>;
+          meta?: Record<string, BundledMeta>;
+        };
+        bundled = { ts: Date.parse(data.generatedAt) || 0, sets: data.sets, meta: data.meta || {} };
         for (const [code, cards] of Object.entries(data.sets)) {
           for (const card of cards) for (const id of card[1]) arenaIdToSet.set(id, code);
         }
@@ -73,6 +79,21 @@ export function ensureBundledRosters(): Promise<boolean> {
       .catch(() => false);
   }
   return bundledPromise;
+}
+
+export interface BundledSetInfo {
+  name: string;
+  releasedAt: string;
+  setType: string;
+  digital: boolean;
+  iconUrl: string;
+}
+
+/** Nome, lançamento, tipo e ícone do set vindos do índice embutido (não depende da rede). */
+export function getBundledSetInfo(code: string): BundledSetInfo | null {
+  const m = bundled?.meta[code.toUpperCase()];
+  if (!m) return null;
+  return { name: m[0], releasedAt: m[1], setType: m[2], digital: m[3] === 1, iconUrl: m[4] };
 }
 
 function fromBundle(code: string): RosterCard[] | null {
@@ -219,6 +240,8 @@ export interface OwnershipIndex {
   bySetName: Map<string, number>;
 }
 
+const frontName = (lowerName: string) => lowerName.split(' // ')[0].trim();
+
 /**
  * Set da impressão que o jogador tem. Com grpId, só vale o metadado daquela impressão exata;
  * enquanto ele não chega, o fallback por nome aponta para outra edição e é ignorado.
@@ -226,6 +249,9 @@ export interface OwnershipIndex {
 export function setOfEntry(e: LocalCardEntry): string {
   const byIndex = e.grpId ? arenaIdToSet.get(Number(e.grpId)) : undefined;
   if (byIndex) return byIndex;
+  // Sets recém-lançados ainda sem arena_id na Scryfall: vale o set que o próprio MTGA informou.
+  const byArena = e.grpId ? getArenaPrintingSet(e.grpId) : undefined;
+  if (byArena && byArena !== 'MTGA') return byArena;
   if (!e.meta?.set) return '';
   if (e.grpId && Number(e.meta.arena_id) !== Number(e.grpId)) return '';
   return e.meta.set.toUpperCase();
@@ -240,8 +266,12 @@ export function buildOwnershipIndex(entries: LocalCardEntry[]): OwnershipIndex {
     if (id) byArenaId.set(id, Math.max(byArenaId.get(id) || 0, e.qty));
     const set = setOfEntry(e);
     if (set) {
-      const k = `${set}|${e.name.toLowerCase()}`;
-      bySetName.set(k, Math.max(bySetName.get(k) || 0, e.qty));
+      // Nome completo e só a frente (o MTGA às vezes manda só a frente de cartas de duas faces).
+      const full = e.name.toLowerCase().trim();
+      for (const n of new Set([full, frontName(full)])) {
+        const k = `${set}|${n}`;
+        bySetName.set(k, Math.max(bySetName.get(k) || 0, e.qty));
+      }
     }
   }
   return { byArenaId, bySetName };
@@ -257,7 +287,10 @@ export function computeSetCompletion(code: string, roster: RosterCard[], index: 
   for (const card of roster) {
     let qty = 0;
     for (const id of card.ids) qty += index.byArenaId.get(id) || 0;
-    if (qty === 0) qty = index.bySetName.get(`${upper}|${card.n.toLowerCase()}`) || 0;
+    if (qty === 0) {
+      const full = card.n.toLowerCase();
+      qty = index.bySetName.get(`${upper}|${full}`) || index.bySetName.get(`${upper}|${frontName(full)}`) || 0;
+    }
     const has = qty > 0;
     if (has) owned++;
     if (qty >= 4) playsets++;

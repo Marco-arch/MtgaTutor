@@ -8,10 +8,10 @@ const RARITY = { common: 'c', uncommon: 'u', rare: 'r', mythic: 'm' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function getJson(url) {
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 6; attempt++) {
     const res = await fetch(url, { headers: HEADERS });
     if (res.status === 429) {
-      await sleep(5000);
+      await sleep(30000 * (attempt + 1)); // 429: espera e tenta de novo
       continue;
     }
     if (!res.ok) throw new Error(`${res.status} ${url}`);
@@ -66,8 +66,15 @@ for (const [set, cards] of bySet) {
   sets[set] = list;
   total += list.length;
 }
+// Metadados dos sets (nome, lançamento, tipo, digital, ícone): ordem e nomes funcionam sem rede.
+const setInfo = new Map(setsJson.data.map((s) => [s.code.toUpperCase(), s]));
+const meta = {};
+for (const code of Object.keys(sets)) {
+  const s = setInfo.get(code);
+  if (s) meta[code] = [s.name, s.released_at || '', s.set_type || '', s.digital ? 1 : 0, s.icon_svg_uri || ''];
+}
 writeFileSync(
   new URL('../src/data/setRosters.json', import.meta.url),
-  JSON.stringify({ generatedAt: new Date().toISOString(), sets })
+  JSON.stringify({ generatedAt: new Date().toISOString(), meta, sets })
 );
 console.log(`ok: ${Object.keys(sets).length} sets, ${total} cartas, ${page} páginas`);
