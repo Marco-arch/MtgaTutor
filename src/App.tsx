@@ -46,6 +46,7 @@ import { CardCatalogView } from './components/CardCatalogView';
 import { FavoritesView } from './components/FavoritesView';
 import { SearchSyntaxGuideView } from './components/SearchSyntaxGuideView';
 import { WildcardPlannerView } from './components/WildcardPlannerView';
+import { DeckGuidesView } from './components/DeckGuidesView';
 import { CommanderHubView } from './components/CommanderHubView';
 import { LoreView } from './components/LoreView';
 import { SidebarNav, type AppTabId } from './components/SidebarNav';
@@ -712,6 +713,15 @@ export function App() {
                 collection={collection}
                 decks={decks}
                 onSelectDeck={deck => setActiveDeck(deck)}
+                onOpenSync={() => setShowCollection(true)}
+              />
+            ) : activeTab === 'deck_guides' ? (
+              <DeckGuidesView
+                collection={collection}
+                decks={decks}
+                arenaOnly={arenaOnly}
+                onOpenDeck={deck => setActiveDeck(deck)}
+                onSaveDeck={handleDeckCreated}
                 onOpenSync={() => setShowCollection(true)}
               />
             ) : activeTab === 'wildcard_planner' ? (

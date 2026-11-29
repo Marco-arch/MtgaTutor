@@ -16,6 +16,7 @@ import {
   TrendingUp,
   BarChart3,
   Compass,
+  GraduationCap,
 } from 'lucide-react';
 
 export type AppTabId =
@@ -25,6 +26,7 @@ export type AppTabId =
   | 'favorites'
   | 'collection'
   | 'recommend'
+  | 'deck_guides'
   | 'commanders_hub'
   | 'lore'
   | 'wildcard_planner'
@@ -94,6 +96,14 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           id: 'recommend',
           label: 'Recomendar Decks',
           Icon: Crown,
+          accent: 'text-zinc-400',
+          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
+          indicator: 'bg-accent-400',
+        },
+        {
+          id: 'deck_guides',
+          label: 'Guias de Decks',
+          Icon: GraduationCap,
           accent: 'text-zinc-400',
           activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
           indicator: 'bg-accent-400',
