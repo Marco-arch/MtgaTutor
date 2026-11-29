@@ -126,7 +126,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
       return;
     }
     let alive = true;
-    getOfflinePendingImages(offlineStatus.version === 'normal' ? 'normal' : 'small').then((r) => {
+    getOfflinePendingImages(offlineStatus.version ?? null).then((r) => {
       if (alive) setPendingImages(r);
     });
     return () => {
@@ -495,7 +495,10 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
   };
   const offlineInstalled = offlineStatus.cardCount > 0 && Boolean(offlineStatus.scope);
   const missingImgs = pendingImages?.missing ?? 0;
-  const hasPending = offlineInstalled && (hasScryfallUpdate || missingImgs > 0 || !offlineStatus.complete);
+  // Sem qualidade escolhida ainda: só o catálogo (texto) foi baixado; a tela pede a escolha.
+  const qualityChosen = Boolean(offlineStatus.version);
+  const hasPending =
+    offlineInstalled && qualityChosen && (hasScryfallUpdate || missingImgs > 0 || !offlineStatus.complete);
   const pendingLabel = [
     hasScryfallUpdate ? 'catálogo novo' : '',
     missingImgs > 0 ? `${missingImgs.toLocaleString('pt-BR')} imagens` : '',
@@ -651,9 +654,14 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                 </li>
                 <li>
                   <span className="text-zinc-500">Qualidade das imagens:</span>{' '}
-                  {offlineStatus.version === 'normal' ? 'HD (mais nítidas, ocupam mais espaço)' : 'leve (menores, economizam espaço)'}
+                  {!qualityChosen
+                    ? 'nenhuma escolhida ainda'
+                    : offlineStatus.version === 'normal'
+                      ? 'HD (mais nítidas, ocupam mais espaço)'
+                      : 'leve (menores, economizam espaço)'}
                 </li>
               </ul>
+              {!pendingImages && <div className="text-[11px] text-zinc-500">Contando imagens...</div>}
               {pendingImages && pendingImages.total > 0 && (
                 <div className="space-y-1">
                   <div className="flex justify-between text-[11px] text-zinc-400">
@@ -673,7 +681,12 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                   </div>
                 </div>
               )}
-              {!hasPending ? (
+              {!qualityChosen ? (
+                <div className="text-[11px] text-amber-300">
+                  O texto das cartas já funciona sem internet. Para ver as imagens offline, escolha a qualidade abaixo e
+                  toque em Baixar.
+                </div>
+              ) : !hasPending ? (
                 <div className="text-[11px] text-emerald-300 flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" /> Tudo baixado. O app funciona sem internet.
                 </div>
@@ -733,14 +746,14 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
             </button>
           )}
 
-          {(!offlineInstalled || showModePicker) && (
+          {(!offlineInstalled || !qualityChosen || showModePicker) && (
             <div className="space-y-2">
               <div className="text-[11px] text-zinc-400">Quais cartas?</div>
               <div className="grid grid-cols-2 gap-1.5">
                 {(
                   [
                     ['arena', 'Só do Arena', '~13 mil cartas'],
-                    ['global', 'Todas do Magic', '~33 mil cartas'],
+                    ['global', 'Todas do Magic', '~36 mil cartas'],
                   ] as const
                 ).map(([v, label, hint]) => (
                   <button
@@ -797,7 +810,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
             </div>
           )}
 
-          {offlineInstalled && (
+          {offlineInstalled && qualityChosen && (
             <div className="flex items-center justify-between text-[11px]">
               <button
                 type="button"

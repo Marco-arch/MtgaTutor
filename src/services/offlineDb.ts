@@ -509,22 +509,32 @@ export async function downloadScryfallBulkCatalog(
   return status;
 }
 
-/** Quantas imagens do pacote instalado ainda faltam (mesma regra de chave do download incremental). */
+/** A imagem já existe para essa qualidade? Para "leve", uma HD salva também serve (o visualizador usa as duas). */
+function hasOfflineImageFor(keys: Set<string>, nameKey: string, version: 'small' | 'normal'): boolean {
+  if (keys.has(`${nameKey}|${version}`)) return true;
+  return version === 'small' && keys.has(`${nameKey}|normal`);
+}
+
+/**
+ * Quantas imagens do catálogo instalado ainda faltam (mesma regra do download incremental).
+ * Sem qualidade escolhida, conta qualquer imagem salva (leve ou HD).
+ */
 export async function getOfflinePendingImages(
-  version: 'small' | 'normal'
+  version: 'small' | 'normal' | null
 ): Promise<{ total: number; missing: number }> {
   const [cards, keys] = await Promise.all([getAllOfflineCardsFromDb(), getAllOfflineImageKeys()]);
   let total = 0;
   let missing = 0;
+  const v = version || 'small';
   for (const card of cards) {
     const hasUrl =
-      card.image_uris?.[version] ||
+      card.image_uris?.[v] ||
       card.image_uris?.normal ||
-      card.card_faces?.[0]?.image_uris?.[version] ||
+      card.card_faces?.[0]?.image_uris?.[v] ||
       card.card_faces?.[0]?.image_uris?.normal;
     if (!hasUrl) continue;
     total++;
-    if (!keys.has(`${card.nameKey}|${version}`)) missing++;
+    if (!hasOfflineImageFor(keys, card.nameKey, v)) missing++;
   }
   return { total, missing };
 }
@@ -566,7 +576,7 @@ export async function downloadFullOfflinePackage(
 
   for (const card of cards) {
     const key = `${card.nameKey}|${version}`;
-    if (existingImageKeys.has(key) || blobUrlMemoryCache.has(key)) continue;
+    if (hasOfflineImageFor(existingImageKeys, card.nameKey, version) || blobUrlMemoryCache.has(key)) continue;
     const url =
       card.image_uris?.[version] ||
       card.image_uris?.normal ||
