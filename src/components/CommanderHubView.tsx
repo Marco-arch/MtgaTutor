@@ -4,6 +4,7 @@ import {
   fetchCommanderDossier,
   fetchTopEdhrecCommandersPage,
   exploreScryfallCommanders,
+  discoverHiddenGemCommanders,
   fetchEdhrecSaltPage,
   getDecksCommanders,
   getOwnedCommandersForHub,
@@ -51,7 +52,7 @@ interface CommanderHubViewProps {
   onRecommendWithCommander: (card: Card) => void;
 }
 
-type DiscoveryScope = 'month' | 'year' | 'explore' | 'salt' | 'owned' | 'my_decks';
+type DiscoveryScope = 'month' | 'year' | 'explore' | 'gems' | 'salt' | 'owned' | 'my_decks';
 type SortMode = 'synergy' | 'inclusion' | 'cmc';
 
 const COLOR_OPTIONS: { code: string; label: string }[] = [
@@ -171,6 +172,20 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
           }
           return;
         }
+        if (scope === 'gems') {
+          const res = await discoverHiddenGemCommanders({
+            colors: selectedColors,
+            page: 1,
+            collection,
+            decks,
+          });
+          if (!cancelled) {
+            setShowcaseCards(res.commanders);
+            setExploreHasMore(res.hasMore);
+            setExplorePage(res.nextPage - 1);
+          }
+          return;
+        }
         if (scope === 'my_decks') {
           const list = getDecksCommanders(decks, collection, selectedColors);
           if (!cancelled) setShowcaseCards(list);
@@ -238,6 +253,28 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
       return;
     }
 
+    if (scope === 'gems') {
+      if (!exploreHasMore) return;
+      setLoadingMoreShowcase(true);
+      try {
+        const res = await discoverHiddenGemCommanders({
+          colors: selectedColors,
+          page: explorePage + 1,
+          collection,
+          decks,
+        });
+        setShowcaseCards((prev) => {
+          const existing = new Set(prev.map((c) => c.name));
+          return [...prev, ...res.commanders.filter((c) => !existing.has(c.name))];
+        });
+        setExplorePage(res.nextPage - 1);
+        setExploreHasMore(res.hasMore);
+      } finally {
+        setLoadingMoreShowcase(false);
+      }
+      return;
+    }
+
     if ((scope === 'month' || scope === 'year') && edhrecMorePath) {
       setLoadingMoreShowcase(true);
       try {
@@ -298,7 +335,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
   ]);
 
   const hasMoreForCurrentScope =
-    (scope === 'explore' && exploreHasMore) ||
+    ((scope === 'explore' || scope === 'gems') && exploreHasMore) ||
     ((scope === 'month' || scope === 'year' || scope === 'salt') && Boolean(edhrecMorePath));
 
   // Auto-prefetch page 2 in background once page 1 (~100 items) is loaded so count immediately goes past 100
@@ -641,6 +678,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                 [
                   { id: 'month', label: 'Em Alta (Mês)' },
                   { id: 'year', label: 'Top Geral' },
+                  { id: 'gems', label: 'Joias p/ Craftar' },
                   { id: 'explore', label: 'Explorar Tudo' },
                   { id: 'salt', label: 'Salt Score' },
                   { id: 'owned', label: 'Minha Coleção' },
@@ -677,8 +715,28 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                     ? `${saltCards.length}${hasMoreForCurrentScope ? '+' : ''} cartas (Salt Score EDHREC)`
                     : scope === 'explore'
                       ? `${showcaseCards.length} de ${exploreTotal.toLocaleString('pt-BR')} comandantes`
+                      : scope === 'gems'
+                        ? `${showcaseCards.length}${hasMoreForCurrentScope ? '+' : ''} comandantes fora do óbvio que você não tem`
                       : `${showcaseCards.length}${hasMoreForCurrentScope ? '+' : ''} comandantes`}
                 </span>
+                {scope === 'gems' && showcaseCards.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShowcaseCards((prev) => {
+                        const arr = [...prev];
+                        for (let i = arr.length - 1; i > 0; i--) {
+                          const j = Math.floor(Math.random() * (i + 1));
+                          [arr[i], arr[j]] = [arr[j], arr[i]];
+                        }
+                        return arr;
+                      })
+                    }
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-violet-500/15 text-violet-200 border border-violet-400/30 hover:bg-violet-500/25"
+                  >
+                    Surpreenda-me
+                  </button>
+                )}
                 {scope === 'salt' && (
                   <span className="text-[11px] text-rose-300/90">
                     Cartas mais salgadas / odiadas no Commander
@@ -696,6 +754,8 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                   ? 'Carregando ranking Salt Score do EDHREC...'
                   : scope === 'explore'
                     ? 'Carregando catálogo completo de comandantes...'
+                    : scope === 'gems'
+                      ? 'Garimpando comandantes diferenciados que você ainda não tem...'
                     : 'Carregando ranking real do EDHREC...'}
               </p>
             </div>

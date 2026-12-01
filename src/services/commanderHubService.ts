@@ -817,6 +817,78 @@ export async function exploreScryfallCommanders(options: {
   }
 }
 
+/**
+ * Descoberta de comandantes "fora do óbvio": Arena/Brawl-legais, que o jogador NÃO possui
+ * (precisa craftar) e que não estão entre os mais populares do EDHREC.
+ * Popularidade = edhrec_rank global do Scryfall; cartas sem rank (ex.: Alchemy/digitais)
+ * são consideradas nichadas e entram sempre.
+ */
+export const HIDDEN_GEM_POPULAR_RANK = 2500;
+
+export async function discoverHiddenGemCommanders(options: {
+  colors?: string[];
+  page?: number;
+  collection: PlayerCollection | null;
+  decks: Deck[];
+}): Promise<{ commanders: CommanderShowcaseCard[]; hasMore: boolean; nextPage: number }> {
+  const { colors = [], collection, decks } = options;
+  let page = options.page ?? 1;
+  const parts: string[] = ['is:commander', 'game:arena', 'legal:brawl'];
+  if (colors.length > 0) {
+    const hasC = colors.includes('C');
+    const regular = colors.filter((c) => ['W', 'U', 'B', 'R', 'G'].includes(c));
+    if (hasC && regular.length === 0) parts.push('id=c');
+    else if (regular.length > 0) parts.push(`id=${regular.join('').toLowerCase()}`);
+  }
+  const q = encodeURIComponent(parts.join(' '));
+  const deckUsage = buildDeckUsageMap(decks);
+  const results: CommanderShowcaseCard[] = [];
+  let hasMore = true;
+
+  // Páginas iniciais (ordenadas por popularidade) são quase só staples: varre até juntar
+  // resultados suficientes, no máximo 4 páginas por chamada.
+  for (let fetched = 0; fetched < 4 && hasMore && results.length < 30; fetched++) {
+    try {
+      const res = await scryfallFetch(
+        `https://api.scryfall.com/cards/search?q=${q}&order=edhrec&dir=asc&page=${page}`,
+        { headers: { Accept: 'application/json' } }
+      );
+      if (!res.ok) {
+        hasMore = false;
+        break;
+      }
+      const data = await res.json();
+      hasMore = Boolean(data?.has_more);
+      page += 1;
+      const list: Card[] = Array.isArray(data?.data) ? data.data : [];
+      for (const cmd of list) {
+        if (typeof cmd.edhrec_rank === 'number' && cmd.edhrec_rank < HIDDEN_GEM_POPULAR_RANK) continue;
+        if (getOwnedCount(cmd, collection) > 0) continue;
+        const key = normalizeDeckCardKey(cmd.name);
+        if (deckUsage.has(key)) continue;
+        const imgs = resolveCardImages(cmd.name, cmd);
+        results.push({
+          name: cmd.name,
+          slug: slugifyCardName(cmd.name),
+          imageUrl: imgs.imageUrl,
+          artCropUrl: imgs.artCropUrl,
+          colorIdentity: cmd.color_identity || [],
+          typeLine: cmd.type_line,
+          numDecks: 0,
+          ownedCount: 0,
+          decksUsingCount: 0,
+          arenaLegal: true,
+          card: cmd,
+        });
+      }
+    } catch {
+      hasMore = false;
+    }
+  }
+
+  return { commanders: results, hasMore, nextPage: page };
+}
+
 export interface SaltCardItem {
   id: string;
   name: string;

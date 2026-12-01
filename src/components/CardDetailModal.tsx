@@ -40,8 +40,10 @@ import {
   Scale,
   Compass,
   BookOpen,
+  EyeOff,
 } from 'lucide-react';
 import { scryfallFetch } from '../services/scryfallClient';
+import { getHiddenCardInfo } from '../services/hiddenCardInfo';
 
 interface CardDetailModalProps {
   card: Card | null;
@@ -460,6 +462,36 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                 {displayOracle}
               </div>
             )}
+
+            {(() => {
+              const hidden = getHiddenCardInfo(currentCard);
+              if (hidden.lists.length === 0 && hidden.mechanics.length === 0) return null;
+              return (
+                <div className="p-3 bg-violet-950/30 border border-violet-400/25 rounded-xl space-y-2.5">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-violet-200">
+                    <EyeOff className="w-3.5 h-3.5" />
+                    <span>O que a carta não mostra</span>
+                  </div>
+                  {hidden.lists.map((list) => (
+                    <div key={list.title} className="space-y-1">
+                      <p className="text-xs font-semibold text-violet-100">{list.title}</p>
+                      {list.note && <p className="text-[11px] text-violet-300/80">{list.note}</p>}
+                      <ol className="list-decimal pl-5 space-y-0.5 text-xs text-zinc-300 leading-relaxed">
+                        {list.items.map((it) => (
+                          <li key={it}>{it}</li>
+                        ))}
+                      </ol>
+                    </div>
+                  ))}
+                  {hidden.mechanics.map((m) => (
+                    <div key={m.key} className="text-xs leading-relaxed">
+                      <span className="font-semibold text-violet-100">{m.label}: </span>
+                      <span className="text-zinc-300">{m.description}</span>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
 
             {(currentCard.power || currentCard.loyalty) && (
               <div className="flex items-center gap-3 text-xs font-semibold text-zinc-300">

@@ -57,6 +57,7 @@ export interface Card {
   legalities?: Record<string, string>;
   all_parts?: ScryfallRelatedCard[];
   is_alchemy?: boolean;
+  edhrec_rank?: number;
   power?: string;
   toughness?: string;
   loyalty?: string;
