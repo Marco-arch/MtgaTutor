@@ -45,6 +45,17 @@ import {
 import { scryfallFetch } from '../services/scryfallClient';
 import { getHiddenCardInfo } from '../services/hiddenCardInfo';
 
+/** Texto com símbolos {X} renderizados como ícones de mana. */
+function TextWithMana({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\{[^}]+\})/g).map((part, i) =>
+        /^\{[^}]+\}$/.test(part) ? <ManaSymbols key={i} manaCost={part} size="sm" /> : part
+      )}
+    </>
+  );
+}
+
 interface CardDetailModalProps {
   card: Card | null;
   onClose: () => void;
@@ -478,7 +489,9 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                       {list.note && <p className="text-[11px] text-violet-300/80">{list.note}</p>}
                       <ol className="list-decimal pl-5 space-y-0.5 text-xs text-zinc-300 leading-relaxed">
                         {list.items.map((it) => (
-                          <li key={it}>{it}</li>
+                          <li key={it}>
+                            <TextWithMana text={it} />
+                          </li>
                         ))}
                       </ol>
                     </div>
@@ -486,7 +499,9 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                   {hidden.mechanics.map((m) => (
                     <div key={m.key} className="text-xs leading-relaxed">
                       <span className="font-semibold text-violet-100">{m.label}: </span>
-                      <span className="text-zinc-300">{m.description}</span>
+                      <span className="text-zinc-300">
+                        <TextWithMana text={m.description} />
+                      </span>
                     </div>
                   ))}
                 </div>
