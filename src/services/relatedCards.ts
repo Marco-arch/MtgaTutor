@@ -3,7 +3,7 @@ import { getCardByName } from './scryfall';
 import { batchFetchScryfallCards, normalizeDeckCardKey } from './deckLegality';
 import { scryfallFetch } from './scryfallClient';
 
-export type RelatedCardCategory = 'spellbook' | 'conjure' | 'token' | 'meld' | 'mentioned';
+export type RelatedCardCategory = 'spellbook' | 'conjure' | 'token' | 'meld' | 'specialize' | 'dungeon' | 'mentioned';
 
 export interface RelatedCardItem {
   name: string;
@@ -116,7 +116,7 @@ export async function fetchRelatedCardsForCard(inputCard: Card): Promise<Related
 
   let card = inputCard;
   const initialOracle = getFullOracleText(card);
-  const mentionsMechanic = /\b(spellbook|conjure|draft|meld|partner with|token)\b/i.test(initialOracle);
+  const mentionsMechanic = /\b(spellbook|conjure|draft|meld|partner with|token|specialize|venture|dungeon|initiative|role)\b/i.test(initialOracle);
 
   if ((!card.all_parts || card.all_parts.length === 0) && (mentionsMechanic || !card.oracle_text)) {
     const full = await getCardByName(card.name).catch(() => null);
@@ -139,6 +139,8 @@ export async function fetchRelatedCardsForCard(inputCard: Card): Promise<Related
   };
 
   // 1. Scryfall all_parts
+  const isSpecialize = /\bspecialize\b/i.test(oracle);
+  const baseName = card.name.replace(/^A-/i, '').split(',')[0].trim().toLowerCase();
   if (Array.isArray(card.all_parts)) {
     for (const part of card.all_parts) {
       if (!part?.name) continue;
@@ -148,6 +150,9 @@ export async function fetchRelatedCardsForCard(inputCard: Card): Promise<Related
       if (comp === 'spellbook') category = 'spellbook';
       else if (comp === 'token' || tl.includes('token')) category = 'token';
       else if (comp === 'meld_part' || comp === 'meld_result') category = 'meld';
+      else if (tl.includes('dungeon')) category = 'dungeon';
+      else if (isSpecialize && part.name.split(',')[0].trim().toLowerCase() === baseName)
+        category = 'specialize';
       else if (/\bconjure\b/i.test(oracle)) category = 'conjure';
       addCandidate(part.name, category, part.type_line);
     }

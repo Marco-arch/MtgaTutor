@@ -47,6 +47,8 @@ function normalizeScryfallCard(raw: any): Card {
     power: raw.power,
     toughness: raw.toughness,
     loyalty: raw.loyalty,
+    all_parts: Array.isArray(raw.all_parts) ? raw.all_parts : undefined,
+    edhrec_rank: typeof raw.edhrec_rank === 'number' ? raw.edhrec_rank : undefined,
   };
 }
 

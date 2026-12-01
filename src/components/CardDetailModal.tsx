@@ -56,6 +56,25 @@ function TextWithMana({ text }: { text: string }) {
   );
 }
 
+const COLOR_NAMES_PT: Record<string, string> = {
+  W: 'Branco',
+  U: 'Azul',
+  B: 'Preto',
+  R: 'Vermelho',
+  G: 'Verde',
+};
+
+/** "Especialização · Vermelho": a cor que a versão especializada acrescenta à carta base. */
+function specializeLabel(base: Card, version?: Card): string {
+  const baseIds = new Set(base.color_identity || []);
+  let added = (version?.color_identity || []).filter((c) => !baseIds.has(c));
+  // Especializar na própria cor da carta base não acrescenta cor nova.
+  if (version && added.length === 0 && baseIds.size === 1) added = [...baseIds];
+  return added.length === 1 && COLOR_NAMES_PT[added[0]]
+    ? `Especialização · ${COLOR_NAMES_PT[added[0]]}`
+    : 'Especialização';
+}
+
 interface CardDetailModalProps {
   card: Card | null;
   onClose: () => void;
@@ -808,7 +827,11 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                       ? 'Spellbook'
                       : rel.category === 'conjure'
                         ? 'Conjure'
-                        : rel.category === 'meld'
+                        : rel.category === 'specialize'
+                          ? specializeLabel(currentCard, rel.card)
+                          : rel.category === 'dungeon'
+                          ? 'Masmorra'
+                          : rel.category === 'meld'
                           ? 'Meld'
                           : rel.category === 'token'
                             ? 'Token'
