@@ -91,19 +91,21 @@ function extractMentionedNamesFromOracle(oracle: string): { name: string; catego
   return found;
 }
 
-async function fetchScryfallSpellbook(cardName: string): Promise<Card[]> {
-  const clean = cardName.split(' // ')[0].trim().replace(/"/g, '');
+/** Retorna null quando a consulta falhou (rede/limite), para não cachear um resultado vazio falso. */
+async function fetchScryfallSpellbook(cardName: string): Promise<Card[] | null> {
+  const clean = cardName.split(' // ')[0].replace(/^A-/i, '').trim().replace(/"/g, '');
   if (!clean) return [];
   try {
     const q = encodeURIComponent(`spellbook:"${clean}"`);
     const res = await scryfallFetch(`https://api.scryfall.com/cards/search?q=${q}&unique=cards`, {
       headers: { Accept: 'application/json' },
     });
-    if (!res.ok) return [];
+    if (res.status === 404) return [];
+    if (!res.ok) return null;
     const json = await res.json();
     return Array.isArray(json?.data) ? json.data : [];
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -123,6 +125,7 @@ export async function fetchRelatedCardsForCard(inputCard: Card): Promise<Related
 
   const oracle = getFullOracleText(card);
   const itemsByKey = new Map<string, RelatedCardItem>();
+  let incomplete = false;
 
   const addCandidate = (name: string, category: RelatedCardCategory, typeLine?: string, resolvedCard?: Card) => {
     const key = normalizeDeckCardKey(name);
@@ -153,7 +156,8 @@ export async function fetchRelatedCardsForCard(inputCard: Card): Promise<Related
   // 2. Scryfall spellbook:"Card Name" query if card uses spellbook/draft
   if (/\b(spellbook|draft a card)\b/i.test(oracle)) {
     const spellbookCards = await fetchScryfallSpellbook(card.name);
-    for (const sc of spellbookCards) {
+    if (spellbookCards === null) incomplete = true;
+    for (const sc of spellbookCards || []) {
       addCandidate(sc.name, 'spellbook', sc.type_line, sc);
     }
   }
@@ -172,7 +176,7 @@ export async function fetchRelatedCardsForCard(inputCard: Card): Promise<Related
   }
 
   if (itemsByKey.size === 0) {
-    RELATED_CACHE.set(selfKey, []);
+    if (!incomplete) RELATED_CACHE.set(selfKey, []);
     return [];
   }
 
@@ -195,6 +199,6 @@ export async function fetchRelatedCardsForCard(inputCard: Card): Promise<Related
   }
 
   const result = Array.from(itemsByKey.values());
-  RELATED_CACHE.set(selfKey, result);
+  if (!incomplete) RELATED_CACHE.set(selfKey, result);
   return result;
 }
