@@ -93,6 +93,15 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
   const [explorePage, setExplorePage] = React.useState(1);
   const [exploreHasMore, setExploreHasMore] = React.useState(false);
   const [exploreTotal, setExploreTotal] = React.useState(0);
+  const [expandedTexts, setExpandedTexts] = React.useState<Set<string>>(() => new Set());
+  const toggleExpandedText = React.useCallback((name: string) => {
+    setExpandedTexts((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+  }, []);
   const [gemLevel, setGemLevel] = React.useState<HiddenGemLevel>('rare_sight');
   const gemCursorRef = React.useRef<HiddenGemCursor>(HIDDEN_GEM_START);
   const [edhrecMorePath, setEdhrecMorePath] = React.useState<string | null>(null);
@@ -896,11 +905,18 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
             <>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
                 {showcaseCards.map((cmd) => (
-                  <button
+                  <div
                     key={cmd.name}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
                     onClick={() => openCommander(cmd.name)}
-                    className="group text-left bg-zinc-900/75 border border-white/[0.08] hover:border-sky-400/50 rounded-2xl overflow-hidden transition-all flex flex-col shadow-sm hover:shadow-lg"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openCommander(cmd.name);
+                      }
+                    }}
+                    className="group cursor-pointer text-left bg-zinc-900/75 border border-white/[0.08] hover:border-sky-400/50 rounded-2xl overflow-hidden transition-all flex flex-col shadow-sm hover:shadow-lg"
                   >
                     <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-950">
                       <CardImage
@@ -954,15 +970,33 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                           <div className="pt-1 space-y-1">
                             {cost && <ManaSymbols manaCost={cost} size="sm" />}
                             {oracle && (
-                              <p className="text-[11px] leading-snug text-zinc-300 whitespace-pre-line line-clamp-5">
-                                <ManaText text={oracle} />
-                              </p>
+                              <>
+                                <p
+                                  className={`text-[11px] leading-snug text-zinc-300 whitespace-pre-line ${
+                                    expandedTexts.has(cmd.name) ? '' : 'line-clamp-5'
+                                  }`}
+                                >
+                                  <ManaText text={oracle} />
+                                </p>
+                                {oracle.length > 160 && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      toggleExpandedText(cmd.name);
+                                    }}
+                                    className="text-[11px] font-semibold text-sky-300 hover:text-sky-200"
+                                  >
+                                    {expandedTexts.has(cmd.name) ? 'ver menos' : 'ver mais'}
+                                  </button>
+                                )}
+                              </>
                             )}
                           </div>
                         );
                       })()}
                     </div>
-                  </button>
+                  </div>
                 ))}
               </div>
 
