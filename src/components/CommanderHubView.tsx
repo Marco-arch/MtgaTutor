@@ -5,6 +5,10 @@ import {
   fetchTopEdhrecCommandersPage,
   exploreScryfallCommanders,
   discoverHiddenGemCommanders,
+  HIDDEN_GEM_LEVELS,
+  HIDDEN_GEM_START,
+  type HiddenGemCursor,
+  type HiddenGemLevel,
   fetchEdhrecSaltPage,
   getDecksCommanders,
   getOwnedCommandersForHub,
@@ -89,6 +93,8 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
   const [explorePage, setExplorePage] = React.useState(1);
   const [exploreHasMore, setExploreHasMore] = React.useState(false);
   const [exploreTotal, setExploreTotal] = React.useState(0);
+  const [gemLevel, setGemLevel] = React.useState<HiddenGemLevel>('rare_sight');
+  const gemCursorRef = React.useRef<HiddenGemCursor>(HIDDEN_GEM_START);
   const [edhrecMorePath, setEdhrecMorePath] = React.useState<string | null>(null);
   const exploreSentinelRef = React.useRef<HTMLDivElement | null>(null);
   const builder = useDeckBuilder();
@@ -175,14 +181,14 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
         if (scope === 'gems') {
           const res = await discoverHiddenGemCommanders({
             colors: selectedColors,
-            page: 1,
+            level: gemLevel,
             collection,
             decks,
           });
           if (!cancelled) {
+            gemCursorRef.current = res.cursor;
             setShowcaseCards(res.commanders);
             setExploreHasMore(res.hasMore);
-            setExplorePage(res.nextPage - 1);
           }
           return;
         }
@@ -221,7 +227,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [selectedCommander, scope, selectedColors, hubArenaFilter, collection, decks]);
+  }, [selectedCommander, scope, selectedColors, hubArenaFilter, collection, decks, gemLevel]);
 
   const loadNextPage = React.useCallback(async () => {
     if (loadingMoreShowcase) return;
@@ -259,15 +265,16 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
       try {
         const res = await discoverHiddenGemCommanders({
           colors: selectedColors,
-          page: explorePage + 1,
+          level: gemLevel,
+          cursor: gemCursorRef.current,
           collection,
           decks,
         });
+        gemCursorRef.current = res.cursor;
         setShowcaseCards((prev) => {
           const existing = new Set(prev.map((c) => c.name));
           return [...prev, ...res.commanders.filter((c) => !existing.has(c.name))];
         });
-        setExplorePage(res.nextPage - 1);
         setExploreHasMore(res.hasMore);
       } finally {
         setLoadingMoreShowcase(false);
@@ -332,6 +339,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
     hubArenaFilter,
     collection,
     decks,
+    gemLevel,
   ]);
 
   const hasMoreForCurrentScope =
@@ -406,13 +414,18 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
 
   // Load Stage 2 EDHREC dossier
   const lastDossierCommanderRef = React.useRef<string | null>(null);
+  // Lido dentro do efeito sem virar dependência (senão cada dossiê carregado recarregaria tudo).
+  const hasDossierRef = React.useRef(false);
+  React.useEffect(() => {
+    hasDossierRef.current = Boolean(dossier);
+  }, [dossier]);
   React.useEffect(() => {
     if (!selectedCommander) {
       lastDossierCommanderRef.current = null;
       return;
     }
     let cancelled = false;
-    const isSameCommander = lastDossierCommanderRef.current === selectedCommander && Boolean(dossier);
+    const isSameCommander = lastDossierCommanderRef.current === selectedCommander && hasDossierRef.current;
     lastDossierCommanderRef.current = selectedCommander;
 
     if (isSameCommander) {
@@ -707,6 +720,26 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                 );
               })}
             </div>
+
+            {scope === 'gems' && (
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <span className="text-[11px] text-zinc-500 shrink-0">Quão fora do óbvio:</span>
+                {HIDDEN_GEM_LEVELS.map((lvl) => (
+                  <button
+                    key={lvl.id}
+                    type="button"
+                    onClick={() => setGemLevel(lvl.id)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 border transition-colors ${
+                      gemLevel === lvl.id
+                        ? 'bg-violet-500/25 text-violet-100 border-violet-400/50'
+                        : 'bg-zinc-900/70 text-zinc-400 border-white/[0.08] hover:text-zinc-200'
+                    }`}
+                  >
+                    {lvl.label}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {!loadingShowcase && (
               <div className="flex items-center justify-between text-xs text-zinc-400 px-0.5">

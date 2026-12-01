@@ -14,6 +14,74 @@ export interface RelatedCardItem {
 
 const RELATED_CACHE = new Map<string, RelatedCardItem[]>();
 
+/**
+ * Cópia persistente (localStorage) das relações já consultadas, para funcionarem sem internet.
+ * Guarda só o necessário para listar e abrir a carta (o modal completa o resto ao abrir).
+ */
+const PERSIST_KEY = 'mtgatutor_related_cards_v1';
+const PERSIST_MAX_ENTRIES = 150;
+let persisted: Record<string, { t: number; items: RelatedCardItem[] }> | null = null;
+
+function loadPersisted() {
+  if (persisted) return persisted;
+  try {
+    persisted = JSON.parse(localStorage.getItem(PERSIST_KEY) || '{}') || {};
+  } catch {
+    persisted = {};
+  }
+  return persisted!;
+}
+
+function slimCard(c?: Card): Card | undefined {
+  if (!c) return undefined;
+  return {
+    id: c.id,
+    arena_id: c.arena_id,
+    name: c.name,
+    mana_cost: c.mana_cost,
+    cmc: c.cmc,
+    type_line: c.type_line,
+    colors: c.colors || [],
+    color_identity: c.color_identity || [],
+    rarity: c.rarity,
+    set: c.set,
+    collector_number: c.collector_number,
+    image_uris: c.image_uris,
+    card_faces: c.card_faces?.map((f) => ({
+      name: f.name,
+      mana_cost: f.mana_cost,
+      type_line: f.type_line,
+      image_uris: f.image_uris,
+    })),
+  };
+}
+
+function savePersisted(key: string, items: RelatedCardItem[]) {
+  const store = loadPersisted();
+  store[key] = { t: Date.now(), items: items.map((i) => ({ ...i, card: slimCard(i.card) })) };
+  const keys = Object.keys(store);
+  if (keys.length > PERSIST_MAX_ENTRIES) {
+    keys
+      .sort((a, b) => store[a].t - store[b].t)
+      .slice(0, keys.length - PERSIST_MAX_ENTRIES)
+      .forEach((k) => delete store[k]);
+  }
+  try {
+    localStorage.setItem(PERSIST_KEY, JSON.stringify(store));
+  } catch {
+    // Sem espaço: descarta metade das entradas mais antigas e segue sem persistir desta vez.
+    keys
+      .sort((a, b) => store[a].t - store[b].t)
+      .slice(0, Math.floor(keys.length / 2))
+      .forEach((k) => delete store[k]);
+  }
+}
+
+function remember(key: string, items: RelatedCardItem[]) {
+  RELATED_CACHE.set(key, items);
+  savePersisted(key, items);
+}
+
 const SPECIAL_CONJURE_SETS: Record<string, string[]> = {
   'oracle of the alpha': [
     'Black Lotus',
@@ -113,6 +181,11 @@ export async function fetchRelatedCardsForCard(inputCard: Card): Promise<Related
   const selfKey = normalizeDeckCardKey(inputCard.name);
   const cached = RELATED_CACHE.get(selfKey);
   if (cached) return cached;
+  const stored = loadPersisted()[selfKey];
+  if (stored) {
+    RELATED_CACHE.set(selfKey, stored.items);
+    return stored.items;
+  }
 
   let card = inputCard;
   const initialOracle = getFullOracleText(card);
@@ -125,7 +198,8 @@ export async function fetchRelatedCardsForCard(inputCard: Card): Promise<Related
 
   const oracle = getFullOracleText(card);
   const itemsByKey = new Map<string, RelatedCardItem>();
-  let incomplete = false;
+  // Sem os dados completos da Scryfall o resultado pode estar faltando relações: não guarda.
+  let incomplete = card === inputCard && (!card.all_parts || card.all_parts.length === 0) && (mentionsMechanic || !card.oracle_text);
 
   const addCandidate = (name: string, category: RelatedCardCategory, typeLine?: string, resolvedCard?: Card) => {
     const key = normalizeDeckCardKey(name);
@@ -181,7 +255,7 @@ export async function fetchRelatedCardsForCard(inputCard: Card): Promise<Related
   }
 
   if (itemsByKey.size === 0) {
-    if (!incomplete) RELATED_CACHE.set(selfKey, []);
+    if (!incomplete) remember(selfKey, []);
     return [];
   }
 
@@ -204,6 +278,6 @@ export async function fetchRelatedCardsForCard(inputCard: Card): Promise<Related
   }
 
   const result = Array.from(itemsByKey.values());
-  if (!incomplete) RELATED_CACHE.set(selfKey, result);
+  if (!incomplete) remember(selfKey, result);
   return result;
 }

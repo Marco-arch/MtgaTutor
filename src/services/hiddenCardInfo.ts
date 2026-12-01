@@ -92,21 +92,21 @@ const MECHANIC_RULES: { key: string; label: string; test: RegExp; description: s
     label: 'Especializar (Specialize)',
     test: /\bspecialize\b/i,
     description:
-      'Mecânica digital (Alchemy: Baldur\'s Gate): pagando o custo e descartando um card, a criatura vira uma versão nova conforme a COR do card descartado (5 versões possíveis, uma por cor). Cada versão tem texto próprio que não aparece aqui.',
+      'Mecânica digital (Alchemy: Baldur\'s Gate): pague o custo e descarte um card para a criatura virar perpetuamente uma versão nova, conforme a cor do card descartado (um terreno conta pela cor do seu tipo básico). Só como feitiço e uma vez por criatura. Há 5 versões, uma por cor, e cada uma tem texto próprio: elas aparecem nas cartas relacionadas abaixo.',
   },
   {
     key: 'intensity',
     label: 'Intensidade (Intensity)',
     test: /\bintensity\b|\bintensif(y|ies)\b/i,
     description:
-      'Mecânica digital: a carta tem um valor de intensidade inicial; "intensificar" aumenta esse valor perpetuamente (vale para todas as cópias com esse nome que você possui, em qualquer zona).',
+      'Mecânica digital: a carta começa com o valor de "intensidade inicial" impresso nela. "Intensificar" aumenta esse valor perpetuamente, em qualquer zona; o texto da carta diz se o aumento vale só para ela ou também para outras cartas (por exemplo, as que você possui com o mesmo nome).',
   },
   {
     key: 'boon',
     label: 'Bênção (Boon)',
     test: /\bboon\b/i,
     description:
-      'Mecânica digital: uma habilidade desencadeada que fica com você (fora do jogo) e dispara uma única vez quando a condição ocorrer, depois desaparece. Não pode ser removida.',
+      'Mecânica digital: você recebe uma habilidade desencadeada que fica fora do campo (na zona de comando). Na bênção de uso único ("one-time boon"), ela dispara uma vez quando a condição acontecer e depois some. Não pode ser removida pelo oponente.',
   },
   {
     key: 'incorporate',
@@ -132,9 +132,9 @@ const MECHANIC_RULES: { key: string; label: string; test: RegExp; description: s
   {
     key: 'venture',
     label: 'Aventurar-se na masmorra',
-    test: /\bventure into the (dungeon|undercity)\b|\binitiative\b|\bdungeon\b/i,
+    test: /\bventure into the (dungeon|undercity)\b|\bcompleted? a dungeon\b/i,
     description:
-      'Entra numa masmorra (carta fora do deck) e avança uma sala a cada vez; cada sala tem um efeito. Masmorras: Lost Mine of Phandelver (4 andares), Dungeon of the Mad Mage (7), Tomb of Annihilation (3, mais curta e punitiva) e Undercity (só via Iniciativa). Concluir a masmorra conta para várias cartas.',
+      'Você escolhe uma masmorra (carta que fica fora do deck) e avança uma sala por vez; cada sala tem um efeito, e em salas com bifurcação você escolhe o caminho. Lost Mine of Phandelver tem 4 andares, Dungeon of the Mad Mage tem 7 e Tomb of Annihilation é a mais curta (caminho mínimo de 3 salas) e mais punitiva. Ao sair da última sala a masmorra é concluída, o que algumas cartas recompensam. As 3 masmorras aparecem nas cartas relacionadas abaixo.',
   },
   {
     key: 'initiative',

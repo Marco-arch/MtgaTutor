@@ -819,74 +819,167 @@ export async function exploreScryfallCommanders(options: {
 
 /**
  * Descoberta de comandantes "fora do óbvio": Arena/Brawl-legais, que o jogador NÃO possui
- * (precisa craftar) e que não estão entre os mais populares do EDHREC.
- * Popularidade = edhrec_rank global do Scryfall; cartas sem rank (ex.: Alchemy/digitais)
- * são consideradas nichadas e entram sempre.
+ * (precisa craftar), que não estão em decks dele e que não estão entre os mais populares.
+ * Popularidade = edhrec_rank global do Scryfall (quanto maior, menos jogado).
+ * Cartas digitais (Alchemy etc.) costumam não ter rank: entram sempre e são intercaladas
+ * desde a primeira página, para não ficarem escondidas no fim da lista.
  */
-export const HIDDEN_GEM_POPULAR_RANK = 2500;
+export type HiddenGemLevel = 'less_played' | 'rare_sight' | 'obscure';
+
+export const HIDDEN_GEM_LEVELS: { id: HiddenGemLevel; label: string; minRank: number }[] = [
+  { id: 'less_played', label: 'Pouco jogados', minRank: 2500 },
+  { id: 'rare_sight', label: 'Raros de ver', minRank: 5000 },
+  { id: 'obscure', label: 'Obscuros', minRank: 10000 },
+];
+
+const GEM_PAGE_CACHE = new Map<string, { data: Card[]; hasMore: boolean } | null>();
+
+async function fetchGemSearchPage(
+  query: string,
+  page: number,
+  dir: 'asc' | 'desc'
+): Promise<{ data: Card[]; hasMore: boolean } | null> {
+  const key = `${query}|${page}|${dir}`;
+  if (GEM_PAGE_CACHE.has(key)) return GEM_PAGE_CACHE.get(key) ?? null;
+  try {
+    const res = await scryfallFetch(
+      `https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}&order=edhrec&dir=${dir}&page=${page}`,
+      { headers: { Accept: 'application/json' } }
+    );
+    if (res.status === 404) {
+      const empty = { data: [], hasMore: false };
+      GEM_PAGE_CACHE.set(key, empty);
+      return empty;
+    }
+    if (!res.ok) return null;
+    const json = await res.json();
+    const result = { data: Array.isArray(json?.data) ? (json.data as Card[]) : [], hasMore: Boolean(json?.has_more) };
+    GEM_PAGE_CACHE.set(key, result);
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+function colorIdentityClause(colors: string[]): string | null {
+  if (colors.length === 0) return null;
+  const hasC = colors.includes('C');
+  const regular = colors.filter((c) => ['W', 'U', 'B', 'R', 'G'].includes(c));
+  if (hasC && regular.length === 0) return 'id=c';
+  if (regular.length > 0) return `id=${regular.join('').toLowerCase()}`;
+  return null;
+}
+
+export interface HiddenGemCursor {
+  mainPage: number;
+  mainHasMore: boolean;
+  digitalPage: number;
+  digitalHasMore: boolean;
+  /** Digitais já buscados que ainda não foram mostrados. */
+  digitalBuffer: CommanderShowcaseCard[];
+}
+
+export const HIDDEN_GEM_START: HiddenGemCursor = {
+  mainPage: 1,
+  mainHasMore: true,
+  digitalPage: 1,
+  digitalHasMore: true,
+  digitalBuffer: [],
+};
 
 export async function discoverHiddenGemCommanders(options: {
   colors?: string[];
-  page?: number;
+  level?: HiddenGemLevel;
+  cursor?: HiddenGemCursor;
   collection: PlayerCollection | null;
   decks: Deck[];
-}): Promise<{ commanders: CommanderShowcaseCard[]; hasMore: boolean; nextPage: number }> {
-  const { colors = [], collection, decks } = options;
-  let page = options.page ?? 1;
-  const parts: string[] = ['is:commander', 'game:arena', 'legal:brawl'];
-  if (colors.length > 0) {
-    const hasC = colors.includes('C');
-    const regular = colors.filter((c) => ['W', 'U', 'B', 'R', 'G'].includes(c));
-    if (hasC && regular.length === 0) parts.push('id=c');
-    else if (regular.length > 0) parts.push(`id=${regular.join('').toLowerCase()}`);
-  }
-  const q = encodeURIComponent(parts.join(' '));
+}): Promise<{ commanders: CommanderShowcaseCard[]; hasMore: boolean; cursor: HiddenGemCursor }> {
+  const { colors = [], level = 'rare_sight', collection, decks } = options;
+  const start = options.cursor ?? HIDDEN_GEM_START;
+  const cursor: HiddenGemCursor = { ...start, digitalBuffer: [...start.digitalBuffer] };
+  const minRank = HIDDEN_GEM_LEVELS.find((l) => l.id === level)?.minRank ?? 5000;
+  const idClause = colorIdentityClause(colors);
+  const baseParts = ['is:commander', 'game:arena', 'legal:brawl', ...(idClause ? [idClause] : [])];
+  // Papel em ordem de popularidade; só-digitais (Alchemy etc.) do menos para o mais jogado,
+  // o que traz primeiro as que nem têm rank no EDHREC.
+  const mainQuery = [...baseParts, 'game:paper'].join(' ');
+  const digitalQuery = [...baseParts, '-game:paper'].join(' ');
   const deckUsage = buildDeckUsageMap(decks);
-  const results: CommanderShowcaseCard[] = [];
-  let hasMore = true;
+  const seen = new Set<string>();
 
-  // Páginas iniciais (ordenadas por popularidade) são quase só staples: varre até juntar
-  // resultados suficientes, no máximo 4 páginas por chamada.
-  for (let fetched = 0; fetched < 4 && hasMore && results.length < 30; fetched++) {
-    try {
-      const res = await scryfallFetch(
-        `https://api.scryfall.com/cards/search?q=${q}&order=edhrec&dir=asc&page=${page}`,
-        { headers: { Accept: 'application/json' } }
-      );
-      if (!res.ok) {
-        hasMore = false;
-        break;
-      }
-      const data = await res.json();
-      hasMore = Boolean(data?.has_more);
-      page += 1;
-      const list: Card[] = Array.isArray(data?.data) ? data.data : [];
-      for (const cmd of list) {
-        if (typeof cmd.edhrec_rank === 'number' && cmd.edhrec_rank < HIDDEN_GEM_POPULAR_RANK) continue;
-        if (getOwnedCount(cmd, collection) > 0) continue;
-        const key = normalizeDeckCardKey(cmd.name);
-        if (deckUsage.has(key)) continue;
-        const imgs = resolveCardImages(cmd.name, cmd);
-        results.push({
-          name: cmd.name,
-          slug: slugifyCardName(cmd.name),
-          imageUrl: imgs.imageUrl,
-          artCropUrl: imgs.artCropUrl,
-          colorIdentity: cmd.color_identity || [],
-          typeLine: cmd.type_line,
-          numDecks: 0,
-          ownedCount: 0,
-          decksUsingCount: 0,
-          arenaLegal: true,
-          card: cmd,
-        });
-      }
-    } catch {
-      hasMore = false;
+  const accept = (cmd: Card): CommanderShowcaseCard | null => {
+    if (typeof cmd.edhrec_rank === 'number' && cmd.edhrec_rank < minRank) return null;
+    const key = normalizeDeckCardKey(cmd.name);
+    if (seen.has(key) || deckUsage.has(key)) return null;
+    if (getOwnedCount(cmd, collection) > 0) return null;
+    seen.add(key);
+    const imgs = resolveCardImages(cmd.name, cmd);
+    return {
+      name: cmd.name,
+      slug: slugifyCardName(cmd.name),
+      imageUrl: imgs.imageUrl,
+      artCropUrl: imgs.artCropUrl,
+      colorIdentity: cmd.color_identity || [],
+      typeLine: cmd.type_line,
+      numDecks: 0,
+      ownedCount: 0,
+      decksUsingCount: 0,
+      arenaLegal: true,
+      card: cmd,
+    };
+  };
+
+  const main: CommanderShowcaseCard[] = [];
+  for (const item of cursor.digitalBuffer) seen.add(normalizeDeckCardKey(item.name));
+
+  // Papel/rankeadas: as primeiras páginas (ordenadas por popularidade) caem quase todas no
+  // corte, então varre até juntar resultados, no máximo 8 páginas por chamada (com cache).
+  for (let n = 0; n < 8 && cursor.mainHasMore && main.length < 30; n++) {
+    const page = await fetchGemSearchPage(mainQuery, cursor.mainPage, 'asc');
+    if (!page) {
+      cursor.mainHasMore = false;
+      break;
+    }
+    cursor.mainPage += 1;
+    cursor.mainHasMore = page.hasMore;
+    for (const cmd of page.data) {
+      const item = accept(cmd);
+      if (item) main.push(item);
     }
   }
 
-  return { commanders: results, hasMore, nextPage: page };
+  // Digitais: 1 para cada 2 de papel (mínimo 10); busca outra página só quando o buffer acaba.
+  const wantDigital = cursor.mainHasMore ? Math.max(10, Math.ceil(main.length / 2)) : Infinity;
+  if (cursor.digitalHasMore && cursor.digitalBuffer.length < wantDigital) {
+    const page = await fetchGemSearchPage(digitalQuery, cursor.digitalPage, 'desc');
+    if (!page) {
+      cursor.digitalHasMore = false;
+    } else {
+      cursor.digitalPage += 1;
+      cursor.digitalHasMore = page.hasMore;
+      for (const cmd of page.data) {
+        const item = accept(cmd);
+        if (item) cursor.digitalBuffer.push(item);
+      }
+    }
+  }
+
+  const digital = cursor.digitalBuffer.splice(0, wantDigital);
+
+  // Intercala: 2 de papel, 1 digital, até acabar um dos lados; o resto vai no fim.
+  const commanders: CommanderShowcaseCard[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < main.length || j < digital.length) {
+    for (let k = 0; k < 2 && i < main.length; k++) commanders.push(main[i++]);
+    if (j < digital.length) commanders.push(digital[j++]);
+  }
+
+  return {
+    commanders,
+    hasMore: cursor.mainHasMore || cursor.digitalHasMore || cursor.digitalBuffer.length > 0,
+    cursor,
+  };
 }
 
 export interface SaltCardItem {
