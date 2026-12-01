@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Card } from '../types';
-import { ManaSymbols } from './ManaSymbols';
+import { ManaSymbols, ManaText } from './ManaSymbols';
 import { hideCardHoverPreview } from './CardHoverPreview';
 import { CardImage } from './CardImage';
 import { getCardByName } from '../services/scryfall';
@@ -44,17 +44,6 @@ import {
 } from 'lucide-react';
 import { scryfallFetch } from '../services/scryfallClient';
 import { getHiddenCardInfo } from '../services/hiddenCardInfo';
-
-/** Texto com símbolos {X} renderizados como ícones de mana. */
-function TextWithMana({ text }: { text: string }) {
-  return (
-    <>
-      {text.split(/(\{[^}]+\})/g).map((part, i) =>
-        /^\{[^}]+\}$/.test(part) ? <ManaSymbols key={i} manaCost={part} size="sm" /> : part
-      )}
-    </>
-  );
-}
 
 const COLOR_NAMES_PT: Record<string, string> = {
   W: 'Branco',
@@ -509,7 +498,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                       <ol className="list-decimal pl-5 space-y-0.5 text-xs text-zinc-300 leading-relaxed">
                         {list.items.map((it) => (
                           <li key={it}>
-                            <TextWithMana text={it} />
+                            <ManaText text={it} />
                           </li>
                         ))}
                       </ol>
@@ -519,7 +508,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                     <div key={m.key} className="text-xs leading-relaxed">
                       <span className="font-semibold text-violet-100">{m.label}: </span>
                       <span className="text-zinc-300">
-                        <TextWithMana text={m.description} />
+                        <ManaText text={m.description} />
                       </span>
                     </div>
                   ))}

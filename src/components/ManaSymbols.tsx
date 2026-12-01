@@ -223,3 +223,12 @@ export const ColorIdentityDots: React.FC<{ colors: string[] }> = ({ colors }) =>
     </div>
   );
 };
+
+/** Texto com símbolos {X} renderizados como ícones de mana (ex.: texto de regras). */
+export const ManaText: React.FC<{ text: string }> = ({ text }) => (
+  <>
+    {text.split(/(\{[^}]+\})/g).map((part, i) =>
+      /^\{[^}]+\}$/.test(part) ? <ManaSymbols key={i} manaCost={part} size="sm" /> : part
+    )}
+  </>
+);

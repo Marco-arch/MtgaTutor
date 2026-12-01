@@ -22,7 +22,7 @@ import {
 import { useDeckBuilder } from '../services/deckBuilderStore';
 import { CardImage, CdnImg } from './CardImage';
 import { CustomSelect } from './CustomSelect';
-import { ColorIdentityDots, ManaIcon } from './ManaSymbols';
+import { ColorIdentityDots, ManaIcon, ManaSymbols, ManaText } from './ManaSymbols';
 import { MtgaRarityIcon } from './MtgaCurrencyIcons';
 import { OwnershipBadge } from './OwnershipBadge';
 import {
@@ -945,6 +945,22 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                       {cmd.typeLine && (
                         <p className="text-[11px] text-zinc-400 truncate">{cmd.typeLine}</p>
                       )}
+                      {(() => {
+                        const c = cmd.card;
+                        const cost = c?.mana_cost || c?.card_faces?.[0]?.mana_cost;
+                        const oracle = c?.oracle_text || c?.card_faces?.[0]?.oracle_text;
+                        if (!oracle && !cost) return null;
+                        return (
+                          <div className="pt-1 space-y-1">
+                            {cost && <ManaSymbols manaCost={cost} size="sm" />}
+                            {oracle && (
+                              <p className="text-[11px] leading-snug text-zinc-300 whitespace-pre-line line-clamp-5">
+                                <ManaText text={oracle} />
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
                   </button>
                 ))}
