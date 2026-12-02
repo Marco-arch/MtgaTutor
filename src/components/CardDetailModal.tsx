@@ -11,6 +11,7 @@ import { useDeckBuilder, getCardCountInDeck } from '../services/deckBuilderStore
 import { MtgaRarityIcon } from './MtgaCurrencyIcons';
 import {
   fetchCardSynergies,
+  isDigitalOnlyCard,
   type CardSynergySection,
   type SynergyCardItem,
 } from '../services/synergyService';
@@ -183,6 +184,11 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
     const isCommanderCandidate =
       typeLine.includes('legendary') &&
       (typeLine.includes('creature') || typeLine.includes('planeswalker'));
+
+    if (isDigitalOnlyCard(currentCard)) {
+      setIsLoadingSynergy(false);
+      return;
+    }
 
     fetchCardSynergies(currentCard.name, isCommanderCandidate, { arenaOnly })
       .then(sections => {
@@ -1025,7 +1031,9 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
               </div>
             ) : (
               <p className="text-xs text-zinc-500 py-2">
-                Nenhuma sinergia estatística encontrada para esta carta.
+                {currentCard && isDigitalOnlyCard(currentCard)
+                  ? 'Carta só do digital (Arena/Alchemy): o EDHREC cobre apenas Commander de papel, então não há estatísticas de sinergia para ela.'
+                  : 'Nenhuma sinergia estatística encontrada para esta carta.'}
               </p>
             )
           ) : detailTab === 'combos' ? (

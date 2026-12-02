@@ -96,6 +96,23 @@ function markEdhrecMissing(path: string) {
   }
 }
 
+/**
+ * Cartas que só existem no digital (Alchemy, Jumpstart: Historic Horizons, Alchemy Horizons:
+ * Baldur's Gate...) não têm página no EDHREC, que cobre só Commander de papel.
+ */
+export function isDigitalOnlyCard(card: {
+  name?: string;
+  set?: string;
+  is_alchemy?: boolean;
+  legalities?: Record<string, string>;
+}): boolean {
+  if (card.is_alchemy || /^A-/.test(card.name || '')) return true;
+  // Toda carta de papel é legal (ou banida) no Vintage; só as digitais ficam "not_legal".
+  const vintage = card.legalities?.vintage;
+  if (vintage) return vintage === 'not_legal';
+  return /^(y[a-z0-9]{2,4}|j21|hbg)$/i.test(card.set || '');
+}
+
 const EDHREC_IN_FLIGHT = new Map<string, Promise<any | null>>();
 
 /**

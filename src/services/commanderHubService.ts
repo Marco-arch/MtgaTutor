@@ -870,6 +870,37 @@ function colorIdentityClause(colors: string[]): string | null {
   return null;
 }
 
+/**
+ * A busca de papel vem ordenada do mais para o menos jogado, então as primeiras páginas são
+ * descartadas inteiras. Para não pagar ~500ms por página descartada, guardamos (por consulta e
+ * nível) a página onde o nível começa. Sem memória, sem filtro de cor, usa uma estimativa
+ * conservadora (cerca de 2100 comandantes de papel no Arena, 175 por página).
+ */
+const GEM_START_KEY = 'mtgatutor_gem_start_page_v1';
+const GEM_START_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const GEM_START_GUESS: Record<HiddenGemLevel, number> = { less_played: 2, rare_sight: 3, obscure: 6 };
+
+function readGemStart(key: string): number | null {
+  try {
+    const store = JSON.parse(localStorage.getItem(GEM_START_KEY) || '{}');
+    const hit = store[key];
+    if (hit && Date.now() - hit.t < GEM_START_TTL_MS && hit.page >= 1) return hit.page;
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
+function writeGemStart(key: string, page: number) {
+  try {
+    const store = JSON.parse(localStorage.getItem(GEM_START_KEY) || '{}');
+    store[key] = { page, t: Date.now() };
+    localStorage.setItem(GEM_START_KEY, JSON.stringify(store));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export interface HiddenGemCursor {
   mainPage: number;
   mainHasMore: boolean;
@@ -932,6 +963,21 @@ export async function discoverHiddenGemCommanders(options: {
   const main: CommanderShowcaseCard[] = [];
   for (const item of cursor.digitalBuffer) seen.add(normalizeDeckCardKey(item.name));
 
+  const startKey = `${mainQuery}|${minRank}`;
+  const isFirstCall = !options.cursor;
+  let firstAcceptedPage: number | null = null;
+  if (isFirstCall) {
+    const remembered = readGemStart(startKey);
+    cursor.mainPage = remembered ?? (idClause ? 1 : GEM_START_GUESS[level]);
+    // Se a página inicial já começa acima do corte, o limite pode estar numa página anterior.
+    for (let back = 0; back < 3 && cursor.mainPage > 1; back++) {
+      const probe = await fetchGemSearchPage(mainQuery, cursor.mainPage, 'asc');
+      const firstRank = probe?.data[0]?.edhrec_rank;
+      if (typeof firstRank === 'number' && firstRank >= minRank) cursor.mainPage -= 1;
+      else break;
+    }
+  }
+
   // Papel/rankeadas: as primeiras páginas (ordenadas por popularidade) caem quase todas no
   // corte, então varre até juntar resultados, no máximo 8 páginas por chamada (com cache).
   for (let n = 0; n < 8 && cursor.mainHasMore && main.length < 30; n++) {
@@ -940,13 +986,20 @@ export async function discoverHiddenGemCommanders(options: {
       cursor.mainHasMore = false;
       break;
     }
+    const pageNumber = cursor.mainPage;
     cursor.mainPage += 1;
     cursor.mainHasMore = page.hasMore;
+    // Garantia: se a página inicial já tem cartas abaixo do corte, o início está certo ou antes.
     for (const cmd of page.data) {
       const item = accept(cmd);
-      if (item) main.push(item);
+      if (item) {
+        main.push(item);
+        if (firstAcceptedPage === null) firstAcceptedPage = pageNumber;
+      }
     }
   }
+
+  if (isFirstCall && firstAcceptedPage !== null) writeGemStart(startKey, firstAcceptedPage);
 
   // Digitais: 1 para cada 2 de papel (mínimo 10); busca outra página só quando o buffer acaba.
   const wantDigital = cursor.mainHasMore ? Math.max(10, Math.ceil(main.length / 2)) : Infinity;

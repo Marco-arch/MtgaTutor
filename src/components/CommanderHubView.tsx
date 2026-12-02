@@ -20,6 +20,8 @@ import {
   type SaltCardItem,
 } from '../services/commanderHubService';
 import { useDeckBuilder } from '../services/deckBuilderStore';
+import { getCardByName } from '../services/scryfall';
+import { isDigitalOnlyCard } from '../services/synergyService';
 import { CardImage, CdnImg } from './CardImage';
 import { CustomSelect } from './CustomSelect';
 import { ColorIdentityDots, ManaIcon, ManaSymbols, ManaText } from './ManaSymbols';
@@ -43,6 +45,7 @@ import {
   Zap,
   ExternalLink,
   Plus,
+  Shuffle,
 } from 'lucide-react';
 
 interface CommanderHubViewProps {
@@ -58,6 +61,10 @@ interface CommanderHubViewProps {
 
 type DiscoveryScope = 'month' | 'year' | 'explore' | 'gems' | 'salt' | 'owned' | 'my_decks';
 type SortMode = 'synergy' | 'inclusion' | 'cmc';
+
+const HUB_SCOPE_KEY = 'mtgatutor_hub_scope_v1';
+/** Abas que não dependem de coleção/decks e podem ser reabertas com segurança. */
+const REMEMBERED_SCOPES: DiscoveryScope[] = ['month', 'year', 'gems', 'explore', 'salt'];
 
 const COLOR_OPTIONS: { code: string; label: string }[] = [
   { code: 'W', label: 'Branco' },
@@ -83,7 +90,24 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
   );
 
   // Discovery state (Stage 1)
-  const [scope, setScope] = React.useState<DiscoveryScope>('month');
+  // Reabre na última aba usada: evita carregar "Em Alta" à toa (e enfileirar consultas na Scryfall)
+  // quando a pessoa sempre vai direto para outra aba.
+  const [scope, setScope] = React.useState<DiscoveryScope>(() => {
+    try {
+      const saved = localStorage.getItem(HUB_SCOPE_KEY) as DiscoveryScope | null;
+      if (saved && REMEMBERED_SCOPES.includes(saved)) return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return 'month';
+  });
+  React.useEffect(() => {
+    try {
+      localStorage.setItem(HUB_SCOPE_KEY, scope);
+    } catch {
+      // ignore storage errors
+    }
+  }, [scope]);
   const [selectedColors, setSelectedColors] = React.useState<string[]>([]);
   const [hubArenaFilter, setHubArenaFilter] = React.useState(false);
   const [showcaseCards, setShowcaseCards] = React.useState<CommanderShowcaseCard[]>([]);
@@ -93,6 +117,27 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
   const [explorePage, setExplorePage] = React.useState(1);
   const [exploreHasMore, setExploreHasMore] = React.useState(false);
   const [exploreTotal, setExploreTotal] = React.useState(0);
+  // Carta do comandante aberto: mostrada na hora, antes (ou no lugar) dos dados do EDHREC.
+  const [selectedCard, setSelectedCard] = React.useState<Card | null>(null);
+  const selectedCardRef = React.useRef<Card | null>(null);
+  React.useEffect(() => {
+    selectedCardRef.current = selectedCard;
+  }, [selectedCard]);
+  React.useEffect(() => {
+    if (!selectedCommander) return;
+    const sameName = (a: string, b: string) =>
+      a.split(' // ')[0].trim().toLowerCase() === b.split(' // ')[0].trim().toLowerCase();
+    if (selectedCardRef.current && sameName(selectedCardRef.current.name, selectedCommander)) return;
+    let cancelled = false;
+    getCardByName(selectedCommander)
+      .then((card) => {
+        if (!cancelled) setSelectedCard(card);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCommander]);
   const [expandedTexts, setExpandedTexts] = React.useState<Set<string>>(() => new Set());
   const toggleExpandedText = React.useCallback((name: string) => {
     setExpandedTexts((prev) => {
@@ -445,6 +490,15 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
     }
     setDossierError(null);
 
+    const knownCard = selectedCardRef.current;
+    if (knownCard && !isSameCommander && isDigitalOnlyCard(knownCard)) {
+      // Comandante só do digital: o EDHREC não tem página dele, não adianta consultar.
+      setDossier(null);
+      setLoadingDossier(false);
+      setDossierError('digital_only');
+      return;
+    }
+
     fetchCommanderDossier(selectedCommander, {
       themeSlug,
       budgetOnly,
@@ -485,7 +539,8 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
     );
   };
 
-  const openCommander = (name: string) => {
+  const openCommander = (name: string, card?: Card) => {
+    setSelectedCard(card ?? showcaseCards.find((c) => c.name === name)?.card ?? null);
     setSelectedCommander(name);
     setThemeSlug(undefined);
     setShowAllThemes(false);
@@ -493,6 +548,45 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
     setOwnershipFilter('all');
     setSearchQuery('');
     setSearchFocused(false);
+  };
+
+  const renderCommanderCardPanel = (card: Card) => {
+    const cost = card.mana_cost || card.card_faces?.[0]?.mana_cost;
+    const oracle =
+      card.oracle_text || card.card_faces?.map((f) => f.oracle_text).filter(Boolean).join('\n\n//\n\n');
+    return (
+      <div className="p-4 rounded-2xl border border-white/[0.08] bg-zinc-900/80 flex flex-col sm:flex-row gap-4">
+        <button
+          type="button"
+          onClick={() => onInspectCard(card)}
+          className="w-36 sm:w-44 shrink-0 mx-auto sm:mx-0 rounded-xl overflow-hidden border border-white/15 shadow-xl"
+        >
+          <CardImage card={card} cardName={card.name} alt={card.name} version="normal" className="w-full h-auto block" />
+        </button>
+        <div className="flex-1 min-w-0 space-y-2">
+          <div className="flex items-start justify-between gap-2">
+            <h2 className="text-lg font-extrabold text-white leading-tight">{card.name}</h2>
+            <div className="shrink-0 pt-1">
+              <ColorIdentityDots colors={card.color_identity || []} />
+            </div>
+          </div>
+          {cost && <ManaSymbols manaCost={cost} size="md" />}
+          <p className="text-xs text-zinc-400">{card.type_line}</p>
+          {oracle && (
+            <p className="p-3 rounded-xl bg-black/40 border border-white/[0.06] text-xs leading-relaxed text-zinc-200 whitespace-pre-line">
+              <ManaText text={oracle} />
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => onInspectCard(card)}
+            className="text-[11px] font-semibold text-sky-300 hover:text-sky-200"
+          >
+            Ver detalhes da carta (regras ocultas, spellbook, combos)
+          </button>
+        </div>
+      </div>
+    );
   };
 
   const filteredSections = React.useMemo(() => {
@@ -653,7 +747,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                       type="button"
                       onMouseDown={(e) => {
                         e.preventDefault();
-                        openCommander(cmd.name);
+                        openCommander(cmd.name, cmd);
                       }}
                       className="w-full px-3.5 py-2.5 text-left hover:bg-white/[0.06] flex items-center justify-between gap-3 border-b border-white/[0.05] last:border-0 transition-colors"
                     >
@@ -700,7 +794,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                 [
                   { id: 'month', label: 'Em Alta (Mês)' },
                   { id: 'year', label: 'Top Geral' },
-                  { id: 'gems', label: 'Joias p/ Craftar' },
+                  { id: 'gems', label: 'Para Craftar' },
                   { id: 'explore', label: 'Explorar Tudo' },
                   { id: 'salt', label: 'Salt Score' },
                   { id: 'owned', label: 'Minha Coleção' },
@@ -731,22 +825,26 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
             </div>
 
             {scope === 'gems' && (
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                <span className="text-[11px] text-zinc-500 shrink-0">Quão fora do óbvio:</span>
-                {HIDDEN_GEM_LEVELS.map((lvl) => (
-                  <button
-                    key={lvl.id}
-                    type="button"
-                    onClick={() => setGemLevel(lvl.id)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 border transition-colors ${
-                      gemLevel === lvl.id
-                        ? 'bg-violet-500/25 text-violet-100 border-violet-400/50'
-                        : 'bg-zinc-900/70 text-zinc-400 border-white/[0.08] hover:text-zinc-200'
-                    }`}
-                  >
-                    {lvl.label}
-                  </button>
-                ))}
+              <div className="space-y-1.5">
+                <p className="text-[11px] text-zinc-400 px-0.5">
+                  Comandantes que você não tem e que pouca gente joga. Escolha o quanto quer fugir do óbvio:
+                </p>
+                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-zinc-900/70 border border-white/[0.08]">
+                  {HIDDEN_GEM_LEVELS.map((lvl) => (
+                    <button
+                      key={lvl.id}
+                      type="button"
+                      onClick={() => setGemLevel(lvl.id)}
+                      className={`py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                        gemLevel === lvl.id
+                          ? 'bg-sky-500/25 text-sky-100 shadow-xs'
+                          : 'text-zinc-400 hover:text-zinc-200'
+                      }`}
+                    >
+                      {lvl.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -758,7 +856,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                     : scope === 'explore'
                       ? `${showcaseCards.length} de ${exploreTotal.toLocaleString('pt-BR')} comandantes`
                       : scope === 'gems'
-                        ? `${showcaseCards.length}${hasMoreForCurrentScope ? '+' : ''} comandantes fora do óbvio que você não tem`
+                        ? `${showcaseCards.length}${hasMoreForCurrentScope ? '+' : ''} comandantes para craftar`
                       : `${showcaseCards.length}${hasMoreForCurrentScope ? '+' : ''} comandantes`}
                 </span>
                 {scope === 'gems' && showcaseCards.length > 1 && (
@@ -774,9 +872,11 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                         return arr;
                       })
                     }
-                    className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-violet-500/15 text-violet-200 border border-violet-400/30 hover:bg-violet-500/25"
+                    title="Embaralhar a ordem da lista"
+                    className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap bg-zinc-900/70 text-zinc-300 border border-white/[0.08] hover:text-white hover:border-white/20 transition-colors"
                   >
-                    Surpreenda-me
+                    <Shuffle className="w-3.5 h-3.5" />
+                    Embaralhar
                   </button>
                 )}
                 {scope === 'salt' && (
@@ -797,7 +897,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                   : scope === 'explore'
                     ? 'Carregando catálogo completo de comandantes...'
                     : scope === 'gems'
-                      ? 'Garimpando comandantes diferenciados que você ainda não tem...'
+                      ? 'Buscando comandantes que você não tem...'
                     : 'Carregando ranking real do EDHREC...'}
               </p>
             </div>
@@ -909,11 +1009,11 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                     key={cmd.name}
                     role="button"
                     tabIndex={0}
-                    onClick={() => openCommander(cmd.name)}
+                    onClick={() => openCommander(cmd.name, cmd.card)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
-                        openCommander(cmd.name);
+                        openCommander(cmd.name, cmd.card);
                       }
                     }}
                     className="group cursor-pointer text-left bg-zinc-900/75 border border-white/[0.08] hover:border-sky-400/50 rounded-2xl overflow-hidden transition-all flex flex-col shadow-sm hover:shadow-lg"
@@ -951,7 +1051,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
 
                     <div className="p-3 space-y-1 flex-1 flex flex-col justify-between w-full">
                       <div className="flex items-start justify-between gap-2">
-                        <h3 className="text-xs sm:text-sm font-bold text-white group-hover:text-sky-200 transition-colors line-clamp-1">
+                        <h3 className="text-xs sm:text-sm font-bold text-white group-hover:text-sky-200 transition-colors line-clamp-2 leading-snug">
                           {cmd.name.split(' // ')[0]}
                         </h3>
                         <div className="shrink-0 pt-0.5">
@@ -1016,26 +1116,45 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
       )}
 
       {/* STAGE 2: COMMANDER DOSSIER */}
-      {selectedCommander && loadingDossier && (
-        <div className="py-16 flex flex-col items-center justify-center gap-3 bg-zinc-900/40 border border-white/[0.06] rounded-2xl">
-          <Loader2 className="w-7 h-7 text-sky-400 animate-spin" />
-          <p className="text-xs text-zinc-400">
-            Carregando dossiê EDHREC de <strong className="text-white">{selectedCommander}</strong>...
-          </p>
-        </div>
-      )}
+      {selectedCommander && (loadingDossier || dossierError) && (
+        <div className="space-y-3">
+          {selectedCard && renderCommanderCardPanel(selectedCard)}
 
-      {selectedCommander && !loadingDossier && dossierError && (
-        <div className="py-12 px-6 text-center space-y-3 bg-zinc-900/50 border border-rose-500/20 rounded-2xl">
-          <AlertCircle className="w-7 h-7 text-rose-400 mx-auto" />
-          <p className="text-sm font-semibold text-white">{dossierError}</p>
-          <button
-            type="button"
-            onClick={() => setSelectedCommander(null)}
-            className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white transition-colors"
-          >
-            Voltar para Galeria de Comandantes
-          </button>
+          {loadingDossier && (
+            <div className="py-6 flex items-center justify-center gap-2.5 bg-zinc-900/40 border border-white/[0.06] rounded-2xl">
+              <Loader2 className="w-5 h-5 text-sky-400 animate-spin" />
+              <p className="text-xs text-zinc-400">Carregando estatísticas do EDHREC...</p>
+            </div>
+          )}
+
+          {!loadingDossier && dossierError && (
+            <div className="py-6 px-5 text-center space-y-3 bg-zinc-900/50 border border-white/[0.08] rounded-2xl">
+              <AlertCircle className="w-6 h-6 text-zinc-400 mx-auto" />
+              <p className="text-sm text-zinc-200">
+                {dossierError === 'digital_only' || (selectedCard && isDigitalOnlyCard(selectedCard))
+                  ? 'Comandante exclusivo do Arena (digital). O EDHREC só tem estatísticas de Commander de papel, então não há lista de cartas recomendadas para ele.'
+                  : dossierError}
+              </p>
+              <div className="flex flex-wrap justify-center gap-2">
+                {selectedCard && (
+                  <button
+                    type="button"
+                    onClick={() => onRecommendWithCommander(selectedCard)}
+                    className="px-4 py-2 rounded-xl bg-accent-500 hover:bg-accent-400 text-xs font-bold text-zinc-950 transition-colors"
+                  >
+                    Montar deck com ele
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSelectedCommander(null)}
+                  className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white transition-colors"
+                >
+                  Voltar para a galeria
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -1109,6 +1228,32 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                     <p className="text-xs text-zinc-400 mt-0.5">{dossier.commanderCard.type_line}</p>
                   )}
                 </div>
+
+                {(() => {
+                  const c = dossier.commanderCard || selectedCard;
+                  const cost = c?.mana_cost || c?.card_faces?.[0]?.mana_cost;
+                  const oracle =
+                    c?.oracle_text ||
+                    c?.card_faces?.map((f) => f.oracle_text).filter(Boolean).join('\n\n//\n\n');
+                  if (!c || (!cost && !oracle)) return null;
+                  return (
+                    <div className="p-3 rounded-xl bg-black/40 border border-white/[0.08] space-y-2">
+                      {cost && <ManaSymbols manaCost={cost} size="md" />}
+                      {oracle && (
+                        <p className="text-xs leading-relaxed text-zinc-200 whitespace-pre-line">
+                          <ManaText text={oracle} />
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onInspectCard(c)}
+                        className="text-[11px] font-semibold text-sky-300 hover:text-sky-200"
+                      >
+                        Ver detalhes da carta (regras ocultas, spellbook, combos)
+                      </button>
+                    </div>
+                  );
+                })()}
 
                 {/* Compact Themes */}
                 {dossier.themes.length > 0 && (
