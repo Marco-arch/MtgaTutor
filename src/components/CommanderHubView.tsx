@@ -794,7 +794,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                 [
                   { id: 'month', label: 'Em Alta (Mês)' },
                   { id: 'year', label: 'Top Geral' },
-                  { id: 'gems', label: 'Para Craftar' },
+                  { id: 'gems', label: 'Fora do Meta' },
                   { id: 'explore', label: 'Explorar Tudo' },
                   { id: 'salt', label: 'Salt Score' },
                   { id: 'owned', label: 'Minha Coleção' },
@@ -827,7 +827,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
             {scope === 'gems' && (
               <div className="space-y-1.5">
                 <p className="text-[11px] text-zinc-400 px-0.5">
-                  Comandantes que você não tem e que pouca gente joga. Escolha o quanto quer fugir do óbvio:
+                  Comandantes pouco jogados no EDHREC que você ainda não tem (precisa craftar). Escolha o quanto quer fugir do meta:
                 </p>
                 <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-zinc-900/70 border border-white/[0.08]">
                   {HIDDEN_GEM_LEVELS.map((lvl) => (
@@ -856,7 +856,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                     : scope === 'explore'
                       ? `${showcaseCards.length} de ${exploreTotal.toLocaleString('pt-BR')} comandantes`
                       : scope === 'gems'
-                        ? `${showcaseCards.length}${hasMoreForCurrentScope ? '+' : ''} comandantes para craftar`
+                        ? `${showcaseCards.length}${hasMoreForCurrentScope ? '+' : ''} comandantes fora do meta`
                       : `${showcaseCards.length}${hasMoreForCurrentScope ? '+' : ''} comandantes`}
                 </span>
                 {scope === 'gems' && showcaseCards.length > 1 && (
@@ -897,7 +897,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                   : scope === 'explore'
                     ? 'Carregando catálogo completo de comandantes...'
                     : scope === 'gems'
-                      ? 'Buscando comandantes que você não tem...'
+                      ? 'Buscando comandantes fora do meta...'
                     : 'Carregando ranking real do EDHREC...'}
               </p>
             </div>
