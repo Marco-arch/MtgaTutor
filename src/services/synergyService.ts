@@ -65,6 +65,40 @@ export function slugifyCardName(name: string): string {
 }
 
 /**
+ * Páginas que o EDHREC não tem (ele responde 403/404, ex.: cartas só digitais como Alchemy).
+ * Lembradas por 7 dias para não repetir a requisição a cada abertura da carta.
+ */
+const EDHREC_MISSING_KEY = 'mtgatutor_edhrec_missing_v1';
+const EDHREC_MISSING_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+let edhrecMissing: Record<string, number> | null = null;
+
+function getEdhrecMissing(): Record<string, number> {
+  if (edhrecMissing) return edhrecMissing;
+  try {
+    edhrecMissing = JSON.parse(localStorage.getItem(EDHREC_MISSING_KEY) || '{}') || {};
+  } catch {
+    edhrecMissing = {};
+  }
+  const now = Date.now();
+  for (const [k, t] of Object.entries(edhrecMissing!)) {
+    if (now - t > EDHREC_MISSING_TTL_MS) delete edhrecMissing![k];
+  }
+  return edhrecMissing!;
+}
+
+function markEdhrecMissing(path: string) {
+  const store = getEdhrecMissing();
+  store[path] = Date.now();
+  try {
+    localStorage.setItem(EDHREC_MISSING_KEY, JSON.stringify(store));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+const EDHREC_IN_FLIGHT = new Map<string, Promise<any | null>>();
+
+/**
  * Fetches & caches a raw EDHREC page JSON (e.g. `commanders/delney-streetwise-lookout`, `commanders/delney-streetwise-lookout/budget`).
  */
 export async function fetchEdhrecPageJson(pagePath: string): Promise<any | null> {
@@ -73,6 +107,16 @@ export async function fetchEdhrecPageJson(pagePath: string): Promise<any | null>
   if (EDHREC_JSON_CACHE.has(clean)) {
     return EDHREC_JSON_CACHE.get(clean);
   }
+  if (getEdhrecMissing()[clean]) return null;
+  // Chamadas simultâneas para a mesma página compartilham uma única requisição.
+  const pending = EDHREC_IN_FLIGHT.get(clean);
+  if (pending) return pending;
+  const request = loadEdhrecPageJson(clean).finally(() => EDHREC_IN_FLIGHT.delete(clean));
+  EDHREC_IN_FLIGHT.set(clean, request);
+  return request;
+}
+
+async function loadEdhrecPageJson(clean: string): Promise<any | null> {
   const offlineKey = `edhrec:${clean}`;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     const cachedOffline = await getOfflineApiCache(offlineKey);
@@ -87,6 +131,7 @@ export async function fetchEdhrecPageJson(pagePath: string): Promise<any | null>
       headers: { Accept: 'application/json' },
     });
     if (!res.ok) {
+      if (res.status === 403 || res.status === 404) markEdhrecMissing(clean);
       const fallback = await getOfflineApiCache(offlineKey);
       if (fallback) {
         EDHREC_JSON_CACHE.set(clean, fallback);

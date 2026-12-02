@@ -903,7 +903,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 items-start">
                 {showcaseCards.map((cmd) => (
                   <div
                     key={cmd.name}
