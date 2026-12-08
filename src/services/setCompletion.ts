@@ -50,6 +50,8 @@ const memRosters = new Map<string, RosterCard[]>();
 /** Quando cada roster em memória foi gerado (para saber se um set recente precisa ser atualizado). */
 const memTs = new Map<string, number>();
 const inFlight = new Map<string, Promise<RosterCard[] | null>>();
+/** Sets que o Scryfall disse não ter cartas no Arena (404): não perguntar de novo na sessão. */
+const emptySets = new Set<string>();
 
 // Índice embutido no app (scripts/build-set-rosters.mjs): todos os sets do Arena até o build.
 type BundledCard = [string, number[], string, string];
@@ -211,11 +213,13 @@ export async function loadRoster(
 ): Promise<RosterCard[] | null> {
   const upper = code.toUpperCase();
   if (!isRosterStale(upper, opts.releasedAt)) return getCachedRoster(upper);
+  if (emptySets.has(upper)) return getCachedRoster(upper) || [];
   const pending = inFlight.get(upper);
   if (pending) return pending;
 
   const p = downloadRoster(upper, opts.printedSize)
     .then((cards) => {
+      if (cards && cards.length === 0) emptySets.add(upper);
       if (cards && cards.length > 0) {
         memRosters.set(upper, cards);
         memTs.set(upper, Date.now());

@@ -2,6 +2,7 @@ import type { PlayerCollection, Card, Deck, DeckCraftingReport } from '../types'
 import { upsertSyncedMtgaDecks } from './deckStorage';
 import { seedArenaMetaBatch } from './scryfallImageCache';
 import { mergeIncomingMatchHistory } from './matchHistoryStorage';
+import { freeDisposableStorage } from './storageHygiene';
 
 const STORAGE_KEY = 'mtgatutor_player_collection_v1';
 const PC_SYNC_ADDR_KEY = 'mtgatutor_pc_sync_addr_v1';
@@ -57,13 +58,7 @@ export function savePlayerCollection(collection: PlayerCollection): PlayerCollec
     } catch {
       // Evict disposable caches if browser localStorage quota (~5MB) is full so collection ALWAYS saves
       try {
-        localStorage.removeItem('mtgatutor_scryfall_meta_v3');
-        localStorage.removeItem('mtgatutor_scryfall_meta_v2');
-        localStorage.removeItem('mtgatutor_scryfall_meta_v1');
-        localStorage.removeItem('mtgatutor_scryfall_img_cache_v2');
-        localStorage.removeItem('mtgatutor_scryfall_img_cache_v1');
-        localStorage.removeItem('mtgatutor_arena_printings_v1');
-        localStorage.removeItem('mtgatutor_craft_reports_v1');
+        freeDisposableStorage();
         localStorage.setItem(STORAGE_KEY, payload);
       } catch (retryErr) {
         console.error('Falha ao salvar acervo no localStorage mesmo após limpar cache:', retryErr);

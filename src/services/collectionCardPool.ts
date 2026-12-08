@@ -225,7 +225,14 @@ async function buildPool(
       } else needNet.push(k);
     }
     if (needNet.length && navigator.onLine !== false) {
-      const fetched = await batchFetchScryfallCards(needNet).catch(() => new Map<string, LegalCard>());
+      // Em blocos para mostrar progresso (5 mil cartas levam ~1 min na primeira vez).
+      const fetched = new Map<string, LegalCard>();
+      const base = total - pending.length - needNet.length;
+      for (let i = 0; i < needNet.length; i += 300) {
+        onProgress?.({ phase: 'names', done: base + i, total });
+        const part = await batchFetchScryfallCards(needNet.slice(i, i + 300)).catch(() => new Map<string, LegalCard>());
+        for (const [k, v] of part) fetched.set(k, v);
+      }
       for (const k of needNet) {
         const card = fetched.get(k) || fetched.get(k.replace(/^a-/, ''));
         const info = byName.get(k)!;
@@ -333,6 +340,9 @@ export async function searchCraftableByMechanic(
 
 /** Comandantes possíveis no Brawl entre as cartas possuídas. */
 export function isBrawlCommanderCandidate(card: LegalCard): boolean {
+  // "restricted" no Brawl = pode ir no deck, mas não como comandante (ex.: Nadu, Winged Wisdom).
+  const leg = (card.legalities || {}) as Record<string, string | undefined>;
+  if ((leg.competitivebrawl ?? leg.brawl) === 'restricted') return false;
   const type = (card.card_faces?.[0]?.type_line || card.type_line || '').toLowerCase();
   const text = (card.oracle_text || '').toLowerCase();
   if (text.includes('can be your commander')) return true;

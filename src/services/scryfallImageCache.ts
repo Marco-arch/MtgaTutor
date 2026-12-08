@@ -14,6 +14,25 @@ export function isNonGameCardObject(raw: { layout?: string; type_line?: string }
   return /^card(?: \/\/ card)?$/i.test(String(raw.type_line || '').trim());
 }
 
+const SPECIAL_FRAME_EFFECTS = new Set(['showcase', 'extendedart', 'inverted', 'etched', 'shatteredglass', 'fullart']);
+
+/**
+ * Impressão com tratamento especial (borderless, showcase, arte estendida, invertida, etched,
+ * full art, "booster fun"). Nunca deve ser a imagem padrão de uma carta: só serve de último
+ * recurso quando não existe impressão de moldura normal.
+ */
+export function isSpecialPrinting(
+  raw:
+    | { border_color?: string; full_art?: boolean; textless?: boolean; frame_effects?: string[]; promo_types?: string[] }
+    | null
+    | undefined
+): boolean {
+  if (!raw) return false;
+  if (raw.border_color === 'borderless' || raw.full_art === true || raw.textless === true) return true;
+  if (Array.isArray(raw.frame_effects) && raw.frame_effects.some((f) => SPECIAL_FRAME_EFFECTS.has(f))) return true;
+  return Array.isArray(raw.promo_types) && raw.promo_types.includes('boosterfun');
+}
+
 export interface CachedImageUris {
   small?: string;
   normal?: string;
@@ -40,13 +59,21 @@ export interface CachedCardMeta {
   legalities?: Record<string, string>;
   image_uris?: CachedImageUris;
   card_faces?: CardFace[];
+  /** Impressão especial (ver isSpecialPrinting): o texto serve, a imagem não. */
+  special?: boolean;
 }
 
-// v3/v4: versões anteriores podiam guardar imagens de Art Series no lugar da carta.
-const IMG_STORAGE_KEY = 'mtgatutor_scryfall_img_cache_v3';
-const META_STORAGE_KEY = 'mtgatutor_scryfall_meta_v4';
+// Cache de imagens/metadados no IndexedDB (api_cache). As chaves de localStorage abaixo
+// são só de migração: versões anteriores gravavam lá e enchiam a cota de ~5 MB.
+const IDB_IMG_KEY = 'scryfall_img_cache_v4';
+const IDB_META_KEY = 'scryfall_meta_v5';
+const LEGACY_IMG_KEY = 'mtgatutor_scryfall_img_cache_v4';
+const LEGACY_META_KEY_V5 = 'mtgatutor_scryfall_meta_v5';
+/** meta v4 podia trazer imagens de impressões especiais: migrado sem as imagens. */
+const LEGACY_META_KEY_V4 = 'mtgatutor_scryfall_meta_v4';
 const ARENA_PRINTINGS_KEY = 'mtgatutor_arena_printings_v1';
-const MAX_STORED_ENTRIES = 2500;
+const MAX_STORED_ENTRIES = 12000;
+const MAX_META_ENTRIES = 8000;
 
 const memCache = new Map<string, CachedImageUris>();
 const metaCache = new Map<string, CachedCardMeta>();
@@ -55,46 +82,74 @@ const inFlightKeys = new Set<string>();
 let cacheLoaded = false;
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
 
+function ingestImages(parsed: Record<string, CachedImageUris> | null | undefined, overwrite: boolean) {
+  if (!parsed || typeof parsed !== 'object') return;
+  for (const [k, v] of Object.entries(parsed)) {
+    if (v && (v.normal || v.small || v.art_crop) && (overwrite || !memCache.has(k))) memCache.set(k, v);
+  }
+}
+
+function ingestMeta(parsed: Record<string, CachedCardMeta> | null | undefined, stripImages: boolean, overwrite: boolean) {
+  if (!parsed || typeof parsed !== 'object') return;
+  for (const [k, v0] of Object.entries(parsed)) {
+    const v = stripImages && v0 ? { ...v0, image_uris: undefined } : v0;
+    if (!v || !v.name || isNonGameCardObject(v) || (!overwrite && metaCache.has(k))) continue;
+    metaCache.set(k, v);
+    if (v.image_uris && (overwrite || !memCache.has(k))) memCache.set(k, v.image_uris);
+  }
+}
+
+/** Lê o cache gravado no IndexedDB (sem bloquear a renderização). */
+async function hydrateFromIdb() {
+  try {
+    const { getOfflineApiCache } = await import('./offlineDb');
+    const [img, meta] = await Promise.all([
+      getOfflineApiCache<Record<string, CachedImageUris>>(IDB_IMG_KEY),
+      getOfflineApiCache<Record<string, CachedCardMeta>>(IDB_META_KEY),
+    ]);
+    // O que já está na memória é mais novo: não sobrescreve.
+    ingestImages(img, false);
+    ingestMeta(meta, false, false);
+  } catch {
+    // sem IndexedDB: segue só com a memória
+  }
+}
+
 function ensureLoaded() {
   if (cacheLoaded) return;
   cacheLoaded = true;
+  // Migração: versões anteriores guardavam este cache no localStorage (limite de ~5 MB
+  // dividido com coleção e decks). Lê uma vez, passa para o IndexedDB e libera o espaço.
+  let migrated = false;
   try {
-    // Clear legacy v1/v2 caches where generic card-name images could shadow specific arena_id printings
-    localStorage.removeItem('mtgatutor_scryfall_img_cache_v1');
-    localStorage.removeItem('mtgatutor_scryfall_meta_v2');
-    const raw = localStorage.getItem(IMG_STORAGE_KEY);
+    const raw = localStorage.getItem(LEGACY_IMG_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as Record<string, CachedImageUris>;
-      if (parsed && typeof parsed === 'object') {
-        for (const [k, v] of Object.entries(parsed)) {
-          if (v && (v.normal || v.small || v.art_crop)) {
-            memCache.set(k, v);
-          }
-        }
-      }
+      ingestImages(JSON.parse(raw), true);
+      migrated = true;
     }
   } catch {
     // ignore storage errors
   }
-
   try {
-    const rawMeta = localStorage.getItem(META_STORAGE_KEY);
+    const rawMeta = localStorage.getItem(LEGACY_META_KEY_V5);
     if (rawMeta) {
-      const parsed = JSON.parse(rawMeta) as Record<string, CachedCardMeta>;
-      if (parsed && typeof parsed === 'object') {
-        for (const [k, v] of Object.entries(parsed)) {
-          if (v && v.name) {
-            metaCache.set(k, v);
-            if (v.image_uris) {
-              memCache.set(k, v.image_uris);
-            }
-          }
-        }
-      }
+      ingestMeta(JSON.parse(rawMeta), false, true);
+      migrated = true;
+    } else {
+      const old = localStorage.getItem(LEGACY_META_KEY_V4);
+      // v4 podia trazer imagens de impressões especiais: migra só o texto.
+      if (old) ingestMeta(JSON.parse(old), true, true);
     }
   } catch {
     // ignore storage errors
   }
+  try {
+    for (const k of [LEGACY_IMG_KEY, LEGACY_META_KEY_V5, LEGACY_META_KEY_V4]) localStorage.removeItem(k);
+  } catch {
+    // ignore
+  }
+  if (migrated) schedulePersist();
+  void hydrateFromIdb();
 
   try {
     const rawPrintings = localStorage.getItem(ARENA_PRINTINGS_KEY);
@@ -119,36 +174,14 @@ function schedulePersist() {
   if (persistTimer) return;
   persistTimer = setTimeout(() => {
     persistTimer = null;
-    try {
-      const entries = Array.from(memCache.entries());
-      const trimmed =
-        entries.length > MAX_STORED_ENTRIES
-          ? entries.slice(entries.length - MAX_STORED_ENTRIES)
-          : entries;
-      const obj: Record<string, CachedImageUris> = {};
-      for (const [k, v] of trimmed) obj[k] = v;
-      localStorage.setItem(IMG_STORAGE_KEY, JSON.stringify(obj));
-    } catch {
-      // ignore quota errors
-    }
-
-    try {
-      const mEntries = Array.from(metaCache.entries());
-      const mTrimmed =
-        mEntries.length > 800
-          ? mEntries.slice(mEntries.length - 800)
-          : mEntries;
-      const mObj: Record<string, CachedCardMeta> = {};
-      for (const [k, v] of mTrimmed) {
-        // Strip heavy legalities/oracle_text in localStorage persistence to prevent 5MB quota exhaustion
-        const { legalities: _leg, oracle_text: _ot, ...compact } = v;
-        mObj[k] = compact;
-      }
-      localStorage.setItem(META_STORAGE_KEY, JSON.stringify(mObj));
-    } catch {
-      // ignore quota errors
-    }
-  }, 600);
+    const img: Record<string, CachedImageUris> = {};
+    for (const [k, v] of Array.from(memCache.entries()).slice(-MAX_STORED_ENTRIES)) img[k] = v;
+    const meta: Record<string, CachedCardMeta> = {};
+    for (const [k, v] of Array.from(metaCache.entries()).slice(-MAX_META_ENTRIES)) meta[k] = v;
+    void import('./offlineDb')
+      .then(({ setOfflineApiCache }) => Promise.all([setOfflineApiCache(IDB_IMG_KEY, img), setOfflineApiCache(IDB_META_KEY, meta)]))
+      .catch(() => undefined);
+  }, 1500);
 }
 
 export function normalizeCardImageKey(name: string): string {
@@ -368,12 +401,26 @@ function extractMeta(raw: any): CachedCardMeta {
     legalities: raw.legalities,
     image_uris: extractUris(raw),
     card_faces: raw.card_faces,
+    special: isSpecialPrinting(raw),
   };
 }
 
-function storeMeta(aliasName: string | undefined, grpId: string | number | undefined, meta: CachedCardMeta) {
+function storeMeta(
+  aliasName: string | undefined,
+  grpId: string | number | undefined,
+  meta: CachedCardMeta,
+  allowSpecial = true
+) {
   if (isNonGameCardObject(meta)) return;
   ensureLoaded();
+  if (meta.special && !allowSpecial) {
+    // Impressão especial: guarda só o texto. A imagem fica para a impressão normal
+    // (etapas seguintes, por nome); se nenhuma existir, a etapa final aceita esta.
+    const key = grpId ? `arena:${grpId}` : '';
+    if (key && !metaCache.get(key)?.image_uris) metaCache.set(key, { ...meta, image_uris: undefined });
+    schedulePersist();
+    return;
+  }
   if (grpId) {
     const existingArena = metaCache.get(`arena:${grpId}`);
     metaCache.set(
@@ -572,7 +619,7 @@ export async function resolveCardImagesBatch(
           const bySetCn = new Map<string, CachedCardMeta>();
           for (const raw of setCnData) {
             const meta = extractMeta(raw);
-            storeMeta(raw.name, raw.arena_id, meta);
+            storeMeta(raw.name, raw.arena_id, meta, false);
             const k = `${(raw.set || '').toLowerCase()}#${normalizeCollectorNumber(raw.collector_number)}`;
             bySetCn.set(k, meta);
           }
@@ -581,7 +628,7 @@ export async function resolveCardImagesBatch(
             if (!hint || !hint.normCn) continue;
             const matched = bySetCn.get(`${hint.setCode}#${hint.normCn}`);
             if (matched) {
-              storeMeta(p.frontName, p.grpId, matched);
+              storeMeta(p.frontName, p.grpId, matched, false);
               chunkUpdated = true;
               updatedAny = true;
             }
@@ -613,7 +660,7 @@ export async function resolveCardImagesBatch(
           const byNameSet = new Map<string, CachedCardMeta>();
           for (const raw of nameSetData) {
             const meta = extractMeta(raw);
-            storeMeta(raw.name, raw.arena_id, meta);
+            storeMeta(raw.name, raw.arena_id, meta, false);
             byNameSet.set(`${normalizeCardImageKey(raw.name)}#${(raw.set || '').toLowerCase()}`, meta);
           }
           for (const p of unresolvedAfterSetCn) {
@@ -624,7 +671,7 @@ export async function resolveCardImagesBatch(
               byNameSet.get(`${strippedKey}#${hint.setCode}`) ||
               byNameSet.get(`${normalizeCardImageKey(p.frontName)}#${hint.setCode}`);
             if (matched) {
-              storeMeta(p.frontName, p.grpId, matched);
+              storeMeta(p.frontName, p.grpId, matched, false);
               chunkUpdated = true;
               updatedAny = true;
             }

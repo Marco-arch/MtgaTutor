@@ -1,4 +1,5 @@
 import type { Deck } from '../types';
+import { setItemWithEviction } from './storageHygiene';
 
 const STORAGE_KEY = 'mtgatutor_user_decks_v3';
 
@@ -65,14 +66,14 @@ export function saveDeck(deck: Deck): Deck[] {
     updatedList = [updatedDeck, ...existing];
   }
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedList));
+  setItemWithEviction(STORAGE_KEY, JSON.stringify(updatedList));
   return updatedList;
 }
 
 export function deleteDeck(deckId: string): Deck[] {
   const existing = loadSavedDecks();
   const filtered = existing.filter(d => d.id !== deckId);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
+  setItemWithEviction(STORAGE_KEY, JSON.stringify(filtered));
   return filtered;
 }
 
@@ -92,7 +93,7 @@ export function upsertSyncedMtgaDecks(syncedDecks: Deck[]): Deck[] {
       (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)
     );
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(candidate));
+      setItemWithEviction(STORAGE_KEY, JSON.stringify(candidate));
       window.dispatchEvent(new CustomEvent('mtga_decks_updated', { detail: candidate }));
       return candidate;
     } catch {
@@ -109,7 +110,7 @@ export function exportAllDecksBackup(): string {
 }
 
 export function saveAllDecks(decks: Deck[]): Deck[] {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(decks));
+  setItemWithEviction(STORAGE_KEY, JSON.stringify(decks));
   window.dispatchEvent(new CustomEvent('mtga_decks_updated', { detail: decks }));
   return decks;
 }
@@ -119,6 +120,6 @@ export function importBackupDecks(jsonString: string): Deck[] {
   if (!Array.isArray(decks)) {
     throw new Error('O arquivo de backup não contém uma lista válida de decks.');
   }
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(decks));
+  setItemWithEviction(STORAGE_KEY, JSON.stringify(decks));
   return decks;
 }

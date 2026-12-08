@@ -9,7 +9,7 @@
  */
 import React from 'react';
 import { scryfallFetch } from './scryfallClient';
-import { isNonGameCardObject, setCachedCardImage, type CachedImageUris } from './scryfallImageCache';
+import { isNonGameCardObject, isSpecialPrinting, setCachedCardImage, type CachedImageUris } from './scryfallImageCache';
 
 type Version = 'small' | 'normal' | 'large' | 'art_crop' | 'png' | 'border_crop';
 
@@ -103,8 +103,9 @@ function urisFromCard(raw: any): { front: CachedImageUris; back?: CachedImageUri
   return { front, back };
 }
 
-function storeCard(raw: any, keys: string[]) {
-  const uris = isNonGameCardObject(raw) ? null : urisFromCard(raw);
+/** `allowSpecial=false`: impressão especial não resolve, e o próximo candidato (por nome) é tentado. */
+function storeCard(raw: any, keys: string[], allowSpecial = true) {
+  const uris = isNonGameCardObject(raw) || (!allowSpecial && isSpecialPrinting(raw)) ? null : urisFromCard(raw);
   for (const k of keys) resolved.set(k, uris);
   if (uris && raw?.name) {
     setCachedCardImage(raw.name, raw.arena_id, uris.front);
@@ -158,7 +159,7 @@ async function flushBatch() {
                 : lookup.kind === 'setcn'
                   ? bySetCn.get(`${lookup.set}#${lookup.cn}`)
                   : undefined;
-          if (card) storeCard(card, [key]);
+          if (card) storeCard(card, [key], lookup.kind !== 'setcn');
           else resolved.set(key, null);
         }
       }
@@ -181,7 +182,7 @@ function resolveLookup(lookup: Lookup): Promise<void> {
     promise = (async () => {
       try {
         const res = await scryfallFetch(lookup.jsonUrl, { headers: { Accept: 'application/json' } });
-        if (res.ok) storeCard(await res.json(), [key]);
+        if (res.ok) storeCard(await res.json(), [key], !lookup.jsonUrl.includes('/cards/arena/'));
         else if (res.status === 404) resolved.set(key, null);
       } catch {
         /* tenta de novo numa próxima renderização */
