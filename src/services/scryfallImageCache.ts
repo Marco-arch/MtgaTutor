@@ -1,6 +1,19 @@
 import type { Card, CardFace, MTGARarity } from '../types';
 import { scryfallFetch } from './scryfallClient';
 
+const NON_GAME_LAYOUTS = new Set(['art_series', 'token', 'double_faced_token', 'emblem', 'vanguard', 'planar', 'scheme']);
+
+/**
+ * Objetos do Scryfall que não são cartas jogáveis (Art Series, fichas, emblemas...).
+ * Art Series tem o mesmo nome da carta ("X // X") e tipo "Card // Card": sem este filtro
+ * a arte assinada toma o lugar da carta em caches por nome.
+ */
+export function isNonGameCardObject(raw: { layout?: string; type_line?: string } | null | undefined): boolean {
+  if (!raw) return false;
+  if (raw.layout && NON_GAME_LAYOUTS.has(String(raw.layout).toLowerCase())) return true;
+  return /^card(?: \/\/ card)?$/i.test(String(raw.type_line || '').trim());
+}
+
 export interface CachedImageUris {
   small?: string;
   normal?: string;
@@ -29,8 +42,9 @@ export interface CachedCardMeta {
   card_faces?: CardFace[];
 }
 
-const IMG_STORAGE_KEY = 'mtgatutor_scryfall_img_cache_v2';
-const META_STORAGE_KEY = 'mtgatutor_scryfall_meta_v3';
+// v3/v4: versões anteriores podiam guardar imagens de Art Series no lugar da carta.
+const IMG_STORAGE_KEY = 'mtgatutor_scryfall_img_cache_v3';
+const META_STORAGE_KEY = 'mtgatutor_scryfall_meta_v4';
 const ARENA_PRINTINGS_KEY = 'mtgatutor_arena_printings_v1';
 const MAX_STORED_ENTRIES = 2500;
 
@@ -358,6 +372,7 @@ function extractMeta(raw: any): CachedCardMeta {
 }
 
 function storeMeta(aliasName: string | undefined, grpId: string | number | undefined, meta: CachedCardMeta) {
+  if (isNonGameCardObject(meta)) return;
   ensureLoaded();
   if (grpId) {
     const existingArena = metaCache.get(`arena:${grpId}`);

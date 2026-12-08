@@ -1070,7 +1070,8 @@ export function App() {
       )}
 
       {/* Floating Quick Deck Builder Bar (visible while exploring outside DeckView) */}
-      {!activeDeck && builder.activeDeck && !builderBarDismissed && (
+      {/* A Forja tem barra própria no mesmo lugar: não empilhar as duas. */}
+      {!activeDeck && builder.activeDeck && !builderBarDismissed && activeTab !== 'deck_forge' && (
         <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-lg bg-zinc-950/95 backdrop-blur-xl border border-accent-500/40 rounded-2xl px-3.5 py-2.5 shadow-[0_12px_40px_rgba(0,0,0,0.75)] flex items-center justify-between gap-2 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
           <div className="min-w-0 flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-accent-500/20 border border-accent-400/40 flex items-center justify-center shrink-0">

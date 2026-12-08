@@ -24,9 +24,13 @@ import {
   setOfflineApiCache,
 } from './offlineDb';
 import { scryfallFetch } from './scryfallClient';
+import { isNonGameCardObject } from './scryfallImageCache';
 import { MECHANICS_BY_ID, type MechanicId } from './cardMechanics';
 
-const CACHE_KEY = 'forge_pool_cards_v1';
+// v2: descarta pools com Art Series e IDs marcados como inexistentes para sempre.
+const CACHE_KEY = 'forge_pool_cards_v2';
+/** Sets novos entram no Scryfall dias depois do Arena: um 404 vale só por este tempo. */
+const DEAD_ID_TTL_MS = 2 * 24 * 60 * 60 * 1000;
 /** Limite de consultas individuais /cards/arena/:id por carga (10/s → ~1 min). */
 const MAX_ARENA_LOOKUPS = 600;
 
@@ -52,8 +56,8 @@ export interface PoolResult {
 interface PoolCache {
   byKey: Record<string, LegalCard>;
   idToKey: Record<string, string>;
-  /** ids que o Scryfall respondeu 404 — não tentar de novo. */
-  deadIds: number[];
+  /** arenaId → quando o Scryfall respondeu 404; tenta de novo após DEAD_ID_TTL_MS. */
+  deadIds: Record<string, number>;
 }
 
 export function poolKey(name: string): string {
@@ -124,11 +128,17 @@ async function buildPool(
   const cache: PoolCache = (await getOfflineApiCache<PoolCache>(CACHE_KEY).catch(() => null)) || {
     byKey: {},
     idToKey: {},
-    deadIds: [],
+    deadIds: {},
   };
-  const dead = new Set(cache.deadIds);
+  const now = Date.now();
+  const dead = new Set(
+    Object.entries(cache.deadIds || {})
+      .filter(([, at]) => now - at < DEAD_ID_TTL_MS)
+      .map(([id]) => Number(id))
+  );
   let cacheDirty = false;
   const remember = (card: LegalCard, arenaId?: number) => {
+    if (isNonGameCardObject(card)) return '';
     const k = poolKey(card.name);
     if (!k) return k;
     if (!cache.byKey[k]) {
@@ -263,7 +273,8 @@ async function buildPool(
   } else unresolved += pending.length;
 
   if (cacheDirty) {
-    cache.deadIds = Array.from(dead);
+    const prev = cache.deadIds || {};
+    cache.deadIds = Object.fromEntries(Array.from(dead, (id) => [String(id), prev[id] && now - prev[id] < DEAD_ID_TTL_MS ? prev[id] : now]));
     await setOfflineApiCache(CACHE_KEY, cache);
   }
 

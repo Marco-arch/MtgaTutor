@@ -9,7 +9,7 @@
  */
 import React from 'react';
 import { scryfallFetch } from './scryfallClient';
-import { setCachedCardImage, type CachedImageUris } from './scryfallImageCache';
+import { isNonGameCardObject, setCachedCardImage, type CachedImageUris } from './scryfallImageCache';
 
 type Version = 'small' | 'normal' | 'large' | 'art_crop' | 'png' | 'border_crop';
 
@@ -104,7 +104,7 @@ function urisFromCard(raw: any): { front: CachedImageUris; back?: CachedImageUri
 }
 
 function storeCard(raw: any, keys: string[]) {
-  const uris = urisFromCard(raw);
+  const uris = isNonGameCardObject(raw) ? null : urisFromCard(raw);
   for (const k of keys) resolved.set(k, uris);
   if (uris && raw?.name) {
     setCachedCardImage(raw.name, raw.arena_id, uris.front);

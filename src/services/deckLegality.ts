@@ -6,6 +6,7 @@ import {
   getOfflineCardsMatchingFilter,
 } from './offlineDb';
 import { scryfallFetch } from './scryfallClient';
+import { isNonGameCardObject } from './scryfallImageCache';
 
 export type RecommenderFormat =
   | 'brawl'
@@ -450,6 +451,7 @@ export async function batchFetchScryfallCards(names: string[]): Promise<Map<stri
           if (!res.ok) continue;
           const json = await res.json();
           for (const raw of json.data || []) {
+            if (isNonGameCardObject(raw)) continue;
             const card = normalizeScryfallRaw(raw);
             const norm = normalizeDeckCardKey(card.name);
             scryfallCardCache.set(card.name.toLowerCase(), card);

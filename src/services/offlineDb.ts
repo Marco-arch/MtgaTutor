@@ -1,5 +1,5 @@
 import type { Card, Deck, PlayerCollection } from '../types';
-import { getCachedCardImage, normalizeCardImageKey } from './scryfallImageCache';
+import { getCachedCardImage, isNonGameCardObject, normalizeCardImageKey } from './scryfallImageCache';
 import { scryfallFetch } from './scryfallClient';
 import { isScryfallApiImageUrl, resolveCdnImageUrl } from './scryfallImageResolver';
 
@@ -75,7 +75,7 @@ function openOfflineDb(): Promise<IDBDatabase> {
 
 function compactCardForOffline(raw: any): (Card & { nameKey: string; keywords?: string[] }) | null {
   const name = String(raw?.name || '').trim();
-  if (!name) return null;
+  if (!name || isNonGameCardObject(raw)) return null;
   const front = Array.isArray(raw.card_faces) ? raw.card_faces[0] : undefined;
   const img = raw.image_uris || front?.image_uris;
 
@@ -179,7 +179,7 @@ export async function getOfflineCardByName(name: string): Promise<Card | null> {
     return await new Promise((resolve) => {
       const tx = db.transaction(STORE_CARDS, 'readonly');
       const req = tx.objectStore(STORE_CARDS).get(nk);
-      req.onsuccess = () => resolve(req.result || null);
+      req.onsuccess = () => resolve(req.result && !isNonGameCardObject(req.result) ? req.result : null);
       req.onerror = () => resolve(null);
     });
   } catch {
@@ -937,7 +937,7 @@ export async function getOfflineCardsBatch(names: string[]): Promise<Map<string,
         if (!nk) continue;
         const req = store.get(nk);
         req.onsuccess = () => {
-          if (req.result) {
+          if (req.result && !isNonGameCardObject(req.result)) {
             out.set(nk, req.result as Card);
           }
         };
@@ -992,7 +992,7 @@ export async function getOfflineCardsMatchingFilter(
           return;
         }
         const card = cursor.value as Card & { keywords?: string[]; games?: string[] };
-        if (predicate(card)) results.push(card);
+        if (!isNonGameCardObject(card) && predicate(card)) results.push(card);
         cursor.continue();
       };
       req.onerror = () => resolve(results);
