@@ -13,12 +13,12 @@ import {
   X,
 } from 'lucide-react';
 import type { PlayerInventory } from '../../types';
+import { ForgeDeckVisual } from './ForgeDeckVisual';
 import type { LegalCard } from '../../services/deckLegality';
 import { MECHANICS_BY_ID, type MechanicId } from '../../services/cardMechanics';
 import {
   BASIC_COLORS,
   FORGE_DECK_SIZE,
-  FORGE_LAND_GOAL,
   averageCmc,
   basicsTotal,
   commanderColors,
@@ -79,6 +79,8 @@ function groupOf(card: LegalCard): string {
   return TYPE_GROUPS.find((g) => g.test(t))!.id;
 }
 
+const DECK_VIEW_KEY = 'mtgatutor_forge_deck_view';
+
 export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
   draft,
   classify,
@@ -100,6 +102,13 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
   onClear,
   onClose,
 }) => {
+  const [deckView, setDeckView] = React.useState<'images' | 'list'>(() =>
+    localStorage.getItem(DECK_VIEW_KEY) === 'list' ? 'list' : 'images'
+  );
+  const changeDeckView = (v: 'images' | 'list') => {
+    setDeckView(v);
+    localStorage.setItem(DECK_VIEW_KEY, v);
+  };
   const total = draftTotal(draft);
   const colors = commanderColors(draft);
   const counts = React.useMemo(() => countMechanics(draft, classify), [draft, classify]);
@@ -255,14 +264,17 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
               label={`Terrenos recomendados (${idealLandCount(draft)})`}
               hint={`Quantidade ideal pela curva; básicos divididos pelas cores das suas mágicas. Agora: ${draft.cards.filter(isLandCard).length + basicsTotal(draft)} terrenos.`}
             />
-            {!draft.autoLands && (
-              <LandToggle
-                checked={!!draft.keepLandCount}
-                onChange={onSetKeepLandCount}
-                label="Manter quantidade de terrenos"
-                hint="Ao incluir um terreno, sai o menos importante (básico com mais sobra ou o pior não básico)."
-              />
-            )}
+            <LandToggle
+              checked={!!draft.autoLands || !!draft.keepLandCount}
+              disabled={!!draft.autoLands}
+              onChange={onSetKeepLandCount}
+              label="Manter quantidade de terrenos"
+              hint={
+                draft.autoLands
+                  ? 'Já garantido pelos terrenos recomendados: cada terreno incluído tira um básico.'
+                  : 'Ao incluir um terreno, sai o menos importante (básico com mais sobra ou o pior não básico).'
+              }
+            />
           </div>
         )}
         <div className="flex items-center justify-between">
@@ -275,7 +287,7 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
             disabled={!draft.commander}
             className="text-[11px] font-bold text-accent-300 hover:text-accent-200 disabled:opacity-40"
           >
-            Completar até {FORGE_LAND_GOAL} terrenos
+            Redistribuir básicos
           </button>}
         </div>
         <div className="grid grid-cols-2 gap-1.5">
@@ -321,12 +333,38 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
         </div>
       )}
 
-      {/* Lista */}
+      {/* Cartas do deck */}
       <div className="space-y-2">
-        {groups.length === 0 && (
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Cartas</span>
+          <div className="flex p-0.5 rounded-lg bg-zinc-950/70 border border-white/[0.07]" role="group" aria-label="Visualização do deck">
+            {(
+              [
+                ['images', 'Imagens'],
+                ['list', 'Lista'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={deckView === id}
+                onClick={() => changeDeckView(id)}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors ${deckView === id ? 'bg-accent-400 text-zinc-950' : 'text-zinc-400 hover:text-white'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {deckView === 'images' && (
+          <ForgeDeckVisual draft={draft} ownedOf={ownedOf} onInspect={onInspectCard} onRemove={onRemoveCard} gridClassName="grid-cols-3 sm:grid-cols-4 lg:grid-cols-2" />
+        )}
+
+        {deckView === 'list' && groups.length === 0 && (
           <p className="text-[11px] text-zinc-500 text-center py-3">Adicione cartas pelo filtro de mecânicas.</p>
         )}
-        {groups.map((g) => (
+        {deckView === 'list' && groups.map((g) => (
           <div key={g.id}>
             <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-0.5">
               {g.label} ({g.cards.length})
@@ -383,12 +421,13 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
   );
 };
 
-function LandToggle({ checked, onChange, label, hint }: { checked: boolean; onChange: (on: boolean) => void; label: string; hint: string }) {
+function LandToggle({ checked, disabled, onChange, label, hint }: { checked: boolean; disabled?: boolean; onChange: (on: boolean) => void; label: string; hint: string }) {
   return (
-    <label className="flex items-start gap-2 cursor-pointer rounded-lg bg-zinc-950/60 border border-white/[0.06] px-2 py-1.5">
+    <label className={`flex items-start gap-2 rounded-lg bg-zinc-950/60 border border-white/[0.06] px-2 py-1.5 ${disabled ? 'opacity-60' : 'cursor-pointer'}`}>
       <input
         type="checkbox"
         checked={checked}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
         className="mt-0.5 w-4 h-4 accent-accent-500 shrink-0"
       />

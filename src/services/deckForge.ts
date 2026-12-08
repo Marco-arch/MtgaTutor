@@ -44,6 +44,8 @@ export interface ForgeDraft {
   autoLands?: boolean;
   /** Ao incluir um terreno, sai o terreno menos importante (o total de terrenos não muda). */
   keepLandCount?: boolean;
+  /** Terrenos não básicos que o toggle "Terrenos recomendados" adicionou (saem ao desligar). */
+  autoLandNames?: string[];
 }
 
 export type Classifier = (card: LegalCard) => CardMechanic[];

@@ -8,7 +8,6 @@ import {
   BookOpen,
   Bomb,
   Check,
-  ChevronDown,
   Crosshair,
   Crown,
   Gauge,
@@ -58,7 +57,7 @@ import {
 } from '../../services/collectionCardPool';
 import {
   FORGE_DECK_SIZE,
-  autoBasics,
+  recommendedBasics,
   basicsTotal,
   BASIC_LABEL,
   applyLandRules,
@@ -310,18 +309,39 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
   };
 
   /** Liga/desliga os terrenos recomendados; ao ligar, puxa da coleção os terrenos que corrigem mana. */
+  /** Rascunho antigo (sem registro): considera puxados pelo toggle os terrenos recomendados que já estão no deck. */
+  const legacyAutoLands = (d: ForgeDraft): string[] => {
+    if (d.autoLandNames !== undefined || !pool) return [];
+    const inDeck = new Set(d.cards.map((c) => poolKey(c.name)));
+    return recommendedNonbasicLands({ ...d, cards: d.cards.filter((c) => !isLandCard(c)) }, pool.entries, classify)
+      .map((l) => poolKey(l.name))
+      .filter((k) => inDeck.has(k));
+  };
+
   const setAutoLands = (on: boolean) => {
     if (!on) {
-      update((d) => ({ ...d, autoLands: false }));
+      // Desfaz o que o toggle trouxe e deixa só básicos, redistribuídos na quantidade ideal.
+      const added = new Set([...(draft.autoLandNames || []), ...legacyAutoLands(draft)]);
+      const cards = draft.cards.filter((c) => !added.has(poolKey(c.name)));
+      const removed = draft.cards.length - cards.length;
+      const base: ForgeDraft = { ...draft, cards, autoLandNames: [] };
+      const basics = recommendedBasics({ ...base, autoLands: true });
+      update(() => ({ ...base, autoLands: false, basics }));
+      setToast(removed ? `${removed} terreno(s) recomendados retirados; básicos redistribuídos` : 'Básicos redistribuídos');
       return;
     }
-    const lands = pool ? recommendedNonbasicLands(draft, pool.entries, classify) : [];
-    update((d) => ({ ...d, autoLands: true, cards: [...d.cards, ...lands.filter((l) => !draftHas(d, l))] }));
+    const lands = (pool ? recommendedNonbasicLands(draft, pool.entries, classify) : []).filter((l) => !draftHas(draft, l));
+    update((d) => ({
+      ...d,
+      autoLands: true,
+      cards: [...d.cards, ...lands],
+      autoLandNames: [...new Set([...(d.autoLandNames || []), ...legacyAutoLands(d), ...lands.map((l) => poolKey(l.name))])],
+    }));
     if (lands.length) setToast(`${lands.length} terreno(s) da coleção adicionados para corrigir mana`);
   };
   const removeCard = (card: LegalCard) => {
     const k = poolKey(card.name);
-    update((d) => ({ ...d, cards: d.cards.filter((c) => poolKey(c.name) !== k) }));
+    update((d) => ({ ...d, cards: d.cards.filter((c) => poolKey(c.name) !== k), autoLandNames: d.autoLandNames?.filter((n) => n !== k) }));
   };
 
   // ---------------- comandante ----------------
@@ -355,7 +375,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
       const next: ForgeDraft = { ...d, commander: card, cards, basics };
       if (!next.autoLands || !pool) return next;
       const lands = recommendedNonbasicLands(next, pool.entries, classify);
-      return { ...next, cards: [...next.cards, ...lands] };
+      return { ...next, cards: [...next.cards, ...lands], autoLandNames: lands.map((l) => poolKey(l.name)) };
     });
     setPickingCommander(false);
     setCmdQuery('');
@@ -546,12 +566,9 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
       onSetAutoLands={setAutoLands}
       onSetKeepLandCount={(on) => update((d) => ({ ...d, keepLandCount: on }))}
       onAutoBasics={() => {
-        const add = autoBasics(draft);
-        update((d) => {
-          const basics = { ...d.basics };
-          for (const [c, n] of Object.entries(add)) basics[c as keyof typeof basics] = (basics[c as keyof typeof basics] || 0) + (n || 0);
-          return { ...d, basics };
-        });
+        // Redistribui os básicos pela quantidade ideal e pelas cores das mágicas.
+        update((d) => ({ ...d, basics: recommendedBasics({ ...d, autoLands: true }) }));
+        setToast('Básicos redistribuídos');
       }}
       onSuggest={openSuggestions}
       onSave={() => {
@@ -859,7 +876,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
         createPortal(
           <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end bg-black/60" onClick={() => setPanelOpen(false)}>
             <div
-              className="bg-surface border-t border-white/[0.08] rounded-t-2xl p-4 max-h-[88vh] overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom))]"
+              className="bg-surface border-t border-white/[0.08] rounded-t-2xl p-4 h-[94vh] overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom))]"
               onClick={(e) => e.stopPropagation()}
             >
               {panel(() => setPanelOpen(false))}
@@ -998,17 +1015,26 @@ const ForgeHeader: React.FC<{ tagProgress: { loaded: number; total: number; stal
   </div>
 );
 
-const ShowMore: React.FC<{ onClick: () => void; rest: number }> = ({ onClick, rest }) => (
-  <div className="flex justify-center">
-    <button
-      type="button"
-      onClick={onClick}
-      className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-elevated border border-white/[0.08] text-xs font-semibold text-zinc-200 hover:border-accent-400/40"
-    >
-      <ChevronDown className="w-4 h-4" /> Mostrar mais ({rest})
-    </button>
-  </div>
-);
+/** Sentinela de rolagem infinita: carrega o próximo bloco ao se aproximar do fim da lista. */
+const ShowMore: React.FC<{ onClick: () => void; rest: number }> = ({ onClick, rest }) => {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const cb = React.useRef(onClick);
+  cb.current = onClick;
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) cb.current();
+      },
+      { rootMargin: '600px 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+    // rest muda a cada bloco: reobserva para disparar de novo se o sentinela continuar visível
+  }, [rest]);
+  return <div ref={ref} aria-hidden className="h-px w-full" />;
+};
 
 const Toggle: React.FC<{ on: boolean; onClick: () => void; label: string; title?: string }> = ({ on, onClick, label, title }) => (
   <button
