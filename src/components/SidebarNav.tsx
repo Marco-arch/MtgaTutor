@@ -17,6 +17,7 @@ import {
   BarChart3,
   Compass,
   GraduationCap,
+  Hammer,
 } from 'lucide-react';
 
 export type AppTabId =
@@ -28,6 +29,7 @@ export type AppTabId =
   | 'recommend'
   | 'deck_guides'
   | 'commanders_hub'
+  | 'deck_forge'
   | 'lore'
   | 'wildcard_planner'
   | 'account_dashboard'
@@ -127,6 +129,14 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           label: 'Meus Decks',
           badge: decksCount,
           Icon: Folder,
+          accent: 'text-zinc-400',
+          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
+          indicator: 'bg-accent-400',
+        },
+        {
+          id: 'deck_forge',
+          label: 'Forja de Deck',
+          Icon: Hammer,
           accent: 'text-zinc-400',
           activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
           indicator: 'bg-accent-400',

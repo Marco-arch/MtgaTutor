@@ -270,6 +270,10 @@ async function runStressSuite() {
         ({ col, decks }) => {
           localStorage.setItem('mtgatutor_player_collection_v1', JSON.stringify(col));
           localStorage.setItem('mtgatutor_user_decks_v3', JSON.stringify(decks));
+          // IDs do seed são fictícios: o mapa de nomes permite à Forja resolver as cartas pelo nome.
+          if (!localStorage.getItem('mtgatutor_arena_id_names_v1')) {
+            localStorage.setItem('mtgatutor_arena_id_names_v1', JSON.stringify(col.cardNames));
+          }
         },
         { col: SEED_COLLECTION, decks: SEED_DECKS }
       );
@@ -688,6 +692,71 @@ async function runStressSuite() {
         pass(profile.name, 'Contador de Vida & Modal Scroll-Lock');
       } catch (err) {
         fail(profile.name, 'Contador de Vida', err);
+      }
+
+      // 11. Forja de Deck: comandante, filtro por mecânica, sugestões, terrenos, voltar
+      try {
+        await openTab(page, 'Forja de Deck', profile.isMobile);
+        const cmdSearch = page.locator('input[placeholder^="Buscar comandante"]:visible');
+        await cmdSearch.waitFor({ timeout: 60000 });
+        await cmdSearch.fill('Atraxa');
+        await page.waitForTimeout(250);
+        await page.locator('button:visible').filter({ hasText: 'Atraxa, Grand Unifier' }).first().click();
+        await page.waitForTimeout(400);
+
+        const wipeChip = page.locator('button:visible').filter({ hasText: 'Remoção em massa' }).first();
+        await wipeChip.click();
+        await page.waitForTimeout(400);
+        const h1 = await auditDesignAndHealth(page, profileDir, '11a-forge-mechanic');
+        auditResults.push({ profile: profile.key, ...h1 });
+        const wrath = page.locator('[aria-label="Ver Wrath of God"]').first();
+        if (!(await wrath.isVisible({ timeout: 8000 }).catch(() => false))) {
+          throw new Error('Wrath of God não apareceu no filtro de Remoção em massa');
+        }
+
+        const openPanel = async () => {
+          if (!profile.isMobile) return;
+          await page.locator('button:visible').filter({ hasText: 'Ver deck e metas' }).first().click();
+          await page.waitForTimeout(350);
+        };
+
+        await openPanel();
+        await page.locator('button:visible').filter({ hasText: 'Sugerir da coleção' }).first().click();
+        await page.waitForTimeout(400);
+        const applyBtn = page.locator('button:visible').filter({ hasText: /Adicionar \d+ carta/ }).first();
+        if (await applyBtn.isVisible()) {
+          const h2 = await auditDesignAndHealth(page, profileDir, '11b-forge-suggestions');
+          auditResults.push({ profile: profile.key, ...h2 });
+          await applyBtn.click();
+          await page.waitForTimeout(300);
+        }
+
+        await openPanel();
+        await page.locator('button:visible').filter({ hasText: /Completar até \d+ terrenos/ }).first().click();
+        await page.waitForTimeout(300);
+        const h3 = await auditDesignAndHealth(page, profileDir, '11c-forge-panel');
+        auditResults.push({ profile: profile.key, ...h3 });
+
+        if (profile.isMobile) {
+          const prevented = await page.evaluate(() => {
+            const ev = new CustomEvent('app:backButton', { cancelable: true });
+            window.dispatchEvent(ev);
+            return ev.defaultPrevented;
+          });
+          await page.waitForTimeout(300);
+          if (!prevented) throw new Error('app:backButton não foi interceptado com o painel da Forja aberto');
+          if (await page.locator('button[aria-label="Fechar painel"]:visible').count()) {
+            throw new Error('Painel da Forja continuou aberto após voltar');
+          }
+        }
+
+        const draft = await page.evaluate(() => JSON.parse(localStorage.getItem('mtgatutor_deck_forge_draft_v1') || 'null'));
+        const basics = Object.values(draft?.basics || {}).reduce((a, b) => a + b, 0);
+        if (!draft?.commander?.name?.startsWith('Atraxa')) throw new Error('Rascunho sem o comandante escolhido');
+        if (!draft.cards.length || !basics) throw new Error(`Rascunho incompleto: ${draft.cards.length} cartas, ${basics} básicos`);
+        pass(profile.name, `Forja de Deck (${draft.cards.length} cartas + ${basics} básicos)`);
+      } catch (err) {
+        fail(profile.name, 'Forja de Deck', err);
       }
 
       // 10. EDHREC Name Search Accuracy ("Spock" should never return "Bruvac")

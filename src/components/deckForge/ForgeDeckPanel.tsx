@@ -1,0 +1,368 @@
+import React from 'react';
+import {
+  Download,
+  Eraser,
+  Minus,
+  Mountain,
+  Plus,
+  Repeat2,
+  Save,
+  Sparkles,
+  Target,
+  Trash2,
+  X,
+} from 'lucide-react';
+import type { PlayerInventory } from '../../types';
+import type { LegalCard } from '../../services/deckLegality';
+import { MECHANICS_BY_ID, type MechanicId } from '../../services/cardMechanics';
+import {
+  BASIC_COLORS,
+  FORGE_DECK_SIZE,
+  FORGE_LAND_GOAL,
+  averageCmc,
+  basicsTotal,
+  commanderColors,
+  countMechanics,
+  draftTotal,
+  isLandCard,
+  manaCurve,
+  targetsForColors,
+  wildcardNeeds,
+  wildcardShortfall,
+  type BasicColor,
+  type Classifier,
+  type ForgeDraft,
+} from '../../services/deckForge';
+import { CardImage } from '../CardImage';
+import { ManaIcon } from '../ManaSymbols';
+import { MtgaRarityIcon } from '../MtgaCurrencyIcons';
+
+interface ForgeDeckPanelProps {
+  draft: ForgeDraft;
+  classify: Classifier;
+  ownedOf: (card: LegalCard) => number;
+  inventory?: PlayerInventory;
+  activeMechanic: MechanicId | null;
+  onSelectMechanic: (id: MechanicId) => void;
+  onRename: (name: string) => void;
+  onRemoveCard: (card: LegalCard) => void;
+  onInspectCard: (card: LegalCard) => void;
+  onChangeCommander: () => void;
+  onSetBasic: (color: BasicColor, count: number) => void;
+  onAutoBasics: () => void;
+  onSuggest: () => void;
+  onSave: () => void;
+  onExport: () => void;
+  onClear: () => void;
+  onClose?: () => void;
+}
+
+const TYPE_GROUPS: { id: string; label: string; test: (t: string) => boolean }[] = [
+  { id: 'creature', label: 'Criaturas', test: (t) => t.includes('creature') },
+  { id: 'planeswalker', label: 'Planeswalkers', test: (t) => t.includes('planeswalker') },
+  { id: 'instant', label: 'Instantâneas', test: (t) => t.includes('instant') },
+  { id: 'sorcery', label: 'Feitiços', test: (t) => t.includes('sorcery') },
+  { id: 'artifact', label: 'Artefatos', test: (t) => t.includes('artifact') },
+  { id: 'enchantment', label: 'Encantamentos', test: (t) => t.includes('enchantment') },
+  { id: 'land', label: 'Terrenos', test: (t) => /\bland\b/.test(t) },
+  { id: 'other', label: 'Outras', test: () => true },
+];
+
+const BASIC_LABEL: Record<BasicColor, string> = {
+  W: 'Planície',
+  U: 'Ilha',
+  B: 'Pântano',
+  R: 'Montanha',
+  G: 'Floresta',
+  C: 'Ermo',
+};
+
+function groupOf(card: LegalCard): string {
+  if (isLandCard(card)) return 'land';
+  const t = (card.card_faces?.[0]?.type_line || card.type_line || '').split('//')[0].toLowerCase();
+  return TYPE_GROUPS.find((g) => g.test(t))!.id;
+}
+
+export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
+  draft,
+  classify,
+  ownedOf,
+  inventory,
+  activeMechanic,
+  onSelectMechanic,
+  onRename,
+  onRemoveCard,
+  onInspectCard,
+  onChangeCommander,
+  onSetBasic,
+  onAutoBasics,
+  onSuggest,
+  onSave,
+  onExport,
+  onClear,
+  onClose,
+}) => {
+  const total = draftTotal(draft);
+  const colors = commanderColors(draft);
+  const counts = React.useMemo(() => countMechanics(draft, classify), [draft, classify]);
+  const targets = targetsForColors(colors);
+  const curve = React.useMemo(() => manaCurve(draft), [draft]);
+  const curveMax = Math.max(1, ...curve);
+  const avg = averageCmc(draft);
+  const need = wildcardNeeds(draft, ownedOf);
+  const short = wildcardShortfall(need, inventory);
+  const needTotal = need.common + need.uncommon + need.rare + need.mythic;
+  const free = FORGE_DECK_SIZE - total;
+
+  const groups = React.useMemo(() => {
+    const map = new Map<string, LegalCard[]>();
+    for (const c of draft.cards) {
+      const g = groupOf(c);
+      map.set(g, [...(map.get(g) || []), c]);
+    }
+    for (const list of map.values()) list.sort((a, b) => (a.cmc || 0) - (b.cmc || 0) || a.name.localeCompare(b.name));
+    return TYPE_GROUPS.filter((g) => map.has(g.id)).map((g) => ({ ...g, cards: map.get(g.id)! }));
+  }, [draft.cards]);
+
+  const basicColors = BASIC_COLORS.filter((c) => (c === 'C' ? colors.length === 0 : colors.includes(c)));
+
+  return (
+    <div className="flex flex-col gap-3">
+      {/* Comandante + nome */}
+      <div className="flex items-start gap-3">
+        {draft.commander ? (
+          <button
+            type="button"
+            onClick={() => onInspectCard(draft.commander!)}
+            className="shrink-0 w-16 rounded-lg overflow-hidden ring-1 ring-accent-400/40"
+            title="Ver comandante"
+          >
+            <CardImage card={draft.commander} alt={draft.commander.name} version="small" className="w-full aspect-[488/680] object-cover" />
+          </button>
+        ) : null}
+        <div className="flex-1 min-w-0 space-y-1.5">
+          <input
+            value={draft.name}
+            onChange={(e) => onRename(e.target.value)}
+            placeholder={draft.commander ? `${draft.commander.name.split(' // ')[0]} (Forja)` : 'Nome do deck'}
+            className="w-full bg-zinc-950/70 border border-white/[0.08] rounded-lg px-2.5 py-1.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-accent-400/60"
+          />
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onChangeCommander}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-400 hover:text-accent-300"
+            >
+              <Repeat2 className="w-3.5 h-3.5" /> Trocar comandante
+            </button>
+            <span className="flex gap-0.5">
+              {colors.map((c) => (
+                <ManaIcon key={c} color={c} size="xs" />
+              ))}
+            </span>
+          </div>
+        </div>
+        {onClose && (
+          <button type="button" onClick={onClose} className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/5" aria-label="Fechar painel">
+            <X className="w-5 h-5" />
+          </button>
+        )}
+      </div>
+
+      {/* Contador */}
+      <div>
+        <div className="flex items-baseline justify-between">
+          <span className="text-xs font-semibold text-zinc-400">Cartas</span>
+          <span className={`text-lg font-bold tabular-nums ${total === FORGE_DECK_SIZE ? 'text-emerald-400' : 'text-white'}`}>
+            {total}
+            <span className="text-zinc-500 text-sm">/{FORGE_DECK_SIZE}</span>
+          </span>
+        </div>
+        <div className="h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+          <div
+            className={`h-full transition-all ${total === FORGE_DECK_SIZE ? 'bg-emerald-400' : 'bg-accent-400'}`}
+            style={{ width: `${Math.min(100, (total / FORGE_DECK_SIZE) * 100)}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Metas por função */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-zinc-400 inline-flex items-center gap-1">
+            <Target className="w-3.5 h-3.5" /> Metas competitivas
+          </span>
+          <button
+            type="button"
+            onClick={onSuggest}
+            disabled={!draft.commander || free <= 0}
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-accent-300 hover:text-accent-200 disabled:opacity-40"
+          >
+            <Sparkles className="w-3.5 h-3.5" /> Sugerir da coleção
+          </button>
+        </div>
+        {targets.map((t) => {
+          const n = counts[t.id] || 0;
+          const state = n < t.min ? 'low' : n > t.max ? 'high' : 'ok';
+          const color = state === 'low' ? 'bg-amber-400' : state === 'high' ? 'bg-sky-400' : 'bg-emerald-400';
+          const text = state === 'low' ? 'text-amber-300' : state === 'high' ? 'text-sky-300' : 'text-emerald-300';
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => onSelectMechanic(t.id)}
+              className={`w-full text-left rounded-lg px-2 py-1 transition-colors ${
+                activeMechanic === t.id ? 'bg-accent-400/10 ring-1 ring-accent-400/30' : 'hover:bg-white/[0.04]'
+              }`}
+              title={`Meta: ${t.min}–${t.max}. Toque para filtrar por ${MECHANICS_BY_ID[t.id].label}.`}
+            >
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-zinc-300 font-medium">{MECHANICS_BY_ID[t.id].label}</span>
+                <span className={`font-bold tabular-nums ${text}`}>
+                  {n} <span className="text-zinc-500 font-normal">/ {t.min}–{t.max}</span>
+                </span>
+              </div>
+              <div className="mt-0.5 h-1 rounded-full bg-zinc-800 overflow-hidden">
+                <div className={`h-full ${color}`} style={{ width: `${Math.min(100, (n / Math.max(1, t.max)) * 100)}%` }} />
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Curva */}
+      <div>
+        <div className="flex items-center justify-between text-xs mb-1">
+          <span className="font-semibold text-zinc-400">Curva de mana</span>
+          <span className="text-zinc-500 tabular-nums">média {avg.toFixed(2)}</span>
+        </div>
+        <div className="flex items-end gap-1 h-14">
+          {curve.map((n, i) => (
+            <div key={i} className="flex-1 flex flex-col items-center gap-0.5">
+              <span className="text-[10px] text-zinc-400 tabular-nums">{n || ''}</span>
+              <div className="w-full rounded-t bg-accent-400/70" style={{ height: `${(n / curveMax) * 36}px` }} />
+              <span className="text-[10px] text-zinc-500">{i === 7 ? '7+' : i}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Básicos */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-zinc-400 inline-flex items-center gap-1">
+            <Mountain className="w-3.5 h-3.5" /> Terrenos básicos ({basicsTotal(draft)})
+          </span>
+          <button
+            type="button"
+            onClick={onAutoBasics}
+            disabled={!draft.commander}
+            className="text-[11px] font-bold text-accent-300 hover:text-accent-200 disabled:opacity-40"
+          >
+            Completar até {FORGE_LAND_GOAL} terrenos
+          </button>
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
+          {basicColors.map((c) => {
+            const n = draft.basics[c] || 0;
+            return (
+              <div key={c} className="flex items-center gap-1.5 bg-zinc-950/60 border border-white/[0.06] rounded-lg px-2 py-1">
+                <ManaIcon color={c} size="xs" />
+                <span className="text-[11px] text-zinc-300 flex-1 truncate">{BASIC_LABEL[c]}</span>
+                <button type="button" onClick={() => onSetBasic(c, Math.max(0, n - 1))} className="p-0.5 text-zinc-400 hover:text-white" aria-label={`Tirar ${BASIC_LABEL[c]}`}>
+                  <Minus className="w-3.5 h-3.5" />
+                </button>
+                <span className="text-xs font-bold tabular-nums w-5 text-center">{n}</span>
+                <button
+                  type="button"
+                  onClick={() => onSetBasic(c, n + 1)}
+                  disabled={free <= 0}
+                  className="p-0.5 text-zinc-400 hover:text-white disabled:opacity-30"
+                  aria-label={`Pôr ${BASIC_LABEL[c]}`}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Curingas */}
+      {needTotal > 0 && (
+        <div className="rounded-lg border border-white/[0.06] bg-zinc-950/60 px-2.5 py-2 text-[11px]">
+          <div className="text-zinc-400 font-semibold mb-1">Faltam {needTotal} cartas — curingas necessários</div>
+          <div className="flex flex-wrap gap-2.5">
+            {(['mythic', 'rare', 'uncommon', 'common'] as const).map((r) =>
+              need[r] > 0 ? (
+                <span key={r} className={`inline-flex items-center gap-1 font-bold ${short[r] > 0 ? 'text-rose-300' : 'text-zinc-200'}`} title={short[r] > 0 ? `Faltam ${short[r]} curingas` : 'Você tem curingas suficientes'}>
+                  <MtgaRarityIcon rarity={r} className="w-3 h-3.5" />
+                  {need[r]}
+                </span>
+              ) : null
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Lista */}
+      <div className="space-y-2">
+        {groups.length === 0 && (
+          <p className="text-[11px] text-zinc-500 text-center py-3">Adicione cartas pelo filtro de mecânicas.</p>
+        )}
+        {groups.map((g) => (
+          <div key={g.id}>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-0.5">
+              {g.label} ({g.cards.length})
+            </div>
+            <ul className="divide-y divide-white/[0.04]">
+              {g.cards.map((c) => {
+                const owned = ownedOf(c) > 0;
+                return (
+                  <li key={c.name} className="flex items-center gap-2 py-1">
+                    <button type="button" onClick={() => onInspectCard(c)} className="flex-1 min-w-0 text-left">
+                      <span className={`text-xs truncate block ${owned ? 'text-zinc-200' : 'text-rose-300'}`} title={owned ? c.name : `${c.name} — precisa craftar`}>
+                        {c.name.split(' // ')[0]}
+                      </span>
+                    </button>
+                    <span className="text-[10px] text-zinc-500 tabular-nums">{c.cmc || 0}</span>
+                    <button type="button" onClick={() => onRemoveCard(c)} className="p-1 text-zinc-500 hover:text-rose-300" aria-label={`Remover ${c.name}`}>
+                      <Minus className="w-3.5 h-3.5" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+
+      {/* Ações */}
+      <div className="grid grid-cols-2 gap-2 pt-1">
+        <button
+          type="button"
+          onClick={onSave}
+          disabled={!draft.commander}
+          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-accent-400 hover:bg-accent-300 text-zinc-950 text-xs font-bold disabled:opacity-40"
+        >
+          <Save className="w-4 h-4" /> Salvar em Meus Decks
+        </button>
+        <button
+          type="button"
+          onClick={onExport}
+          disabled={!draft.commander}
+          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-elevated border border-white/[0.08] hover:border-accent-400/40 text-zinc-100 text-xs font-bold disabled:opacity-40"
+        >
+          <Download className="w-4 h-4" /> Exportar
+        </button>
+        <button
+          type="button"
+          onClick={onClear}
+          className="col-span-2 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-zinc-500 hover:text-rose-300 text-[11px] font-semibold"
+        >
+          {draft.cards.length ? <Trash2 className="w-3.5 h-3.5" /> : <Eraser className="w-3.5 h-3.5" />} Recomeçar do zero
+        </button>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,1048 @@
+import React from 'react';
+import { createPortal } from 'react-dom';
+import { useModalScrollLock } from '../../hooks/useModalScrollLock';
+import {
+  Ban,
+  BookOpen,
+  Bomb,
+  Check,
+  ChevronDown,
+  Crosshair,
+  Crown,
+  Gem,
+  Hammer,
+  Heart,
+  Loader2,
+  Mountain,
+  Plus,
+  RotateCcw,
+  Search,
+  Shield,
+  Skull,
+  Sparkles,
+  Users,
+  WifiOff,
+  X,
+} from 'lucide-react';
+import type { Card, Deck, PlayerCollection } from '../../types';
+import { getOwnedCount } from '../../services/collectionStorage';
+import { isWithinColorIdentity, type LegalCard } from '../../services/deckLegality';
+import {
+  MECHANICS,
+  MECHANICS_BY_ID,
+  classifyCard,
+  type CardMechanic,
+  type MechanicId,
+} from '../../services/cardMechanics';
+import {
+  getTagIndexProgress,
+  getTagIndexVersion,
+  loadAllTags,
+  otagsForMechanic,
+  subscribeTagIndex,
+  tagLookup,
+} from '../../services/mechanicTagIndex';
+import {
+  isBrawlCommanderCandidate,
+  loadCollectionPool,
+  poolKey,
+  searchCraftableByMechanic,
+  type PoolEntry,
+  type PoolProgress,
+  type PoolResult,
+} from '../../services/collectionCardPool';
+import {
+  FORGE_DECK_SIZE,
+  autoBasics,
+  buildDeckFromDraft,
+  canAddToDraft,
+  commanderColors,
+  draftHas,
+  draftTotal,
+  emptyDraft,
+  isLandCard,
+  loadForgeDraft,
+  saveForgeDraft,
+  suggestToMeetTargets,
+  type ForgeDraft,
+  type ForgeSuggestion,
+} from '../../services/deckForge';
+import { CardImage } from '../CardImage';
+import { CardDetailModal } from '../CardDetailModal';
+import { ExportModal } from '../ExportModal';
+import { ManaIcon, ManaSymbols } from '../ManaSymbols';
+import { OwnershipBadge } from '../OwnershipBadge';
+import { ForgeDeckPanel } from './ForgeDeckPanel';
+
+interface DeckForgeViewProps {
+  collection: PlayerCollection | null;
+  onOpenSync?: () => void;
+  onSaveDeck: (deck: Deck) => void;
+}
+
+const MECHANIC_ICON: Record<MechanicId, React.FC<{ className?: string }>> = {
+  board_wipe: Bomb,
+  removal: Crosshair,
+  counterspell: Ban,
+  ramp: Gem,
+  card_draw: BookOpen,
+  tutor: Search,
+  protection: Shield,
+  recursion: RotateCcw,
+  tokens: Users,
+  sac_outlet: Skull,
+  lifegain: Heart,
+  lands: Mountain,
+};
+
+type SortMode = 'edhrec' | 'cmc' | 'name';
+type TypeFilter = 'all' | 'creature' | 'instant' | 'sorcery' | 'artifact' | 'enchantment' | 'planeswalker' | 'land';
+
+const TYPE_FILTERS: { id: TypeFilter; label: string }[] = [
+  { id: 'all', label: 'Todos os tipos' },
+  { id: 'creature', label: 'Criatura' },
+  { id: 'instant', label: 'Instantânea' },
+  { id: 'sorcery', label: 'Feitiço' },
+  { id: 'artifact', label: 'Artefato' },
+  { id: 'enchantment', label: 'Encantamento' },
+  { id: 'planeswalker', label: 'Planeswalker' },
+  { id: 'land', label: 'Terreno' },
+];
+
+const CMC_FILTERS = ['all', '0-1', '2', '3', '4', '5', '6+'] as const;
+type CmcFilter = (typeof CMC_FILTERS)[number];
+
+const PAGE = 60;
+const WUBRG = ['W', 'U', 'B', 'R', 'G'];
+
+interface ListItem {
+  card: LegalCard;
+  key: string;
+  owned: number;
+  mechs: CardMechanic[];
+}
+
+function typeMatches(card: LegalCard, t: TypeFilter): boolean {
+  if (t === 'all') return true;
+  const tl = (card.type_line || '').toLowerCase();
+  if (t === 'land') return isLandCard(card);
+  return tl.includes(t);
+}
+
+function cmcMatches(card: LegalCard, f: CmcFilter): boolean {
+  if (f === 'all') return true;
+  const v = Math.round(card.cmc || 0);
+  if (f === '0-1') return v <= 1;
+  if (f === '6+') return v >= 6;
+  return v === Number(f);
+}
+
+function textMatches(card: LegalCard, q: string): boolean {
+  if (!q) return true;
+  const hay = `${card.name}\n${card.type_line}\n${card.oracle_text || ''}`.toLowerCase();
+  return q
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((w) => hay.includes(w));
+}
+
+function sortItems(items: ListItem[], mode: SortMode): ListItem[] {
+  const rank = (c: LegalCard) => c.edhrec_rank ?? 999_999;
+  return [...items].sort((a, b) => {
+    if (mode === 'cmc') return (a.card.cmc || 0) - (b.card.cmc || 0) || a.card.name.localeCompare(b.card.name);
+    if (mode === 'name') return a.card.name.localeCompare(b.card.name);
+    return rank(a.card) - rank(b.card) || a.card.name.localeCompare(b.card.name);
+  });
+}
+
+function progressLabel(p: PoolProgress | null): string {
+  if (!p) return 'Preparando a coleção…';
+  const pct = p.total ? ` ${Math.round((p.done / p.total) * 100)}%` : '';
+  switch (p.phase) {
+    case 'cache':
+      return 'Lendo cartas já conhecidas…';
+    case 'offline':
+      return `Buscando na base offline…${pct}`;
+    case 'names':
+      return `Baixando dados das cartas no Scryfall…${pct}`;
+    case 'arena':
+      return `Identificando cartas pelo ID do Arena…${pct}`;
+    default:
+      return 'Pronto';
+  }
+}
+
+export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpenSync, onSaveDeck }) => {
+  // ---------------- dados ----------------
+  const [pool, setPool] = React.useState<PoolResult | null>(null);
+  const [progress, setProgress] = React.useState<PoolProgress | null>(null);
+  const [poolError, setPoolError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (!collection) return;
+    let alive = true;
+    setPoolError(null);
+    loadCollectionPool(collection, (p) => alive && setProgress(p))
+      .then((r) => alive && setPool(r))
+      .catch((e) => alive && setPoolError(e instanceof Error ? e.message : 'Falha ao carregar a coleção'));
+    return () => {
+      alive = false;
+    };
+  }, [collection]);
+
+  const tagVersion = React.useSyncExternalStore(subscribeTagIndex, getTagIndexVersion);
+  const tagProgress = getTagIndexProgress();
+  const classify = React.useCallback(
+    (card: LegalCard) => classifyCard(card, tagLookup, tagVersion),
+    [tagVersion]
+  );
+
+  const poolByKey = React.useMemo(() => {
+    const m = new Map<string, PoolEntry>();
+    for (const e of pool?.entries || []) m.set(e.key, e);
+    return m;
+  }, [pool]);
+
+  const ownedOf = React.useCallback(
+    (card: LegalCard | Card) => {
+      if (/\bbasic\b/i.test(card.type_line || '')) return 99;
+      const e = poolByKey.get(poolKey(card.name));
+      return e ? e.owned : getOwnedCount(card as Card, collection);
+    },
+    [poolByKey, collection]
+  );
+
+  // ---------------- rascunho ----------------
+  const [draft, setDraft] = React.useState<ForgeDraft>(() => loadForgeDraft());
+  React.useEffect(() => {
+    const t = window.setTimeout(() => saveForgeDraft(draft), 250);
+    return () => window.clearTimeout(t);
+  }, [draft]);
+
+  const colors = commanderColors(draft);
+  const [toast, setToast] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  const update = (fn: (d: ForgeDraft) => ForgeDraft) => setDraft((d) => ({ ...fn(d), updatedAt: Date.now() }));
+
+  const addCard = (card: LegalCard) => {
+    const check = canAddToDraft(draft, card);
+    if (!check.ok) {
+      setToast(check.reason || 'Não dá para adicionar');
+      return;
+    }
+    update((d) => ({ ...d, cards: [...d.cards, card] }));
+  };
+  const removeCard = (card: LegalCard) => {
+    const k = poolKey(card.name);
+    update((d) => ({ ...d, cards: d.cards.filter((c) => poolKey(c.name) !== k) }));
+  };
+
+  // ---------------- comandante ----------------
+  const [pickingCommander, setPickingCommander] = React.useState(false);
+  const showPicker = !draft.commander || pickingCommander;
+  const [cmdQuery, setCmdQuery] = React.useState('');
+  const [cmdColors, setCmdColors] = React.useState<string[]>([]);
+
+  const commanderOptions = React.useMemo(() => {
+    const list = (pool?.entries || []).filter((e) => e.legal && isBrawlCommanderCandidate(e.card));
+    return list
+      .filter((e) => textMatches(e.card, cmdQuery))
+      .filter((e) => {
+        if (!cmdColors.length) return true;
+        const ci = (e.card.color_identity || []).map((c) => c.toUpperCase());
+        return cmdColors.every((c) => ci.includes(c));
+      })
+      .sort((a, b) => (a.card.edhrec_rank ?? 999_999) - (b.card.edhrec_rank ?? 999_999));
+  }, [pool, cmdQuery, cmdColors]);
+
+  const chooseCommander = (card: LegalCard) => {
+    const ci = (card.color_identity || []).map((c) => c.toUpperCase());
+    const k = poolKey(card.name);
+    const keep = (c: LegalCard) => poolKey(c.name) !== k && isWithinColorIdentity(c.color_identity, ci);
+    const dropped = draft.cards.filter((c) => !keep(c)).length;
+    update((d) => {
+      const cards = d.cards.filter(keep);
+      const basics = Object.fromEntries(
+        Object.entries(d.basics).filter(([c]) => (c === 'C' ? ci.length === 0 : ci.includes(c)))
+      );
+      return { ...d, commander: card, cards, basics };
+    });
+    setPickingCommander(false);
+    setCmdQuery('');
+    if (dropped) setToast(`${dropped} carta(s) fora da nova identidade de cor foram removidas`);
+  };
+
+  // ---------------- filtros ----------------
+  const [mechanic, setMechanic] = React.useState<MechanicId | null>(null);
+  const [subtypes, setSubtypes] = React.useState<string[]>([]);
+  const [query, setQuery] = React.useState('');
+  const [typeFilter, setTypeFilter] = React.useState<TypeFilter>('all');
+  const [cmcFilter, setCmcFilter] = React.useState<CmcFilter>('all');
+  const [sort, setSort] = React.useState<SortMode>('edhrec');
+  const [hideInDeck, setHideInDeck] = React.useState(false);
+  const [includeCraftable, setIncludeCraftable] = React.useState(false);
+  const [limit, setLimit] = React.useState(PAGE);
+
+  const selectMechanic = (id: MechanicId | null) => {
+    setMechanic((cur) => (cur === id ? null : id));
+    setSubtypes([]);
+    setLimit(PAGE);
+    setPanelOpen(false);
+  };
+
+  // Tags: a mecânica aberta vai na frente; o resto baixa em segundo plano.
+  React.useEffect(() => {
+    if (!pool) return;
+    void loadAllTags(mechanic ? otagsForMechanic(mechanic) : []);
+  }, [pool, mechanic]);
+
+  const inIdentity: ListItem[] = React.useMemo(() => {
+    if (!pool || !draft.commander) return [];
+    const cmdKey = poolKey(draft.commander.name);
+    return pool.entries
+      .filter((e) => e.legal && e.key !== cmdKey && isWithinColorIdentity(e.card.color_identity, colors))
+      .map((e) => ({ card: e.card, key: e.key, owned: e.owned, mechs: classify(e.card) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pool, draft.commander, classify, colors.join('')]);
+
+  const mechanicCounts = React.useMemo(() => {
+    const counts = {} as Record<MechanicId, number>;
+    for (const it of inIdentity) for (const m of it.mechs) counts[m.id] = (counts[m.id] || 0) + 1;
+    return counts;
+  }, [inIdentity]);
+
+  const subtypeCounts = React.useMemo(() => {
+    const counts: Record<string, number> = {};
+    if (!mechanic) return counts;
+    for (const it of inIdentity) {
+      const m = it.mechs.find((x) => x.id === mechanic);
+      if (m) for (const s of m.subtypes) counts[s] = (counts[s] || 0) + 1;
+    }
+    return counts;
+  }, [inIdentity, mechanic]);
+
+  const passes = React.useCallback(
+    (it: ListItem) => {
+      if (mechanic) {
+        const m = it.mechs.find((x) => x.id === mechanic);
+        if (!m) return false;
+        if (subtypes.length && !subtypes.some((s) => m.subtypes.includes(s))) return false;
+      }
+      if (!typeMatches(it.card, typeFilter)) return false;
+      if (!cmcMatches(it.card, cmcFilter)) return false;
+      if (!textMatches(it.card, query.trim())) return false;
+      if (hideInDeck && draftHas(draft, it.card)) return false;
+      return true;
+    },
+    [mechanic, subtypes, typeFilter, cmcFilter, query, hideInDeck, draft]
+  );
+
+  const visible = React.useMemo(() => sortItems(inIdentity.filter(passes), sort), [inIdentity, passes, sort]);
+
+  // ---------------- craftáveis ----------------
+  const [craft, setCraft] = React.useState<{ key: string; items: LegalCard[]; page: number; hasMore: boolean; loading: boolean; error?: string }>({
+    key: '',
+    items: [],
+    page: 0,
+    hasMore: false,
+    loading: false,
+  });
+  const craftKey = includeCraftable && mechanic && draft.commander ? `${mechanic}|${colors.join('')}` : '';
+
+  const loadCraftPage = React.useCallback(
+    (key: string, page: number) => {
+      if (!key || !mechanic) return;
+      setCraft((c) => ({ ...c, key, loading: true, error: undefined, ...(page === 1 ? { items: [], page: 0 } : {}) }));
+      searchCraftableByMechanic(mechanic, colors, page)
+        .then((r) =>
+          setCraft((c) => (c.key !== key ? c : { key, items: page === 1 ? r.cards : [...c.items, ...r.cards], page, hasMore: r.hasMore, loading: false }))
+        )
+        .catch(() =>
+          setCraft((c) => (c.key !== key ? c : { ...c, loading: false, error: 'Sem conexão com o Scryfall para buscar cartas craftáveis.' }))
+        );
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [mechanic, colors.join('')]
+  );
+
+  React.useEffect(() => {
+    if (craftKey && craft.key !== craftKey) loadCraftPage(craftKey, 1);
+  }, [craftKey, craft.key, loadCraftPage]);
+
+  const craftVisible: ListItem[] = React.useMemo(() => {
+    if (!craftKey || craft.key !== craftKey) return [];
+    return craft.items
+      .filter((c) => !(poolByKey.get(poolKey(c.name))?.owned))
+      .filter((c) => !draft.commander || poolKey(c.name) !== poolKey(draft.commander.name))
+      .map((c) => ({ card: c, key: poolKey(c.name), owned: 0, mechs: classify(c) }))
+      .filter(passes);
+  }, [craft, craftKey, poolByKey, classify, passes, draft.commander]);
+
+  // ---------------- modais / painel ----------------
+  const [inspected, setInspected] = React.useState<LegalCard | null>(null);
+  const [exportDeck, setExportDeck] = React.useState<Deck | null>(null);
+  const [suggestions, setSuggestions] = React.useState<ForgeSuggestion[] | null>(null);
+  const [suggestPick, setSuggestPick] = React.useState<Set<string>>(new Set());
+  const [panelOpen, setPanelOpen] = React.useState(false);
+  useModalScrollLock(panelOpen || Boolean(suggestions));
+
+  React.useEffect(() => {
+    const busy = panelOpen || suggestions || pickingCommander || exportDeck;
+    if (!busy) return;
+    const onBack = (e: Event) => {
+      if (inspected) return; // o modal da carta trata
+      e.preventDefault();
+      if (exportDeck) setExportDeck(null);
+      else if (suggestions) setSuggestions(null);
+      else if (panelOpen) setPanelOpen(false);
+      else if (pickingCommander && draft.commander) setPickingCommander(false);
+    };
+    window.addEventListener('app:backButton', onBack);
+    return () => window.removeEventListener('app:backButton', onBack);
+  }, [panelOpen, suggestions, pickingCommander, inspected, exportDeck, draft.commander]);
+
+  const openSuggestions = () => {
+    if (!pool) return;
+    const list = suggestToMeetTargets(draft, pool.entries, classify);
+    if (!list.length) {
+      setToast('Nenhuma sugestão: metas cumpridas ou sem cartas na coleção para elas');
+      return;
+    }
+    setSuggestions(list);
+    setSuggestPick(new Set(list.map((s) => poolKey(s.card.name))));
+    setPanelOpen(false);
+  };
+
+  const applySuggestions = () => {
+    if (!suggestions) return;
+    const chosen = suggestions.filter((s) => suggestPick.has(poolKey(s.card.name))).map((s) => s.card);
+    const room = FORGE_DECK_SIZE - draftTotal(draft);
+    const fresh = chosen.filter((c) => !draftHas(draft, c)).slice(0, Math.max(0, room));
+    if (fresh.length) update((d) => ({ ...d, cards: [...d.cards, ...fresh.filter((c) => !draftHas(d, c))] }));
+    setToast(
+      fresh.length < chosen.length
+        ? `${fresh.length} de ${chosen.length} carta(s) adicionadas (limite de ${FORGE_DECK_SIZE})`
+        : `${fresh.length} carta(s) adicionadas`
+    );
+    setSuggestions(null);
+  };
+
+  const panel = (onClose?: () => void) => (
+    <ForgeDeckPanel
+      draft={draft}
+      classify={classify}
+      ownedOf={ownedOf}
+      inventory={collection?.inventory}
+      activeMechanic={mechanic}
+      onSelectMechanic={(id) => {
+        setMechanic(id);
+        setSubtypes([]);
+        setLimit(PAGE);
+        setPanelOpen(false);
+      }}
+      onRename={(name) => update((d) => ({ ...d, name }))}
+      onRemoveCard={removeCard}
+      onInspectCard={setInspected}
+      onChangeCommander={() => {
+        setPickingCommander(true);
+        setPanelOpen(false);
+      }}
+      onSetBasic={(c, n) => {
+        if (n > (draft.basics[c] || 0) && draftTotal(draft) >= FORGE_DECK_SIZE) return;
+        update((d) => ({ ...d, basics: { ...d.basics, [c]: n } }));
+      }}
+      onAutoBasics={() => {
+        const add = autoBasics(draft);
+        update((d) => {
+          const basics = { ...d.basics };
+          for (const [c, n] of Object.entries(add)) basics[c as keyof typeof basics] = (basics[c as keyof typeof basics] || 0) + (n || 0);
+          return { ...d, basics };
+        });
+      }}
+      onSuggest={openSuggestions}
+      onSave={() => {
+        const deck = buildDeckFromDraft(draft);
+        if (draftTotal(draft) < FORGE_DECK_SIZE && !window.confirm(`O deck tem ${draftTotal(draft)} de ${FORGE_DECK_SIZE} cartas. Salvar mesmo assim?`)) return;
+        onSaveDeck(deck);
+      }}
+      onExport={() => setExportDeck(buildDeckFromDraft(draft))}
+      onClear={() => {
+        if (draft.cards.length && !window.confirm('Apagar o rascunho e começar de novo?')) return;
+        setDraft(emptyDraft());
+        setPickingCommander(false);
+        setPanelOpen(false);
+      }}
+      onClose={onClose}
+    />
+  );
+
+  // ---------------- estados vazios ----------------
+  if (!collection) {
+    return (
+      <div className="py-14 text-center space-y-3 bg-surface border border-white/[0.08] rounded-2xl p-6">
+        <Hammer className="w-8 h-8 text-accent-400 mx-auto" />
+        <p className="text-sm font-semibold text-white">Sincronize sua coleção primeiro</p>
+        <p className="text-xs text-zinc-400 max-w-md mx-auto">
+          A Forja monta decks de Brawl só com as cartas que você tem. Importe ou conecte sua coleção do MTG Arena.
+        </p>
+        {onOpenSync && (
+          <button type="button" onClick={onOpenSync} className="px-4 py-2 rounded-xl bg-accent-400 hover:bg-accent-300 text-zinc-950 text-xs font-bold">
+            Sincronizar coleção
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  if (!pool) {
+    return (
+      <div className="py-14 text-center space-y-3 bg-surface border border-white/[0.08] rounded-2xl p-6">
+        {poolError ? (
+          <>
+            <WifiOff className="w-8 h-8 text-rose-400 mx-auto" />
+            <p className="text-sm text-rose-300">{poolError}</p>
+          </>
+        ) : (
+          <>
+            <Loader2 className="w-8 h-8 text-accent-400 mx-auto animate-spin" />
+            <p className="text-sm font-semibold text-white">{progressLabel(progress)}</p>
+            <p className="text-xs text-zinc-500 max-w-md mx-auto">
+              Na primeira vez a Forja baixa os dados das suas cartas; depois fica guardado no aparelho.
+            </p>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  // ---------------- escolha do comandante ----------------
+  if (showPicker) {
+    return (
+      <div className="space-y-4">
+        <ForgeHeader tagProgress={tagProgress} unresolved={pool.unresolved} owned={pool.entries.length} />
+        <div className="bg-surface border border-white/[0.07] rounded-2xl p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <Crown className="w-4 h-4 text-accent-400" /> Escolha o comandante
+            </h3>
+            {draft.commander && (
+              <button type="button" onClick={() => setPickingCommander(false)} className="text-xs text-zinc-400 hover:text-white inline-flex items-center gap-1">
+                <X className="w-4 h-4" /> Cancelar
+              </button>
+            )}
+          </div>
+          <p className="text-xs text-zinc-400">
+            {commanderOptions.length} lendárias da sua coleção podem comandar um Brawl. A identidade de cor dele define quais cartas aparecem.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[12rem]">
+              <Search className="w-4 h-4 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                value={cmdQuery}
+                onChange={(e) => setCmdQuery(e.target.value)}
+                placeholder="Buscar comandante por nome, tipo ou texto"
+                className="w-full bg-zinc-950/70 border border-white/[0.08] rounded-xl pl-8 pr-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-accent-400/60"
+              />
+            </div>
+            <div className="flex gap-1">
+              {WUBRG.map((c) => {
+                const on = cmdColors.includes(c);
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setCmdColors((cur) => (on ? cur.filter((x) => x !== c) : [...cur, c]))}
+                    className={`p-1.5 rounded-lg border transition-colors ${on ? 'border-accent-400/60 bg-accent-400/10' : 'border-white/[0.08] opacity-50 hover:opacity-100'}`}
+                    aria-pressed={on}
+                    title={`Precisa ter ${c}`}
+                  >
+                    <ManaIcon color={c} size="sm" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          {commanderOptions.length === 0 ? (
+            <p className="text-xs text-zinc-500 text-center py-8">Nenhum comandante encontrado com esse filtro.</p>
+          ) : (
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5">
+              {commanderOptions.slice(0, limit).map((e) => (
+                <button
+                  key={e.key}
+                  type="button"
+                  onClick={() => chooseCommander(e.card)}
+                  className="group text-left rounded-xl overflow-hidden bg-zinc-950/60 ring-1 ring-white/[0.06] hover:ring-accent-400/60 transition-all"
+                >
+                  <CardImage card={e.card} alt={e.card.name} version="normal" className="w-full aspect-[488/680] object-cover" />
+                  <div className="px-1.5 py-1 text-[11px] font-semibold text-zinc-200 truncate group-hover:text-accent-200">
+                    {e.card.name.split(' // ')[0]}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+          {commanderOptions.length > limit && (
+            <ShowMore onClick={() => setLimit((l) => l + PAGE)} rest={commanderOptions.length - limit} />
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ---------------- montagem ----------------
+  const activeDef = mechanic ? MECHANICS_BY_ID[mechanic] : null;
+  const total = draftTotal(draft);
+
+  return (
+    <div className="space-y-4">
+      <ForgeHeader tagProgress={tagProgress} unresolved={pool.unresolved} owned={pool.entries.length} />
+
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-4 items-start">
+        <div className="space-y-3 min-w-0">
+          {/* Mecânicas */}
+          <div className="bg-surface border border-white/[0.07] rounded-2xl p-3 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-zinc-500">Filtrar por mecânica</span>
+              <span className="text-[11px] text-zinc-500">{inIdentity.length} cartas suas na identidade</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {MECHANICS.map((m) => {
+                const Icon = MECHANIC_ICON[m.id];
+                const on = mechanic === m.id;
+                const n = mechanicCounts[m.id] || 0;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => selectMechanic(m.id)}
+                    aria-pressed={on}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-colors ${
+                      on
+                        ? 'bg-accent-400/15 border-accent-400/50 text-accent-100'
+                        : 'bg-zinc-950/50 border-white/[0.07] text-zinc-300 hover:border-white/20'
+                    }`}
+                  >
+                    <Icon className={`w-3.5 h-3.5 ${on ? 'text-accent-300' : 'text-zinc-500'}`} />
+                    {m.label}
+                    <span className={`tabular-nums text-[10px] ${on ? 'text-accent-200' : 'text-zinc-500'}`}>{n}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {activeDef && activeDef.subtypes.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-1 border-t border-white/[0.05]">
+                <span className="text-[11px] text-zinc-500 self-center mr-1">Tipo de {activeDef.short.toLowerCase()}:</span>
+                {activeDef.subtypes.map((s) => {
+                  const on = subtypes.includes(s.id);
+                  const n = subtypeCounts[s.id] || 0;
+                  if (!n && !on) return null;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => {
+                        setSubtypes((cur) => (on ? cur.filter((x) => x !== s.id) : [...cur, s.id]));
+                        setLimit(PAGE);
+                      }}
+                      aria-pressed={on}
+                      className={`px-2 py-1 rounded-lg border text-[11px] font-semibold transition-colors ${
+                        on ? 'bg-sky-500/15 border-sky-400/50 text-sky-100' : 'border-white/[0.07] text-zinc-400 hover:text-zinc-100'
+                      }`}
+                    >
+                      {s.label} <span className="tabular-nums opacity-70">{n}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Filtros extras */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[11rem]">
+              <Search className="w-4 h-4 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setLimit(PAGE);
+                }}
+                placeholder="Nome, tipo ou texto (ex.: sacrifice)"
+                className="w-full bg-zinc-950/70 border border-white/[0.08] rounded-xl pl-8 pr-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-accent-400/60"
+              />
+            </div>
+            <Select value={typeFilter} onChange={(v) => setTypeFilter(v as TypeFilter)} options={TYPE_FILTERS.map((t) => [t.id, t.label])} label="Tipo" />
+            <Select value={cmcFilter} onChange={(v) => setCmcFilter(v as CmcFilter)} options={CMC_FILTERS.map((c) => [c, c === 'all' ? 'Qualquer custo' : `Custo ${c}`])} label="Custo" />
+            <Select
+              value={sort}
+              onChange={(v) => setSort(v as SortMode)}
+              options={[
+                ['edhrec', 'Mais jogadas'],
+                ['cmc', 'Menor custo'],
+                ['name', 'Nome'],
+              ]}
+              label="Ordenar"
+            />
+            <Toggle on={hideInDeck} onClick={() => setHideInDeck((v) => !v)} label="Esconder as do deck" />
+            <Toggle
+              on={includeCraftable}
+              onClick={() => setIncludeCraftable((v) => !v)}
+              label="+ Para craftar"
+              title={mechanic ? 'Mostra cartas que você não tem com essa mecânica' : 'Escolha uma mecânica para ver cartas craftáveis'}
+            />
+          </div>
+
+          {/* Grade */}
+          <div className="flex items-center justify-between text-xs text-zinc-400">
+            <span>
+              <strong className="text-zinc-200">{visible.length}</strong> da sua coleção
+              {activeDef ? ` em ${activeDef.label}` : ''}
+            </span>
+          </div>
+          {visible.length === 0 ? (
+            <p className="text-xs text-zinc-500 text-center py-8 bg-surface/50 rounded-2xl">Nenhuma carta sua com esses filtros.</p>
+          ) : (
+            <CardGrid
+              items={visible.slice(0, limit)}
+              draft={draft}
+              mechanic={mechanic}
+              onAdd={addCard}
+              onRemove={removeCard}
+              onInspect={setInspected}
+            />
+          )}
+          {visible.length > limit && <ShowMore onClick={() => setLimit((l) => l + PAGE)} rest={visible.length - limit} />}
+
+          {craftKey && (
+            <div className="space-y-2 pt-2">
+              <div className="flex items-center gap-2 text-xs text-zinc-400">
+                <Hammer className="w-4 h-4 text-rose-300" />
+                <span>
+                  <strong className="text-zinc-200">Para craftar</strong> — {activeDef?.label} que você não tem, mais jogadas primeiro
+                </span>
+              </div>
+              {craft.error && <p className="text-xs text-rose-300">{craft.error}</p>}
+              {craftVisible.length > 0 && (
+                <CardGrid items={craftVisible} draft={draft} mechanic={mechanic} onAdd={addCard} onRemove={removeCard} onInspect={setInspected} />
+              )}
+              {craft.loading ? (
+                <div className="flex justify-center py-4">
+                  <Loader2 className="w-5 h-5 animate-spin text-accent-400" />
+                </div>
+              ) : (
+                craft.hasMore && (
+                  <div className="flex justify-center">
+                    <button type="button" onClick={() => loadCraftPage(craftKey, craft.page + 1)} className="px-4 py-2 rounded-xl bg-elevated border border-white/[0.08] text-xs font-semibold text-zinc-200 hover:border-accent-400/40">
+                      Buscar mais craftáveis
+                    </button>
+                  </div>
+                )
+              )}
+              {!craft.loading && !craft.error && craftVisible.length === 0 && (
+                <p className="text-xs text-zinc-500 text-center py-4">Nada para craftar com esses filtros.</p>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Painel desktop */}
+        <aside className="hidden lg:block sticky top-4 bg-surface border border-white/[0.07] rounded-2xl p-3.5 max-h-[calc(100vh-2rem)] overflow-y-auto">
+          {panel()}
+        </aside>
+      </div>
+
+      {/* Barra + painel mobile */}
+      <button
+        type="button"
+        onClick={() => setPanelOpen(true)}
+        className="lg:hidden fixed z-30 left-1/2 -translate-x-1/2 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] md:bottom-4 w-[calc(100%-1.5rem)] max-w-md flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-zinc-950/95 backdrop-blur-xl border border-accent-500/40 shadow-[0_12px_40px_rgba(0,0,0,0.7)]"
+      >
+        <span className="flex items-center gap-2 min-w-0">
+          {draft.commander && (
+            <CardImage card={draft.commander} alt="" version="art_crop" className="w-8 h-8 rounded-lg object-cover shrink-0" />
+          )}
+          <span className="text-left min-w-0">
+            <span className="block text-xs font-bold text-white truncate">{draft.name || draft.commander?.name.split(' // ')[0]}</span>
+            <span className="block text-[11px] text-zinc-400">Ver deck e metas</span>
+          </span>
+        </span>
+        <span className={`text-base font-bold tabular-nums ${total === FORGE_DECK_SIZE ? 'text-emerald-400' : 'text-accent-300'}`}>
+          {total}/{FORGE_DECK_SIZE}
+        </span>
+      </button>
+      {panelOpen &&
+        createPortal(
+          <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end bg-black/60" onClick={() => setPanelOpen(false)}>
+            <div
+              className="bg-surface border-t border-white/[0.08] rounded-t-2xl p-4 max-h-[88vh] overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom))]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {panel(() => setPanelOpen(false))}
+            </div>
+          </div>,
+          document.body
+        )}
+      {/* espaço para a barra flutuante não cobrir a grade */}
+      <div className="h-16 lg:hidden" />
+
+      {/* Sugestões */}
+      {suggestions && createPortal(
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4" onClick={() => setSuggestions(null)}>
+          <div
+            className="w-full sm:max-w-lg bg-surface border border-white/[0.08] rounded-t-2xl sm:rounded-2xl p-4 max-h-[88vh] flex flex-col gap-3 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-accent-400" /> Sugestões da sua coleção
+              </h3>
+              <button type="button" onClick={() => setSuggestions(null)} className="p-1 text-zinc-400 hover:text-white" aria-label="Fechar">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-xs text-zinc-400">
+              Cartas que você já tem para chegar ao mínimo de cada meta. Desmarque o que não quiser.
+            </p>
+            <div className="overflow-y-auto -mx-1 px-1 space-y-3">
+              {Array.from(new Set(suggestions.map((s) => s.mechanic))).map((mid) => (
+                <div key={mid}>
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-1">{MECHANICS_BY_ID[mid].label}</div>
+                  <ul className="space-y-1">
+                    {suggestions
+                      .filter((s) => s.mechanic === mid)
+                      .map((s) => {
+                        const k = poolKey(s.card.name);
+                        const on = suggestPick.has(k);
+                        return (
+                          <li key={k}>
+                            <label className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-white/[0.03] cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={on}
+                                onChange={() =>
+                                  setSuggestPick((cur) => {
+                                    const n = new Set(cur);
+                                    if (on) n.delete(k);
+                                    else n.add(k);
+                                    return n;
+                                  })
+                                }
+                                className="accent-amber-400"
+                              />
+                              <span className="flex-1 min-w-0 text-xs text-zinc-200 truncate">{s.card.name.split(' // ')[0]}</span>
+                              <ManaSymbols manaCost={s.card.mana_cost} size="sm" />
+                            </label>
+                          </li>
+                        );
+                      })}
+                  </ul>
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={applySuggestions}
+              disabled={suggestPick.size === 0}
+              className="w-full px-4 py-2.5 rounded-xl bg-accent-400 hover:bg-accent-300 text-zinc-950 text-sm font-bold disabled:opacity-40"
+            >
+              Adicionar {suggestPick.size} carta(s)
+            </button>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {inspected && (
+        <CardDetailModal
+          card={inspected}
+          onClose={() => setInspected(null)}
+          countInDeck={draftHas(draft, inspected) ? 1 : 0}
+          onAddCard={draft.commander && poolKey(inspected.name) !== poolKey(draft.commander.name) ? (c) => addCard(c as LegalCard) : undefined}
+          onRemoveCard={draftHas(draft, inspected) ? (c) => removeCard(c as LegalCard) : undefined}
+        />
+      )}
+      {exportDeck && <ExportModal deck={exportDeck} onClose={() => setExportDeck(null)} />}
+
+      {toast &&
+        createPortal(
+          <div className="fixed z-[60] left-1/2 -translate-x-1/2 top-4 px-4 py-2 rounded-xl bg-zinc-900 border border-white/10 text-xs text-zinc-100 shadow-lg" role="status">
+            {toast}
+          </div>,
+          document.body
+        )}
+    </div>
+  );
+};
+
+// ---------------------------------------------------------------------------
+
+const ForgeHeader: React.FC<{ tagProgress: { loaded: number; total: number; stalled: boolean }; unresolved: number; owned: number }> = ({
+  tagProgress,
+  unresolved,
+  owned,
+}) => (
+  <div className="bg-surface border border-white/[0.07] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 className="text-base font-bold text-white flex items-center gap-2 font-display">
+        <Hammer className="w-5 h-5 text-accent-400" /> Forja de Deck
+      </h2>
+      <p className="text-xs text-zinc-400 mt-0.5">
+        Brawl competitivo de 100 cartas montado com a sua coleção ({owned} cartas identificadas).
+      </p>
+    </div>
+    <div className="flex flex-col items-end gap-0.5 text-[11px]">
+      {tagProgress.loaded < tagProgress.total && tagProgress.stalled ? (
+        <span className="inline-flex items-center gap-1 text-amber-300/80" title="Sem conexão com o Scryfall agora; nova tentativa automática em instantes">
+          Classificando pelo texto das cartas ({tagProgress.loaded}/{tagProgress.total} tags)
+        </span>
+      ) : tagProgress.loaded < tagProgress.total ? (
+        <span className="inline-flex items-center gap-1 text-zinc-400" title="Tags da comunidade do Scryfall deixam a classificação mais precisa">
+          <Loader2 className="w-3 h-3 animate-spin" /> Refinando mecânicas {tagProgress.loaded}/{tagProgress.total}
+        </span>
+      ) : (
+        <span className="inline-flex items-center gap-1 text-emerald-300/80">
+          <Check className="w-3 h-3" /> Mecânicas com tags do Scryfall
+        </span>
+      )}
+      {unresolved > 0 && (
+        <span className="text-zinc-500" title="IDs do Arena que o Scryfall não reconheceu (cosméticos ou cartas removidas)">
+          {unresolved} itens não identificados
+        </span>
+      )}
+    </div>
+  </div>
+);
+
+const ShowMore: React.FC<{ onClick: () => void; rest: number }> = ({ onClick, rest }) => (
+  <div className="flex justify-center">
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-elevated border border-white/[0.08] text-xs font-semibold text-zinc-200 hover:border-accent-400/40"
+    >
+      <ChevronDown className="w-4 h-4" /> Mostrar mais ({rest})
+    </button>
+  </div>
+);
+
+const Select: React.FC<{ value: string; onChange: (v: string) => void; options: [string, string][]; label: string }> = ({
+  value,
+  onChange,
+  options,
+  label,
+}) => (
+  <select
+    value={value}
+    onChange={(e) => onChange(e.target.value)}
+    aria-label={label}
+    className="bg-zinc-950/70 border border-white/[0.08] rounded-xl px-2.5 py-2 text-xs text-zinc-200 focus:outline-none focus:border-accent-400/60"
+  >
+    {options.map(([v, l]) => (
+      <option key={v} value={v}>
+        {l}
+      </option>
+    ))}
+  </select>
+);
+
+const Toggle: React.FC<{ on: boolean; onClick: () => void; label: string; title?: string }> = ({ on, onClick, label, title }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-pressed={on}
+    title={title}
+    className={`px-2.5 py-2 rounded-xl border text-xs font-semibold transition-colors ${
+      on ? 'bg-accent-400/15 border-accent-400/50 text-accent-100' : 'bg-zinc-950/50 border-white/[0.08] text-zinc-400 hover:text-zinc-100'
+    }`}
+  >
+    {label}
+  </button>
+);
+
+const CardGrid: React.FC<{
+  items: ListItem[];
+  draft: ForgeDraft;
+  mechanic: MechanicId | null;
+  onAdd: (c: LegalCard) => void;
+  onRemove: (c: LegalCard) => void;
+  onInspect: (c: LegalCard) => void;
+}> = ({ items, draft, mechanic, onAdd, onRemove, onInspect }) => (
+  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2.5">
+    {items.map((it) => {
+      const inDeck = draftHas(draft, it.card);
+      const active = mechanic ? it.mechs.find((m) => m.id === mechanic) : undefined;
+      const others = it.mechs.filter((m) => m.id !== mechanic).slice(0, 3);
+      const subLabels = active
+        ? active.subtypes
+            .map((s) => MECHANICS_BY_ID[active.id].subtypes.find((x) => x.id === s)?.label)
+            .filter(Boolean)
+            .slice(0, 3)
+        : [];
+      return (
+        <div
+          key={it.key}
+          className={`relative flex flex-col rounded-xl overflow-hidden bg-zinc-950/60 ring-1 transition-all ${
+            inDeck ? 'ring-emerald-400/60' : 'ring-white/[0.06] hover:ring-white/20'
+          }`}
+        >
+          <button type="button" onClick={() => onInspect(it.card)} className="relative block" aria-label={`Ver ${it.card.name}`}>
+            <CardImage card={it.card} alt={it.card.name} version="normal" className="w-full aspect-[488/680] object-cover" />
+            <span className="absolute top-1.5 left-1.5">
+              <OwnershipBadge ownedCount={it.owned} rarity={it.card.rarity} />
+            </span>
+            {inDeck && (
+              <span className="absolute top-1.5 right-1.5 p-1 rounded-full bg-emerald-500 text-white shadow">
+                <Check className="w-3.5 h-3.5" />
+              </span>
+            )}
+          </button>
+          <div className="p-1.5 flex flex-col gap-1 flex-1">
+            <div className="flex flex-wrap gap-1 min-h-[1.25rem]">
+              {subLabels.map((l) => (
+                <span key={l} className="px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-200 text-[10px] font-semibold">
+                  {l}
+                </span>
+              ))}
+              {others.map((m) => (
+                <span
+                  key={m.id}
+                  className="px-1.5 py-0.5 rounded-md bg-white/[0.05] text-zinc-400 text-[10px] font-semibold"
+                  title={`${MECHANICS_BY_ID[m.id].label} (${m.source === 'regra' ? 'pelo texto' : 'tag Scryfall'})`}
+                >
+                  {MECHANICS_BY_ID[m.id].short}
+                </span>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => (inDeck ? onRemove(it.card) : onAdd(it.card))}
+              className={`mt-auto inline-flex items-center justify-center gap-1 w-full py-1.5 rounded-lg text-[11px] font-bold transition-colors ${
+                inDeck
+                  ? 'bg-emerald-500/15 text-emerald-200 hover:bg-rose-500/15 hover:text-rose-200'
+                  : 'bg-accent-400/90 text-zinc-950 hover:bg-accent-300'
+              }`}
+            >
+              {inDeck ? (
+                <>
+                  <Check className="w-3.5 h-3.5" /> No deck
+                </>
+              ) : (
+                <>
+                  <Plus className="w-3.5 h-3.5" /> Adicionar
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      );
+    })}
+  </div>
+);
+
+export default DeckForgeView;

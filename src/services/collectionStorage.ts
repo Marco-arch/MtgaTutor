@@ -232,6 +232,17 @@ function loadArenaNameMap(): Record<string, string> {
   return arenaIdNameCache!;
 }
 
+/** Mapa arenaId → nome já resolvido (somente leitura). */
+export function getArenaIdNameMap(): Readonly<Record<string, string>> {
+  return loadArenaNameMap();
+}
+
+/** Acrescenta nomes resolvidos ao mapa arenaId → nome. */
+export function rememberArenaIdNames(entries: Record<string, string>): void {
+  if (Object.keys(entries).length === 0) return;
+  saveArenaNameMap({ ...loadArenaNameMap(), ...entries });
+}
+
 function saveArenaNameMap(map: Record<string, string>): void {
   arenaIdNameCache = map;
   try {

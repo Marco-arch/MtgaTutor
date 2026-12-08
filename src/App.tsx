@@ -51,6 +51,7 @@ import { DeckGuidesView } from './components/DeckGuidesView';
 import { CommanderHubView } from './components/CommanderHubView';
 import { LoreView } from './components/LoreView';
 import { SidebarNav, type AppTabId } from './components/SidebarNav';
+import { DeckForgeView } from './components/deckForge/DeckForgeView';
 import { MobileTabBar } from './components/MobileTabBar';
 import { CardHoverPreviewOverlay } from './components/CardHoverPreview';
 import { useDeckBuilder, BUILDER_EVENTS } from './services/deckBuilderStore';
@@ -733,6 +734,12 @@ export function App() {
                 onOpenDeck={deck => setActiveDeck(deck)}
                 onSaveDeck={handleDeckCreated}
                 onOpenSync={() => setShowCollection(true)}
+              />
+            ) : activeTab === 'deck_forge' ? (
+              <DeckForgeView
+                collection={collection}
+                onOpenSync={() => setShowCollection(true)}
+                onSaveDeck={handleDeckCreated}
               />
             ) : activeTab === 'wildcard_planner' ? (
               <WildcardPlannerView

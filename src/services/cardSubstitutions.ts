@@ -1,6 +1,8 @@
 import type { Card, Deck, PlayerCollection } from '../types';
 import { getOwnedCount } from './collectionStorage';
 import { scryfallFetch } from './scryfallClient';
+import { classifyCard, type MechanicId } from './cardMechanics';
+import { getTagIndexVersion, tagLookup } from './mechanicTagIndex';
 
 export interface CardSubstitutionSuggestion {
   card: Card;
@@ -14,6 +16,46 @@ export interface DetectedRole {
   label: string;
   scryfallClause: string;
 }
+
+/** Funções centrais detectadas pelo classificador de mecânicas (`cardMechanics.ts`). */
+const CORE_ROLE_DEFS: { id: string; mechanic: MechanicId; label: string; scryfallClause: string }[] = [
+  {
+    id: 'board_wipe',
+    mechanic: 'board_wipe',
+    label: 'Remoção Global (Board Wipe)',
+    scryfallClause: 'otag:sweeper',
+  },
+  {
+    id: 'counterspell',
+    mechanic: 'counterspell',
+    label: 'Anulação (Counterspell)',
+    scryfallClause: 'otag:counterspell',
+  },
+  {
+    id: 'removal',
+    mechanic: 'removal',
+    label: 'Remoção Pontual',
+    scryfallClause: '(otag:removal -otag:sweeper)',
+  },
+  {
+    id: 'ramp',
+    mechanic: 'ramp',
+    label: 'Ramp / Aceleração de Mana',
+    scryfallClause: 'otag:ramp',
+  },
+  {
+    id: 'card_draw',
+    mechanic: 'card_draw',
+    label: 'Compra de Cartas (Card Advantage)',
+    scryfallClause: '(otag:draw OR otag:impulse-draw)',
+  },
+  {
+    id: 'tutor',
+    mechanic: 'tutor',
+    label: 'Tutor',
+    scryfallClause: 'otag:tutor',
+  },
+];
 
 export function detectCardRoles(card: Card): DetectedRole[] {
   const text = (card.oracle_text || '').toLowerCase();
@@ -37,70 +79,11 @@ export function detectCardRoles(card: Card): DetectedRole[] {
     return roles;
   }
 
-  if (
-    text.includes('destroy all') ||
-    text.includes('exile all') ||
-    text.includes('all creatures get -') ||
-    text.includes('damage to each creature')
-  ) {
-    roles.push({
-      id: 'board_wipe',
-      label: 'Remoção Global (Board Wipe)',
-      scryfallClause: '(o:"destroy all" OR o:"exile all" OR o:"damage to each creature")',
-    });
-  }
-
-  if (
-    text.includes('counter target') &&
-    text.includes('spell')
-  ) {
-    roles.push({
-      id: 'counterspell',
-      label: 'Anulação (Counterspell)',
-      scryfallClause: 'o:"counter target" o:"spell"',
-    });
-  }
-
-  if (
-    text.includes('destroy target') ||
-    text.includes('exile target') ||
-    text.includes('deals ') && text.includes('damage to') ||
-    text.includes('target creature gets -')
-  ) {
-    roles.push({
-      id: 'removal',
-      label: 'Remoção Pontual',
-      scryfallClause: '(o:"destroy target" OR o:"exile target" OR o:"damage to any target" OR o:"damage to target creature")',
-    });
-  }
-
-  if (
-    text.includes('add {') ||
-    text.includes('add one mana') ||
-    (text.includes('search your library for a') && text.includes('land')) ||
-    text.includes('treasure token')
-  ) {
-    roles.push({
-      id: 'ramp',
-      label: 'Ramp / Aceleração de Mana',
-      scryfallClause: '(o:"add {" OR o:"add one mana" OR (o:"search your library" o:"land") OR o:"treasure token")',
-    });
-  }
-
-  if (text.includes('draw a card') || text.includes('draw two') || text.includes('draw x') || text.includes('look at the top')) {
-    roles.push({
-      id: 'card_draw',
-      label: 'Compra de Cartas (Card Advantage)',
-      scryfallClause: '(o:"draw a card" OR o:"draw two cards" OR o:"look at the top")',
-    });
-  }
-
-  if (text.includes('search your library for a') && !text.includes('land')) {
-    roles.push({
-      id: 'tutor',
-      label: 'Tutor',
-      scryfallClause: 'o:"search your library for a"',
-    });
+  const mechanicIds = new Set(classifyCard(card, tagLookup, getTagIndexVersion()).map((m) => m.id));
+  for (const def of CORE_ROLE_DEFS) {
+    if (mechanicIds.has(def.mechanic)) {
+      roles.push({ id: def.id, label: def.label, scryfallClause: def.scryfallClause });
+    }
   }
 
   if (text.includes('from your graveyard') || text.includes('graveyard')) {

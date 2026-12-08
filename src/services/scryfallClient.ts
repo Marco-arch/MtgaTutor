@@ -12,7 +12,8 @@
  */
 
 const API_HOST = 'api.scryfall.com';
-const PENALTY_MS = 30_000;
+// A resposta 429 da Scryfall pede "try again after 60 seconds".
+const PENALTY_MS = 60_000;
 
 type Lane = 'heavy' | 'manifest' | 'default';
 

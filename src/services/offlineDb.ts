@@ -127,6 +127,7 @@ function compactCardForOffline(raw: any): (Card & { nameKey: string; keywords?: 
     toughness: raw.toughness ?? front?.toughness,
     loyalty: raw.loyalty ?? front?.loyalty,
     keywords: Array.isArray(raw.keywords) ? raw.keywords : undefined,
+    edhrec_rank: typeof raw.edhrec_rank === 'number' ? raw.edhrec_rank : undefined,
   };
 }
 
@@ -939,6 +940,30 @@ export async function getOfflineCardsBatch(names: string[]): Promise<Map<string,
           if (req.result) {
             out.set(nk, req.result as Card);
           }
+        };
+      }
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch {
+    // ignore
+  }
+  return out;
+}
+
+export async function getOfflineCardsByArenaIds(arenaIds: number[]): Promise<Map<number, Card>> {
+  const out = new Map<number, Card>();
+  if (arenaIds.length === 0) return out;
+  try {
+    const db = await openOfflineDb();
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction(STORE_CARDS, 'readonly');
+      const idx = tx.objectStore(STORE_CARDS).index('by_arena_id');
+      for (const id of arenaIds) {
+        if (!id) continue;
+        const req = idx.get(id);
+        req.onsuccess = () => {
+          if (req.result) out.set(id, req.result as Card);
         };
       }
       tx.oncomplete = () => resolve();

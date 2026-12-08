@@ -31,7 +31,7 @@ export interface FormatDeckSpec {
   maxCopies: number;
 }
 
-export type LegalCard = Card & { games?: string[] };
+export type LegalCard = Card & { games?: string[]; keywords?: string[] };
 
 const SCRYFALL_BASE = 'https://api.scryfall.com';
 
@@ -342,6 +342,8 @@ export function normalizeScryfallRaw(raw: any): LegalCard {
     power: raw.power ?? front?.power,
     toughness: raw.toughness ?? front?.toughness,
     loyalty: raw.loyalty ?? front?.loyalty,
+    edhrec_rank: typeof raw.edhrec_rank === 'number' ? raw.edhrec_rank : undefined,
+    keywords: Array.isArray(raw.keywords) ? raw.keywords : undefined,
   };
 }
 

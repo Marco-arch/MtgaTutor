@@ -1,0 +1,1566 @@
+[
+{
+"id": "1eac116d-bc78-4585-8b97-2775c3d0bdb4",
+"name": "Wrath of God",
+"mana_cost": "{2}{W}{W}",
+"cmc": 4.0,
+"type_line": "Sorcery",
+"oracle_text": "Destroy all creatures. They can't be regenerated.",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"rarity": "rare",
+"set": "trc",
+"collector_number": "433",
+"keywords": []
+},
+{
+"id": "d3c0aac5-b9f1-4446-bfea-3e1dd1cf1f2f",
+"name": "Damnation",
+"mana_cost": "{2}{B}{B}",
+"cmc": 4.0,
+"type_line": "Sorcery",
+"oracle_text": "Destroy all creatures. They can't be regenerated.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "rare",
+"set": "2x2",
+"collector_number": "73",
+"keywords": []
+},
+{
+"id": "7d4b1d44-126e-4987-9a9f-f0f9627a09cb",
+"name": "Blasphemous Act",
+"mana_cost": "{8}{R}",
+"cmc": 9.0,
+"type_line": "Sorcery",
+"oracle_text": "This spell costs {1} less to cast for each creature on the battlefield.\nBlasphemous Act deals 13 damage to each creature.",
+"colors": [
+"R"
+],
+"color_identity": [
+"R"
+],
+"rarity": "rare",
+"set": "msc",
+"collector_number": "163",
+"keywords": []
+},
+{
+"id": "114d2180-093b-4838-97ad-badbc8ee50b0",
+"name": "Farewell",
+"mana_cost": "{4}{W}{W}",
+"cmc": 6.0,
+"type_line": "Sorcery",
+"oracle_text": "Choose one or more —\n• Exile all artifacts.\n• Exile all creatures.\n• Exile all enchantments.\n• Exile all graveyards.",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"rarity": "rare",
+"set": "mkc",
+"collector_number": "64",
+"keywords": []
+},
+{
+"id": "11721b88-2654-482c-b9d4-80e54efdbf63",
+"name": "Crux of Fate",
+"mana_cost": "{3}{B}{B}",
+"cmc": 5.0,
+"type_line": "Sorcery",
+"oracle_text": "Choose one —\n• Destroy all Dragon creatures.\n• Destroy all non-Dragon creatures.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "rare",
+"set": "c17",
+"collector_number": "107",
+"keywords": []
+},
+{
+"id": "a560b9a7-4c00-4c0c-b63d-774d3f6b9aa9",
+"name": "Sunfall",
+"mana_cost": "{3}{W}{W}",
+"cmc": 5.0,
+"type_line": "Sorcery",
+"oracle_text": "Exile all creatures. Incubate X, where X is the number of creatures exiled this way. (Create an Incubator token with X +1/+1 counters on it and \"{2}: Transform this token.\" It transforms into a 0/0 Phyrexian artifact creature.)",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"rarity": "rare",
+"set": "frc",
+"collector_number": "36",
+"keywords": [
+"Incubate",
+"Transform"
+]
+},
+{
+"id": "1df2c2a6-94a9-4365-9bd5-dd5f2854c562",
+"name": "Toxic Deluge",
+"mana_cost": "{2}{B}",
+"cmc": 3.0,
+"type_line": "Sorcery",
+"oracle_text": "As an additional cost to cast this spell, pay X life.\nAll creatures get -X/-X until end of turn.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "rare",
+"set": "trc",
+"collector_number": "448",
+"keywords": []
+},
+{
+"id": "dfb7c4b9-f2f4-4d4e-baf2-86551c8150fe",
+"name": "Cyclonic Rift",
+"mana_cost": "{1}{U}",
+"cmc": 2.0,
+"type_line": "Instant",
+"oracle_text": "Return target nonland permanent you don't control to its owner's hand.\nOverload {6}{U} (You may cast this spell for its overload cost. If you do, change \"target\" in its text to \"each.\")",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"rarity": "mythic",
+"set": "rvr",
+"collector_number": "40",
+"keywords": [
+"Overload"
+]
+},
+{
+"id": "b11037bc-e719-461e-a89e-9c026dfd9fd4",
+"name": "Evacuation",
+"mana_cost": "{3}{U}{U}",
+"cmc": 5.0,
+"type_line": "Instant",
+"oracle_text": "Return all creatures to their owners' hands.",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"rarity": "rare",
+"set": "lcc",
+"collector_number": "156",
+"keywords": []
+},
+{
+"id": "670a36cc-34e1-4d11-808e-1b6bc88eb5d8",
+"name": "Massacre Wurm",
+"mana_cost": "{3}{B}{B}{B}",
+"cmc": 6.0,
+"type_line": "Creature — Phyrexian Wurm",
+"oracle_text": "When this creature enters, creatures your opponents control get -2/-2 until end of turn.\nWhenever a creature an opponent controls dies, that player loses 2 life.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "mythic",
+"set": "fdn",
+"collector_number": "754",
+"keywords": []
+},
+{
+"id": "8725a869-462b-4381-880a-b4bcc63a655b",
+"name": "Extinction Event",
+"mana_cost": "{3}{B}",
+"cmc": 4.0,
+"type_line": "Sorcery",
+"oracle_text": "Choose odd or even. Exile each creature with mana value of the chosen quality. (Zero is even.)",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "rare",
+"set": "iko",
+"collector_number": "88",
+"keywords": []
+},
+{
+"id": "5f673d4a-76fa-4e9d-b7f6-299d80c55cb5",
+"name": "Deadly Tempest",
+"mana_cost": "{4}{B}{B}",
+"cmc": 6.0,
+"type_line": "Sorcery",
+"oracle_text": "Destroy all creatures. Each player loses life equal to the number of creatures they controlled that were destroyed this way.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "rare",
+"set": "c21",
+"collector_number": "140",
+"keywords": []
+},
+{
+"id": "f6cd7c08-f5d4-4bdc-a254-809d900b0fc3",
+"name": "Kindred Dominance",
+"mana_cost": "{5}{B}{B}",
+"cmc": 7.0,
+"type_line": "Sorcery",
+"oracle_text": "Choose a creature type. Destroy all creatures that aren't of the chosen type.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "rare",
+"set": "msc",
+"collector_number": "156",
+"keywords": []
+},
+{
+"id": "e55c4edd-cd5f-4cc6-9fae-730a5fabd3a0",
+"name": "Ruinous Ultimatum",
+"mana_cost": "{R}{R}{W}{W}{W}{B}{B}",
+"cmc": 7.0,
+"type_line": "Sorcery",
+"oracle_text": "Destroy all nonland permanents your opponents control.",
+"colors": [
+"B",
+"R",
+"W"
+],
+"color_identity": [
+"B",
+"R",
+"W"
+],
+"rarity": "rare",
+"set": "trc",
+"collector_number": "479",
+"keywords": []
+},
+{
+"id": "f92088c2-74c2-4e63-8a54-83d39f9d6ad6",
+"name": "Anger of the Gods",
+"mana_cost": "{1}{R}{R}",
+"cmc": 3.0,
+"type_line": "Sorcery",
+"oracle_text": "Anger of the Gods deals 3 damage to each creature. If a creature dealt damage this way would die this turn, exile it instead.",
+"colors": [
+"R"
+],
+"color_identity": [
+"R"
+],
+"rarity": "rare",
+"set": "2x2",
+"collector_number": "102",
+"keywords": []
+},
+{
+"id": "4645eebf-c9fc-4ee7-b646-61dc1205b4b0",
+"name": "Swords to Plowshares",
+"mana_cost": "{W}",
+"cmc": 1.0,
+"type_line": "Instant",
+"oracle_text": "Exile target creature. Its controller gains life equal to its power.",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"rarity": "uncommon",
+"set": "trc",
+"collector_number": "429",
+"keywords": []
+},
+{
+"id": "1f29d9e4-3100-43cb-9723-7d5c23f89b12",
+"name": "Murder",
+"mana_cost": "{1}{B}{B}",
+"cmc": 3.0,
+"type_line": "Instant",
+"oracle_text": "Destroy target creature.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "common",
+"set": "j25",
+"collector_number": "467",
+"keywords": []
+},
+{
+"id": "7673784e-db4b-43a1-8d55-1bb9fc1e284f",
+"name": "Lightning Bolt",
+"mana_cost": "{R}",
+"cmc": 1.0,
+"type_line": "Instant",
+"oracle_text": "Lightning Bolt deals 3 damage to any target.",
+"colors": [
+"R"
+],
+"color_identity": [
+"R"
+],
+"rarity": "uncommon",
+"set": "msc",
+"collector_number": "806",
+"keywords": []
+},
+{
+"id": "7fdafc6a-a53e-421d-8494-2a34f945d178",
+"name": "Go for the Throat",
+"mana_cost": "{1}{B}",
+"cmc": 2.0,
+"type_line": "Instant",
+"oracle_text": "Destroy target nonartifact creature.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "uncommon",
+"set": "j25",
+"collector_number": "447",
+"keywords": []
+},
+{
+"id": "f67b323d-0dda-45f8-84b7-d883ce5045a8",
+"name": "Infernal Grasp",
+"mana_cost": "{1}{B}",
+"cmc": 2.0,
+"type_line": "Instant",
+"oracle_text": "Destroy target creature. You lose 2 life.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "uncommon",
+"set": "soc",
+"collector_number": "216",
+"keywords": []
+},
+{
+"id": "a1d194d7-dccf-4421-be8f-8efdcf9fbbeb",
+"name": "Chainer's Edict",
+"mana_cost": "{1}{B}",
+"cmc": 2.0,
+"type_line": "Sorcery",
+"oracle_text": "Target player sacrifices a creature of their choice.\nFlashback {5}{B}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "uncommon",
+"set": "plst",
+"collector_number": "DMR-78",
+"keywords": [
+"Flashback"
+]
+},
+{
+"id": "1929cf4b-0d18-4f7d-a631-621a378ff015",
+"name": "Beast Within",
+"mana_cost": "{2}{G}",
+"cmc": 3.0,
+"type_line": "Instant",
+"oracle_text": "Destroy target permanent. Its controller creates a 3/3 green Beast creature token.",
+"colors": [
+"G"
+],
+"color_identity": [
+"G"
+],
+"rarity": "uncommon",
+"set": "trc",
+"collector_number": "459",
+"keywords": []
+},
+{
+"id": "2246c098-1071-4cc3-a60a-802406e2827b",
+"name": "Feed the Swarm",
+"mana_cost": "{1}{B}",
+"cmc": 2.0,
+"type_line": "Sorcery",
+"oracle_text": "Destroy target creature or enchantment an opponent controls. You lose life equal to that permanent's mana value.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "common",
+"set": "tle",
+"collector_number": "257",
+"keywords": []
+},
+{
+"id": "ddad9f16-52d5-49de-82b0-b1a5294a9c44",
+"name": "Unsummon",
+"mana_cost": "{U}",
+"cmc": 1.0,
+"type_line": "Instant",
+"oracle_text": "Return target creature to its owner's hand.",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"rarity": "common",
+"set": "fra",
+"collector_number": "46",
+"keywords": []
+},
+{
+"id": "0eb1b036-0856-4cfb-ace5-2731f13696bd",
+"name": "Prey Upon",
+"mana_cost": "{G}",
+"cmc": 1.0,
+"type_line": "Sorcery",
+"oracle_text": "Target creature you control fights target creature you don't control. (Each deals damage equal to its power to the other.)",
+"colors": [
+"G"
+],
+"color_identity": [
+"G"
+],
+"rarity": "common",
+"set": "uma",
+"collector_number": "178",
+"keywords": [
+"Fight"
+]
+},
+{
+"id": "847b4081-25c9-4a9a-a2f3-d5fdadbfe81b",
+"name": "Abrade",
+"mana_cost": "{1}{R}",
+"cmc": 2.0,
+"type_line": "Instant",
+"oracle_text": "Choose one —\n• Abrade deals 3 damage to target creature.\n• Destroy target artifact.",
+"colors": [
+"R"
+],
+"color_identity": [
+"R"
+],
+"rarity": "uncommon",
+"set": "trc",
+"collector_number": "449",
+"keywords": []
+},
+{
+"id": "b57c57a8-d72b-4c6c-a2db-a7ef61190f42",
+"name": "Heartless Act",
+"mana_cost": "{1}{B}",
+"cmc": 2.0,
+"type_line": "Instant",
+"oracle_text": "Choose one —\n• Destroy target creature with no counters on it.\n• Remove up to three counters from target creature.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "uncommon",
+"set": "tla",
+"collector_number": "103",
+"keywords": []
+},
+{
+"id": "059e8447-6b1c-4651-a734-a8fea2cbf7b2",
+"name": "Bloodchief's Thirst",
+"mana_cost": "{B}",
+"cmc": 1.0,
+"type_line": "Sorcery",
+"oracle_text": "Kicker {2}{B} (You may pay an additional {2}{B} as you cast this spell.)\nDestroy target creature or planeswalker with mana value 2 or less. If this spell was kicked, instead destroy target creature or planeswalker.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "uncommon",
+"set": "znr",
+"collector_number": "94",
+"keywords": [
+"Kicker"
+]
+},
+{
+"id": "cba7cf86-a9e7-4022-bb46-d9b0f136f3ca",
+"name": "Path to Exile",
+"mana_cost": "{W}",
+"cmc": 1.0,
+"type_line": "Instant",
+"oracle_text": "Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"rarity": "uncommon",
+"set": "trc",
+"collector_number": "425",
+"keywords": []
+},
+{
+"id": "aaf258fc-3ba4-4b83-bdbf-10a07e0b6c03",
+"name": "Assassin's Trophy",
+"mana_cost": "{B}{G}",
+"cmc": 2.0,
+"type_line": "Instant",
+"oracle_text": "Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.",
+"colors": [
+"B",
+"G"
+],
+"color_identity": [
+"B",
+"G"
+],
+"rarity": "rare",
+"set": "soc",
+"collector_number": "294",
+"keywords": []
+},
+{
+"id": "4f616706-ec97-4923-bb1e-11a69fbaa1f8",
+"name": "Counterspell",
+"mana_cost": "{U}{U}",
+"cmc": 2.0,
+"type_line": "Instant",
+"oracle_text": "Counter target spell.",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"rarity": "uncommon",
+"set": "dsc",
+"collector_number": "114",
+"keywords": []
+},
+{
+"id": "c57ee875-5ce7-4c47-841c-9639d622fe00",
+"name": "Negate",
+"mana_cost": "{1}{U}",
+"cmc": 2.0,
+"type_line": "Instant",
+"oracle_text": "Counter target noncreature spell.",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"rarity": "common",
+"set": "trc",
+"collector_number": "439",
+"keywords": []
+},
+{
+"id": "32840097-0531-4c43-b6a8-e76c17420b04",
+"name": "Essence Scatter",
+"mana_cost": "{1}{U}",
+"cmc": 2.0,
+"type_line": "Instant",
+"oracle_text": "Counter target creature spell.",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"rarity": "common",
+"set": "sos",
+"collector_number": "47",
+"keywords": []
+},
+{
+"id": "616d1b20-61c1-4d39-a9b5-ad9fd61699e4",
+"name": "Stifle",
+"mana_cost": "{U}",
+"cmc": 1.0,
+"type_line": "Instant",
+"oracle_text": "Counter target activated or triggered ability. (Mana abilities can't be targeted.)",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"rarity": "rare",
+"set": "cns",
+"collector_number": "108",
+"keywords": []
+},
+{
+"id": "179236d9-6fe2-4db6-bdfb-f851e8d531a2",
+"name": "Mana Leak",
+"mana_cost": "{1}{U}",
+"cmc": 2.0,
+"type_line": "Instant",
+"oracle_text": "Counter target spell unless its controller pays {3}.",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"rarity": "common",
+"set": "2x2",
+"collector_number": "58",
+"keywords": []
+},
+{
+"id": "5d6b5054-2224-4f68-9d82-3ed17c5dacc4",
+"name": "Dovin's Veto",
+"mana_cost": "{W}{U}",
+"cmc": 2.0,
+"type_line": "Instant",
+"oracle_text": "This spell can't be countered.\nCounter target noncreature spell.",
+"colors": [
+"U",
+"W"
+],
+"color_identity": [
+"U",
+"W"
+],
+"rarity": "uncommon",
+"set": "war",
+"collector_number": "193",
+"keywords": []
+},
+{
+"id": "a78f5d3f-74d6-4ec1-89c4-e24639d3f4ba",
+"name": "Cultivate",
+"mana_cost": "{2}{G}",
+"cmc": 3.0,
+"type_line": "Sorcery",
+"oracle_text": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
+"colors": [
+"G"
+],
+"color_identity": [
+"G"
+],
+"rarity": "uncommon",
+"set": "trc",
+"collector_number": "460",
+"keywords": []
+},
+{
+"id": "795df2ee-fbfc-4961-852c-e3ec50cc52da",
+"name": "Arcane Signet",
+"mana_cost": "{2}",
+"cmc": 2.0,
+"type_line": "Artifact",
+"oracle_text": "{T}: Add one mana of any color in your commander's color identity.",
+"colors": [],
+"color_identity": [],
+"rarity": "uncommon",
+"set": "trc",
+"collector_number": "485",
+"keywords": []
+},
+{
+"id": "6a0b230b-d391-4998-a3f7-7b158a0ec2cd",
+"name": "Llanowar Elves",
+"mana_cost": "{G}",
+"cmc": 1.0,
+"type_line": "Creature — Elf Druid",
+"oracle_text": "{T}: Add {G}.",
+"colors": [
+"G"
+],
+"color_identity": [
+"G"
+],
+"rarity": "common",
+"set": "fdn",
+"collector_number": "227",
+"keywords": []
+},
+{
+"id": "861b5889-0183-4bee-afeb-a4b2aa700a8e",
+"name": "Smothering Tithe",
+"mana_cost": "{3}{W}",
+"cmc": 4.0,
+"type_line": "Enchantment",
+"oracle_text": "Whenever an opponent draws a card, that player may pay {2}. If the player doesn't, you create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"rarity": "mythic",
+"set": "cmm",
+"collector_number": "57",
+"keywords": [
+"Treasure"
+]
+},
+{
+"id": "099c081d-06ae-4ca5-ab3b-f70d01509258",
+"name": "Rampant Growth",
+"mana_cost": "{1}{G}",
+"cmc": 2.0,
+"type_line": "Sorcery",
+"oracle_text": "Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
+"colors": [
+"G"
+],
+"color_identity": [
+"G"
+],
+"rarity": "common",
+"set": "trc",
+"collector_number": "468",
+"keywords": []
+},
+{
+"id": "99bf792f-963e-4509-8d3c-7db129c6a77f",
+"name": "Three Visits",
+"mana_cost": "{1}{G}",
+"cmc": 2.0,
+"type_line": "Sorcery",
+"oracle_text": "Search your library for a Forest card, put it onto the battlefield, then shuffle.",
+"colors": [
+"G"
+],
+"color_identity": [
+"G"
+],
+"rarity": "uncommon",
+"set": "msc",
+"collector_number": "181",
+"keywords": []
+},
+{
+"id": "11e12a84-e7be-4afc-a230-c2e644743fa8",
+"name": "Dark Ritual",
+"mana_cost": "{B}",
+"cmc": 1.0,
+"type_line": "Instant",
+"oracle_text": "Add {B}{B}{B}.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "uncommon",
+"set": "msc",
+"collector_number": "793",
+"keywords": []
+},
+{
+"id": "bd9eca71-2430-4112-a23a-fba76ca2efb4",
+"name": "Goblin Electromancer",
+"mana_cost": "{U}{R}",
+"cmc": 2.0,
+"type_line": "Creature — Goblin Wizard",
+"oracle_text": "Instant and sorcery spells you cast cost {1} less to cast.",
+"colors": [
+"R",
+"U"
+],
+"color_identity": [
+"R",
+"U"
+],
+"rarity": "common",
+"set": "tdc",
+"collector_number": "99",
+"keywords": []
+},
+{
+"id": "492c2f9a-51e7-4e0f-9899-23bf43ea988b",
+"name": "Birds of Paradise",
+"mana_cost": "{G}",
+"cmc": 1.0,
+"type_line": "Creature — Bird",
+"oracle_text": "Flying\n{T}: Add one mana of any color.",
+"colors": [
+"G"
+],
+"color_identity": [
+"G"
+],
+"rarity": "rare",
+"set": "msc",
+"collector_number": "170",
+"keywords": [
+"Flying"
+]
+},
+{
+"id": "091600ae-6578-4353-8e0f-d170f555bcd0",
+"name": "Mind Stone",
+"mana_cost": "{2}",
+"cmc": 2.0,
+"type_line": "Artifact",
+"oracle_text": "{T}: Add {C}.\n{1}, {T}, Sacrifice this artifact: Draw a card.",
+"colors": [],
+"color_identity": [],
+"rarity": "uncommon",
+"set": "trc",
+"collector_number": "497",
+"keywords": []
+},
+{
+"id": "6a55cafa-cb5c-482c-b3c9-1b1f4f0c698d",
+"name": "Nature's Lore",
+"mana_cost": "{1}{G}",
+"cmc": 2.0,
+"type_line": "Sorcery",
+"oracle_text": "Search your library for a Forest card, put that card onto the battlefield, then shuffle.",
+"colors": [
+"G"
+],
+"color_identity": [
+"G"
+],
+"rarity": "uncommon",
+"set": "trc",
+"collector_number": "467",
+"keywords": []
+},
+{
+"id": "ab9dbf0b-2c1d-463c-b675-ff711c282e56",
+"name": "Explore",
+"mana_cost": "{1}{G}",
+"cmc": 2.0,
+"type_line": "Sorcery",
+"oracle_text": "You may play an additional land this turn.\nDraw a card.",
+"colors": [
+"G"
+],
+"color_identity": [
+"G"
+],
+"rarity": "common",
+"set": "tle",
+"collector_number": "259",
+"keywords": []
+},
+{
+"id": "9f37c5b6-a59c-45cd-9a99-e9357fe9ea1b",
+"name": "Rhystic Study",
+"mana_cost": "{2}{U}",
+"cmc": 3.0,
+"type_line": "Enchantment",
+"oracle_text": "Whenever an opponent casts a spell, you may draw a card unless that player pays {1}.",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"rarity": "rare",
+"set": "j22",
+"collector_number": "114",
+"keywords": []
+},
+{
+"id": "0784b6f0-9ebf-43d2-ba0f-a6bc93ba0c48",
+"name": "Phyrexian Arena",
+"mana_cost": "{1}{B}{B}",
+"cmc": 3.0,
+"type_line": "Enchantment",
+"oracle_text": "At the beginning of your upkeep, you draw a card and lose 1 life.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "rare",
+"set": "fdn",
+"collector_number": "180",
+"keywords": []
+},
+{
+"id": "8c8f954b-0da2-412c-ad7a-86225bb330ea",
+"name": "Night's Whisper",
+"mana_cost": "{1}{B}",
+"cmc": 2.0,
+"type_line": "Sorcery",
+"oracle_text": "You draw two cards and lose 2 life.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "common",
+"set": "trc",
+"collector_number": "446",
+"keywords": []
+},
+{
+"id": "fc019ffa-4461-4f3d-ab8d-e4d20e77ca0c",
+"name": "Faithless Looting",
+"mana_cost": "{R}",
+"cmc": 1.0,
+"type_line": "Sorcery",
+"oracle_text": "Draw two cards, then discard two cards.\nFlashback {2}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+"colors": [
+"R"
+],
+"color_identity": [
+"R"
+],
+"rarity": "common",
+"set": "soc",
+"collector_number": "244",
+"keywords": [
+"Flashback"
+]
+},
+{
+"id": "912b94c9-7200-452d-940f-df0a7cceb377",
+"name": "Light Up the Stage",
+"mana_cost": "{2}{R}",
+"cmc": 3.0,
+"type_line": "Sorcery",
+"oracle_text": "Spectacle {R} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)\nExile the top two cards of your library. Until the end of your next turn, you may play those cards.",
+"colors": [
+"R"
+],
+"color_identity": [
+"R"
+],
+"rarity": "uncommon",
+"set": "dsc",
+"collector_number": "166",
+"keywords": [
+"Spectacle"
+]
+},
+{
+"id": "eb1a25c5-1918-40f3-b54f-5d31cf6b4eb2",
+"name": "Fact or Fiction",
+"mana_cost": "{3}{U}",
+"cmc": 4.0,
+"type_line": "Instant",
+"oracle_text": "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard.",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"rarity": "uncommon",
+"set": "frc",
+"collector_number": "41",
+"keywords": []
+},
+{
+"id": "3ec50625-5e14-4fd0-9a96-86f195342695",
+"name": "Impulse",
+"mana_cost": "{1}{U}",
+"cmc": 2.0,
+"type_line": "Instant",
+"oracle_text": "Look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"rarity": "common",
+"set": "dmr",
+"collector_number": "56",
+"keywords": []
+},
+{
+"id": "6ada256f-2e55-4c1f-b4d3-d7b10b498956",
+"name": "Sylvan Library",
+"mana_cost": "{1}{G}",
+"cmc": 2.0,
+"type_line": "Enchantment",
+"oracle_text": "At the beginning of your draw step, you may draw two additional cards. If you do, choose two cards in your hand drawn this turn. For each of those cards, pay 4 life or put the card on top of your library.",
+"colors": [
+"G"
+],
+"color_identity": [
+"G"
+],
+"rarity": "mythic",
+"set": "dmr",
+"collector_number": "179",
+"keywords": []
+},
+{
+"id": "a24b4cb6-cebb-428b-8654-74347a6a8d63",
+"name": "Demonic Tutor",
+"mana_cost": "{1}{B}",
+"cmc": 2.0,
+"type_line": "Sorcery",
+"oracle_text": "Search your library for a card, put that card into your hand, then shuffle.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "mythic",
+"set": "cmm",
+"collector_number": "150",
+"keywords": []
+},
+{
+"id": "1c9675fb-1a89-420f-aea8-50e0642f549c",
+"name": "Enlightened Tutor",
+"mana_cost": "{W}",
+"cmc": 1.0,
+"type_line": "Instant",
+"oracle_text": "Search your library for an artifact or enchantment card, reveal it, then shuffle and put that card on top.",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"rarity": "rare",
+"set": "dmr",
+"collector_number": "6",
+"keywords": []
+},
+{
+"id": "f39aa2e9-e294-4ce6-bf5e-e1f579101a7a",
+"name": "Worldly Tutor",
+"mana_cost": "{G}",
+"cmc": 1.0,
+"type_line": "Instant",
+"oracle_text": "Search your library for a creature card, reveal it, then shuffle and put the card on top.",
+"colors": [
+"G"
+],
+"color_identity": [
+"G"
+],
+"rarity": "rare",
+"set": "dmr",
+"collector_number": "185",
+"keywords": []
+},
+{
+"id": "d72ab698-de67-4ca8-8e42-b05346bf52fa",
+"name": "Diabolic Intent",
+"mana_cost": "{1}{B}",
+"cmc": 2.0,
+"type_line": "Sorcery",
+"oracle_text": "As an additional cost to cast this spell, sacrifice a creature.\nSearch your library for a card, put that card into your hand, then shuffle.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "rare",
+"set": "bro",
+"collector_number": "89",
+"keywords": []
+},
+{
+"id": "2ed6abbe-3ec0-48a9-94ad-e62660a63de0",
+"name": "Heroic Intervention",
+"mana_cost": "{1}{G}",
+"cmc": 2.0,
+"type_line": "Instant",
+"oracle_text": "Permanents you control gain hexproof and indestructible until end of turn.",
+"colors": [
+"G"
+],
+"color_identity": [
+"G"
+],
+"rarity": "rare",
+"set": "trc",
+"collector_number": "465",
+"keywords": []
+},
+{
+"id": "483fa1cb-1e35-44f2-a143-98c0f107f5ca",
+"name": "Teferi's Protection",
+"mana_cost": "{2}{W}",
+"cmc": 3.0,
+"type_line": "Instant",
+"oracle_text": "Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)\nExile Teferi's Protection.",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"rarity": "rare",
+"set": "2x2",
+"collector_number": "32",
+"keywords": []
+},
+{
+"id": "659ef698-96ea-4fa9-b63c-0da93a2d1e78",
+"name": "Lightning Greaves",
+"mana_cost": "{2}",
+"cmc": 2.0,
+"type_line": "Artifact — Equipment",
+"oracle_text": "Equipped creature has haste and shroud. (It can't be the target of spells or abilities.)\nEquip {0}",
+"colors": [],
+"color_identity": [],
+"rarity": "uncommon",
+"set": "trc",
+"collector_number": "496",
+"keywords": [
+"Equip"
+]
+},
+{
+"id": "3ffe82a4-584e-4ebd-9551-a745bed01e26",
+"name": "Flawless Maneuver",
+"mana_cost": "{2}{W}",
+"cmc": 3.0,
+"type_line": "Instant",
+"oracle_text": "If you control a commander, you may cast this spell without paying its mana cost.\nCreatures you control gain indestructible until end of turn.",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"rarity": "rare",
+"set": "frc",
+"collector_number": "25",
+"keywords": []
+},
+{
+"id": "368b6903-5fc4-43e7-bd44-46b8107c8bb4",
+"name": "Reanimate",
+"mana_cost": "{B}",
+"cmc": 1.0,
+"type_line": "Sorcery",
+"oracle_text": "Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "rare",
+"set": "dsc",
+"collector_number": "155",
+"keywords": []
+},
+{
+"id": "cc0c2bab-4392-4e7b-9d14-2901f4ffbae8",
+"name": "Animate Dead",
+"mana_cost": "{1}{B}",
+"cmc": 2.0,
+"type_line": "Enchantment — Aura",
+"oracle_text": "Enchant creature card in a graveyard\nWhen this Aura enters, if it's on the battlefield, it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura.\" Return enchanted creature card to the battlefield under your control and attach this Aura to it. When this Aura leaves the battlefield, that creature's controller sacrifices it.\nEnchanted creature gets -1/-0.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "uncommon",
+"set": "soc",
+"collector_number": "207",
+"keywords": [
+"Enchant"
+]
+},
+{
+"id": "39704000-65d3-4d39-849e-a3b617376bbc",
+"name": "Eternal Witness",
+"mana_cost": "{1}{G}{G}",
+"cmc": 3.0,
+"type_line": "Creature — Human Shaman",
+"oracle_text": "When this creature enters, you may return target card from your graveyard to your hand.",
+"colors": [
+"G"
+],
+"color_identity": [
+"G"
+],
+"rarity": "uncommon",
+"set": "cmm",
+"collector_number": "286",
+"keywords": []
+},
+{
+"id": "4950c3c2-80c1-4447-ac38-cf40f76b9545",
+"name": "Raise Dead",
+"mana_cost": "{B}",
+"cmc": 1.0,
+"type_line": "Sorcery",
+"oracle_text": "Return target creature card from your graveyard to your hand.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "common",
+"set": "w17",
+"collector_number": "18",
+"keywords": []
+},
+{
+"id": "81d3e5c5-6531-48e7-9dd6-2db519dd61b1",
+"name": "Raise the Alarm",
+"mana_cost": "{1}{W}",
+"cmc": 2.0,
+"type_line": "Instant",
+"oracle_text": "Create two 1/1 white Soldier creature tokens.",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"rarity": "common",
+"set": "j25",
+"collector_number": "101",
+"keywords": []
+},
+{
+"id": "f511830b-1c1f-4d30-aa5d-4314726d142e",
+"name": "Viscera Seer",
+"mana_cost": "{B}",
+"cmc": 1.0,
+"type_line": "Creature — Vampire Wizard",
+"oracle_text": "Sacrifice a creature: Scry 1. (Look at the top card of your library. You may put that card on the bottom.)",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "common",
+"set": "soc",
+"collector_number": "229",
+"keywords": [
+"Scry"
+]
+},
+{
+"id": "0a19da90-880e-4eca-8cf7-6d7baf090d53",
+"name": "Carrion Feeder",
+"mana_cost": "{B}",
+"cmc": 1.0,
+"type_line": "Creature — Zombie",
+"oracle_text": "This creature can't block.\nSacrifice a creature: Put a +1/+1 counter on this creature.",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"rarity": "uncommon",
+"set": "mh1",
+"collector_number": "81",
+"keywords": []
+},
+{
+"id": "3c0f7157-a375-499c-92c7-d47d2e95dbad",
+"name": "Ashnod's Altar",
+"mana_cost": "{3}",
+"cmc": 3.0,
+"type_line": "Artifact",
+"oracle_text": "Sacrifice a creature: Add {C}{C}.",
+"colors": [],
+"color_identity": [],
+"rarity": "uncommon",
+"set": "cmm",
+"collector_number": "368",
+"keywords": []
+},
+{
+"id": "d96266b3-a7cb-40ce-a328-ac13719fe5f0",
+"name": "Soul Warden",
+"mana_cost": "{W}",
+"cmc": 1.0,
+"type_line": "Creature — Human Cleric",
+"oracle_text": "Whenever another creature enters, you gain 1 life.",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"rarity": "common",
+"set": "mm3",
+"collector_number": "24",
+"keywords": []
+},
+{
+"id": "b7285986-7e08-4969-86ef-452dc5bfdd9f",
+"name": "Hallowed Fountain",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land — Plains Island",
+"oracle_text": "({T}: Add {W} or {U}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+"colors": [],
+"color_identity": [
+"U",
+"W"
+],
+"rarity": "rare",
+"set": "trk",
+"collector_number": "286",
+"keywords": []
+},
+{
+"id": "a73297d2-580c-4174-a427-265f6916d09f",
+"name": "Command Tower",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"oracle_text": "{T}: Add one mana of any color in your commander's color identity.",
+"colors": [],
+"color_identity": [],
+"rarity": "common",
+"set": "trc",
+"collector_number": "521",
+"keywords": []
+},
+{
+"id": "6e01ec28-d815-47a8-ab0f-d383a4736ebe",
+"name": "Evolving Wilds",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"oracle_text": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+"colors": [],
+"color_identity": [],
+"rarity": "common",
+"set": "trc",
+"collector_number": "527",
+"keywords": []
+},
+{
+"id": "5ea98881-83bf-4daa-9d53-9e638340ea2e",
+"name": "Fabled Passage",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"oracle_text": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land.",
+"colors": [],
+"color_identity": [],
+"rarity": "rare",
+"set": "trc",
+"collector_number": "529",
+"keywords": []
+},
+{
+"id": "064a2fe8-0867-420f-b35c-71c3231a73ed",
+"name": "Mutavault",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"oracle_text": "{T}: Add {C}.\n{1}: This land becomes a 2/2 creature with all creature types until end of turn. It's still a land.",
+"colors": [],
+"color_identity": [],
+"rarity": "rare",
+"set": "trc",
+"collector_number": "542",
+"keywords": []
+},
+{
+"id": "09ac862f-0a51-44dd-b86f-9412b8218b13",
+"name": "Plains",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Basic Land — Plains",
+"oracle_text": "({T}: Add {W}.)",
+"colors": [],
+"color_identity": [
+"W"
+],
+"rarity": "common",
+"set": "mdd",
+"collector_number": "292",
+"keywords": []
+},
+{
+"id": "55b5b094-9d2d-4d96-b90c-78fecdae725a",
+"name": "Bojuka Bog",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"oracle_text": "This land enters tapped.\nWhen this land enters, exile target player's graveyard.\n{T}: Add {B}.",
+"colors": [],
+"color_identity": [
+"B"
+],
+"rarity": "common",
+"set": "soc",
+"collector_number": "363",
+"keywords": []
+},
+{
+"id": "c2635b0c-c990-4cce-9ac4-97602a757cf0",
+"name": "Llanowar Visionary",
+"mana_cost": "{2}{G}",
+"cmc": 3.0,
+"type_line": "Creature — Elf Druid",
+"oracle_text": "When this creature enters, draw a card.\n{T}: Add {G}.",
+"colors": [
+"G"
+],
+"color_identity": [
+"G"
+],
+"rarity": "common",
+"set": "j25",
+"collector_number": "684",
+"keywords": []
+},
+{
+"id": "b23900fb-efe9-43ab-9f67-4545dd01fb9c",
+"name": "Shock",
+"mana_cost": "{R}",
+"cmc": 1.0,
+"type_line": "Instant",
+"oracle_text": "Shock deals 2 damage to any target.",
+"colors": [
+"R"
+],
+"color_identity": [
+"R"
+],
+"rarity": "common",
+"set": "msc",
+"collector_number": "809",
+"keywords": []
+},
+{
+"id": "433eed50-81af-4a59-b624-57b6f5f1bb0f",
+"name": "Pacifism",
+"mana_cost": "{1}{W}",
+"cmc": 2.0,
+"type_line": "Enchantment — Aura",
+"oracle_text": "Enchant creature\nEnchanted creature can't attack or block.",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"rarity": "common",
+"set": "msc",
+"collector_number": "575",
+"keywords": [
+"Enchant"
+]
+},
+{
+"id": "409f9b88-f03e-40b6-9883-68c14c37c0de",
+"name": "Grizzly Bears",
+"mana_cost": "{1}{G}",
+"cmc": 2.0,
+"type_line": "Creature — Bear",
+"oracle_text": "",
+"colors": [
+"G"
+],
+"color_identity": [
+"G"
+],
+"rarity": "common",
+"set": "10e",
+"collector_number": "268",
+"keywords": []
+},
+{
+"id": "8be5ee47-8f8a-4e3c-b1a1-9ca0e1fdec7f",
+"name": "Tarmogoyf",
+"mana_cost": "{1}{G}",
+"cmc": 2.0,
+"type_line": "Creature — Lhurgoyf",
+"oracle_text": "Tarmogoyf's power is equal to the number of card types among cards in all graveyards and its toughness is equal to that number plus 1.",
+"colors": [
+"G"
+],
+"color_identity": [
+"G"
+],
+"rarity": "mythic",
+"set": "fra",
+"collector_number": "116",
+"keywords": []
+},
+{
+"id": "bbc99a51-1501-4525-a3cc-f48249b64bed",
+"name": "Opt",
+"mana_cost": "{U}",
+"cmc": 1.0,
+"type_line": "Instant",
+"oracle_text": "Scry 1. (Look at the top card of your library. You may put that card on the bottom.)\nDraw a card.",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"rarity": "common",
+"set": "tdc",
+"collector_number": "158",
+"keywords": [
+"Scry"
+]
+},
+{
+"id": "fc817e07-c1f3-469f-9cf7-0945dea7400f",
+"name": "Sol Ring",
+"mana_cost": "{1}",
+"cmc": 1.0,
+"type_line": "Artifact",
+"oracle_text": "{T}: Add {C}{C}.",
+"colors": [],
+"color_identity": [],
+"rarity": "uncommon",
+"set": "trc",
+"collector_number": "499",
+"keywords": []
+}
+]
