@@ -526,14 +526,9 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
   const applySuggestions = () => {
     if (!suggestions) return;
     const chosen = suggestions.filter((s) => suggestPick.has(poolKey(s.card.name))).map((s) => s.card);
-    const room = FORGE_DECK_SIZE - draftTotal(draft);
-    const fresh = chosen.filter((c) => !draftHas(draft, c)).slice(0, Math.max(0, room));
+    const fresh = chosen.filter((c) => !draftHas(draft, c));
     if (fresh.length) update((d) => ({ ...d, cards: [...d.cards, ...fresh.filter((c) => !draftHas(d, c))] }));
-    setToast(
-      fresh.length < chosen.length
-        ? `${fresh.length} de ${chosen.length} carta(s) adicionadas (limite de ${FORGE_DECK_SIZE})`
-        : `${fresh.length} carta(s) adicionadas`
-    );
+    setToast(`${fresh.length} carta(s) adicionadas`);
     setSuggestions(null);
   };
 
@@ -558,7 +553,6 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
         setPanelOpen(false);
       }}
       onSetBasic={(c, n) => {
-        if (n > (draft.basics[c] || 0) && draftTotal(draft) >= FORGE_DECK_SIZE) return;
         // Ajuste manual desliga os recomendados (senão o recálculo desfaria o ajuste).
         if (draft.autoLands) setToast('Terrenos recomendados desligados: ajuste manual');
         update((d) => ({ ...d, autoLands: false, basics: { ...d.basics, [c]: n } }));
@@ -573,7 +567,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
       onSuggest={openSuggestions}
       onSave={() => {
         const deck = buildDeckFromDraft(draft);
-        if (draftTotal(draft) < FORGE_DECK_SIZE && !window.confirm(`O deck tem ${draftTotal(draft)} de ${FORGE_DECK_SIZE} cartas. Salvar mesmo assim?`)) return;
+        if (draftTotal(draft) !== FORGE_DECK_SIZE && !window.confirm(`O deck tem ${draftTotal(draft)} de ${FORGE_DECK_SIZE} cartas. Salvar mesmo assim?`)) return;
         onSaveDeck(deck);
       }}
       onExport={() => setExportDeck(buildDeckFromDraft(draft))}
@@ -868,7 +862,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
             <span className="block text-[11px] text-zinc-400">Ver deck e metas</span>
           </span>
         </span>
-        <span className={`text-base font-bold tabular-nums ${total === FORGE_DECK_SIZE ? 'text-emerald-400' : 'text-accent-300'}`}>
+        <span className={`text-base font-bold tabular-nums ${total === FORGE_DECK_SIZE ? 'text-emerald-400' : total > FORGE_DECK_SIZE ? 'text-red-400' : 'text-accent-300'}`}>
           {total}/{FORGE_DECK_SIZE}
         </span>
       </button>

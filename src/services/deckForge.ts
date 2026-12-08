@@ -119,22 +119,7 @@ export function canAddToDraft(draft: ForgeDraft, card: LegalCard): { ok: boolean
   if (!draft.commander) return { ok: false, reason: 'Escolha um comandante primeiro' };
   if (draftHas(draft, card)) return { ok: false, reason: 'Já está no deck (singleton)' };
   if (!isWithinColorIdentity(card.color_identity, commanderColors(draft))) return { ok: false, reason: 'Fora da identidade de cor' };
-  if (draft.autoLands) {
-    // Terrenos recomendados: o espaço dos terrenos fica reservado.
-    const ideal = idealLandCount(draft);
-    const spells = draft.cards.filter((c) => !isLandCard(c)).length;
-    if (!isLandCard(card) && 1 + spells + ideal >= FORGE_DECK_SIZE + 1) {
-      return { ok: false, reason: `Deck cheio: ${ideal} vagas reservadas para terrenos` };
-    }
-    const nonbasic = draft.cards.length - spells;
-    if (isLandCard(card) && 1 + spells + Math.max(ideal, nonbasic + 1) > FORGE_DECK_SIZE) {
-      return { ok: false, reason: 'Deck já tem 100 cartas' };
-    }
-    return { ok: true };
-  }
-  if (draftTotal(draft) >= FORGE_DECK_SIZE && !(isLandCard(card) && draft.keepLandCount)) {
-    return { ok: false, reason: 'Deck já tem 100 cartas' };
-  }
+  // Sem teto de 100: dá para passar e ir cortando depois (o contador mostra o excesso).
   return { ok: true };
 }
 
@@ -407,8 +392,8 @@ export function recommendedBasics(draft: ForgeDraft): Partial<Record<BasicColor,
   const ids = commanderColors(draft);
   const ideal = idealLandCount(draft);
   const nonbasic = draft.cards.filter(isLandCard);
-  const spells = draft.cards.length - nonbasic.length;
-  const slots = Math.max(0, Math.min(ideal - nonbasic.length, FORGE_DECK_SIZE - 1 - spells - nonbasic.length));
+  // Básicos ficam na quantidade ideal mesmo com o deck acima de 100: o corte é decisão do usuário.
+  const slots = Math.max(0, ideal - nonbasic.length);
   if (slots === 0) return {};
   if (ids.length === 0) return { C: slots };
 

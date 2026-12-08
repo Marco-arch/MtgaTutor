@@ -180,14 +180,15 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
       <div>
         <div className="flex items-baseline justify-between">
           <span className="text-xs font-semibold text-zinc-400">Cartas</span>
-          <span className={`text-lg font-bold tabular-nums ${total === FORGE_DECK_SIZE ? 'text-emerald-400' : 'text-white'}`}>
+          <span className={`text-lg font-bold tabular-nums ${total === FORGE_DECK_SIZE ? 'text-emerald-400' : free < 0 ? 'text-red-400' : 'text-white'}`}>
             {total}
             <span className="text-zinc-500 text-sm">/{FORGE_DECK_SIZE}</span>
           </span>
         </div>
+        {free < 0 && <p className="text-[11px] text-red-300 mb-1">{-free} carta(s) acima do limite: remova para fechar em {FORGE_DECK_SIZE}.</p>}
         <div className="h-1.5 rounded-full bg-zinc-800 overflow-hidden">
           <div
-            className={`h-full transition-all ${total === FORGE_DECK_SIZE ? 'bg-emerald-400' : 'bg-accent-400'}`}
+            className={`h-full transition-all ${total === FORGE_DECK_SIZE ? 'bg-emerald-400' : free < 0 ? 'bg-red-400' : 'bg-accent-400'}`}
             style={{ width: `${Math.min(100, (total / FORGE_DECK_SIZE) * 100)}%` }}
           />
         </div>
@@ -304,7 +305,6 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => onSetBasic(c, n + 1)}
-                  disabled={free <= 0}
                   className="p-0.5 text-zinc-400 hover:text-white disabled:opacity-30"
                   aria-label={`Pôr ${BASIC_LABEL[c]}`}
                 >
