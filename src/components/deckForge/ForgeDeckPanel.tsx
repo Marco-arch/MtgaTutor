@@ -25,11 +25,13 @@ import {
   countMechanics,
   draftTotal,
   isLandCard,
+  idealLandCount,
   manaCurve,
   targetsForColors,
   wildcardNeeds,
   wildcardShortfall,
   type BasicColor,
+  BASIC_LABEL,
   type Classifier,
   type ForgeDraft,
 } from '../../services/deckForge';
@@ -50,6 +52,8 @@ interface ForgeDeckPanelProps {
   onChangeCommander: () => void;
   onSetBasic: (color: BasicColor, count: number) => void;
   onAutoBasics: () => void;
+  onSetAutoLands: (on: boolean) => void;
+  onSetKeepLandCount: (on: boolean) => void;
   onSuggest: () => void;
   onSave: () => void;
   onExport: () => void;
@@ -68,14 +72,6 @@ const TYPE_GROUPS: { id: string; label: string; test: (t: string) => boolean }[]
   { id: 'other', label: 'Outras', test: () => true },
 ];
 
-const BASIC_LABEL: Record<BasicColor, string> = {
-  W: 'Planície',
-  U: 'Ilha',
-  B: 'Pântano',
-  R: 'Montanha',
-  G: 'Floresta',
-  C: 'Ermo',
-};
 
 function groupOf(card: LegalCard): string {
   if (isLandCard(card)) return 'land';
@@ -96,6 +92,8 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
   onChangeCommander,
   onSetBasic,
   onAutoBasics,
+  onSetAutoLands,
+  onSetKeepLandCount,
   onSuggest,
   onSave,
   onExport,
@@ -247,20 +245,38 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
         </div>
       </div>
 
-      {/* Básicos */}
+      {/* Terrenos */}
       <div className="space-y-1.5">
+        {draft.commander && (
+          <div className="space-y-1">
+            <LandToggle
+              checked={!!draft.autoLands}
+              onChange={onSetAutoLands}
+              label={`Terrenos recomendados (${idealLandCount(draft)})`}
+              hint={`Quantidade ideal pela curva; básicos divididos pelas cores das suas mágicas. Agora: ${draft.cards.filter(isLandCard).length + basicsTotal(draft)} terrenos.`}
+            />
+            {!draft.autoLands && (
+              <LandToggle
+                checked={!!draft.keepLandCount}
+                onChange={onSetKeepLandCount}
+                label="Manter quantidade de terrenos"
+                hint="Ao incluir um terreno, sai o menos importante (básico com mais sobra ou o pior não básico)."
+              />
+            )}
+          </div>
+        )}
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-zinc-400 inline-flex items-center gap-1">
             <Mountain className="w-3.5 h-3.5" /> Terrenos básicos ({basicsTotal(draft)})
           </span>
-          <button
+          {!draft.autoLands && <button
             type="button"
             onClick={onAutoBasics}
             disabled={!draft.commander}
             className="text-[11px] font-bold text-accent-300 hover:text-accent-200 disabled:opacity-40"
           >
             Completar até {FORGE_LAND_GOAL} terrenos
-          </button>
+          </button>}
         </div>
         <div className="grid grid-cols-2 gap-1.5">
           {basicColors.map((c) => {
@@ -366,3 +382,20 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
     </div>
   );
 };
+
+function LandToggle({ checked, onChange, label, hint }: { checked: boolean; onChange: (on: boolean) => void; label: string; hint: string }) {
+  return (
+    <label className="flex items-start gap-2 cursor-pointer rounded-lg bg-zinc-950/60 border border-white/[0.06] px-2 py-1.5">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-0.5 w-4 h-4 accent-accent-500 shrink-0"
+      />
+      <span className="min-w-0">
+        <span className="block text-xs font-semibold text-zinc-200">{label}</span>
+        <span className="block text-[10px] text-zinc-500 leading-snug">{hint}</span>
+      </span>
+    </label>
+  );
+}

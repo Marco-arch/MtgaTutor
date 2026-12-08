@@ -26,7 +26,18 @@ interface StoredImageRecord {
   key: string;
   blob: Blob;
   updatedAt: number;
+  /** Regra de escolha de impressão usada ao salvar (ver IMAGE_RECORD_VERSION). */
+  v?: number;
 }
+
+/**
+ * v2: imagens salvas antes disso podiam ser Art Series ou impressões especiais (borderless,
+ * showcase...). Com internet, registros antigos não são exibidos: a imagem certa é baixada
+ * e grava por cima. Sem internet, o antigo ainda serve para a carta não ficar sem imagem.
+ */
+const IMAGE_RECORD_VERSION = 2;
+const isFreshImage = (rec: StoredImageRecord | undefined) => (rec?.v || 0) >= IMAGE_RECORD_VERSION;
+const isDeviceOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
 const DB_NAME = 'mtgatutor_offline_v1';
 const DB_VERSION = 2;
@@ -581,7 +592,7 @@ async function downloadImagesBulk(
         if (res.ok) {
           const blob = await res.blob();
           if (blob.size >= 200) {
-            pending.push({ key: item.key, blob, updatedAt: Date.now() });
+            pending.push({ key: item.key, blob, updatedAt: Date.now(), v: IMAGE_RECORD_VERSION });
             if (pending.length >= 25) await flush();
           }
         }
@@ -759,7 +770,7 @@ export async function getOfflineImageUrl(keys: string[]): Promise<string | null>
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => resolve(undefined);
       });
-      if (rec?.blob) {
+      if (rec?.blob && (isFreshImage(rec) || isDeviceOffline())) {
         const objUrl = URL.createObjectURL(rec.blob);
         blobUrlMemoryCache.set(k, objUrl);
         return objUrl;
@@ -781,8 +792,8 @@ export async function cacheImageUrlOffline(key: string, imageUrl: string): Promi
     const db = await openOfflineDb();
     const exists = await new Promise<boolean>((resolve) => {
       const tx = db.transaction(STORE_IMAGES, 'readonly');
-      const req = tx.objectStore(STORE_IMAGES).count(key);
-      req.onsuccess = () => resolve((req.result || 0) > 0);
+      const req = tx.objectStore(STORE_IMAGES).get(key);
+      req.onsuccess = () => resolve(isFreshImage(req.result as StoredImageRecord | undefined));
       req.onerror = () => resolve(false);
     });
     if (exists) return true;
@@ -797,7 +808,7 @@ export async function cacheImageUrlOffline(key: string, imageUrl: string): Promi
 
     await new Promise<void>((resolve) => {
       const tx = db.transaction(STORE_IMAGES, 'readwrite');
-      tx.objectStore(STORE_IMAGES).put({ key, blob, updatedAt: Date.now() } satisfies StoredImageRecord);
+      tx.objectStore(STORE_IMAGES).put({ key, blob, updatedAt: Date.now(), v: IMAGE_RECORD_VERSION } satisfies StoredImageRecord);
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
     });

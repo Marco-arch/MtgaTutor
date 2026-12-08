@@ -9,13 +9,29 @@ import {
   type MechanicId,
   type MechanicTarget,
 } from './cardMechanics';
-import { isColorlessOnlyLand, isPointlessMonoColorLand, isWithinColorIdentity, type LegalCard } from './deckLegality';
+import {
+  getLandProducedColors,
+  isColorlessOnlyLand,
+  isPointlessMonoColorLand,
+  isWithinColorIdentity,
+  type LegalCard,
+} from './deckLegality';
 import { createBasicLandCard, distributeBasicLandsByPips } from './deckValidator';
 import { poolKey, type PoolEntry } from './collectionCardPool';
 
 export const FORGE_DECK_SIZE = 100;
 export const BASIC_COLORS = ['W', 'U', 'B', 'R', 'G', 'C'] as const;
 export type BasicColor = (typeof BASIC_COLORS)[number];
+
+/** Nome em pt-BR do terreno básico de cada cor. */
+export const BASIC_LABEL: Record<BasicColor, string> = {
+  W: 'Planície',
+  U: 'Ilha',
+  B: 'Pântano',
+  R: 'Montanha',
+  G: 'Floresta',
+  C: 'Ermo',
+};
 
 export interface ForgeDraft {
   version: 1;
@@ -24,6 +40,10 @@ export interface ForgeDraft {
   cards: LegalCard[];
   basics: Partial<Record<BasicColor, number>>;
   updatedAt: number;
+  /** Terrenos recomendados: quantidade ideal e básicos recalculados a cada mudança. */
+  autoLands?: boolean;
+  /** Ao incluir um terreno, sai o terreno menos importante (o total de terrenos não muda). */
+  keepLandCount?: boolean;
 }
 
 export type Classifier = (card: LegalCard) => CardMechanic[];
@@ -31,7 +51,7 @@ export type Classifier = (card: LegalCard) => CardMechanic[];
 const DRAFT_KEY = 'mtgatutor_deck_forge_draft_v1';
 
 export function emptyDraft(): ForgeDraft {
-  return { version: 1, name: '', commander: null, cards: [], basics: {}, updatedAt: Date.now() };
+  return { version: 1, name: '', commander: null, cards: [], basics: {}, updatedAt: Date.now(), autoLands: true, keepLandCount: true };
 }
 
 export function loadForgeDraft(): ForgeDraft {
@@ -54,8 +74,29 @@ export function saveForgeDraft(draft: ForgeDraft): void {
   }
 }
 
+const WUBRG = ['W', 'U', 'B', 'R', 'G'];
+
+/** Símbolos coloridos de um texto de custo/regras, sem o texto de lembrete entre parênteses. */
+function coloredSymbols(text: string): string[] {
+  const out = new Set<string>();
+  for (const m of text.replace(/\([^)]*\)/g, '').matchAll(/\{([^}]+)\}/g)) {
+    for (const c of m[1].toUpperCase().split('/')) if (WUBRG.includes(c)) out.add(c);
+  }
+  return Array.from(out);
+}
+
+/**
+ * Identidade de cor do comandante pela regra oficial: cores + símbolos de mana no custo e no
+ * texto. Ex.: Tam, the Possibility é azul e verde, mas a habilidade custa {W}{U}{B}{R}{G},
+ * então a identidade é as cinco cores (mesmo se o dado vier só com as cores da carta).
+ */
 export function commanderColors(draft: ForgeDraft): string[] {
-  return (draft.commander?.color_identity || []).map((c) => c.toUpperCase());
+  const cmd = draft.commander;
+  if (!cmd) return [];
+  const ids = new Set((cmd.color_identity || []).map((c) => c.toUpperCase()));
+  const faces = cmd.card_faces?.length ? cmd.card_faces : [cmd];
+  for (const f of faces) for (const c of coloredSymbols(`${f.mana_cost || ''} ${f.oracle_text || ''}`)) ids.add(c);
+  return WUBRG.filter((c) => ids.has(c));
 }
 
 export function basicsTotal(draft: ForgeDraft): number {
@@ -76,7 +117,22 @@ export function canAddToDraft(draft: ForgeDraft, card: LegalCard): { ok: boolean
   if (!draft.commander) return { ok: false, reason: 'Escolha um comandante primeiro' };
   if (draftHas(draft, card)) return { ok: false, reason: 'Já está no deck (singleton)' };
   if (!isWithinColorIdentity(card.color_identity, commanderColors(draft))) return { ok: false, reason: 'Fora da identidade de cor' };
-  if (draftTotal(draft) >= FORGE_DECK_SIZE) return { ok: false, reason: 'Deck já tem 100 cartas' };
+  if (draft.autoLands) {
+    // Terrenos recomendados: o espaço dos terrenos fica reservado.
+    const ideal = idealLandCount(draft);
+    const spells = draft.cards.filter((c) => !isLandCard(c)).length;
+    if (!isLandCard(card) && 1 + spells + ideal >= FORGE_DECK_SIZE + 1) {
+      return { ok: false, reason: `Deck cheio: ${ideal} vagas reservadas para terrenos` };
+    }
+    const nonbasic = draft.cards.length - spells;
+    if (isLandCard(card) && 1 + spells + Math.max(ideal, nonbasic + 1) > FORGE_DECK_SIZE) {
+      return { ok: false, reason: 'Deck já tem 100 cartas' };
+    }
+    return { ok: true };
+  }
+  if (draftTotal(draft) >= FORGE_DECK_SIZE && !(isLandCard(card) && draft.keepLandCount)) {
+    return { ok: false, reason: 'Deck já tem 100 cartas' };
+  }
   return { ok: true };
 }
 
@@ -286,4 +342,181 @@ export function suggestToMeetTargets(
     }
   }
   return out;
+}
+
+
+// ---------------------------------------------------------------------------
+// Terrenos: quantidade ideal, básicos por cor, recomendados e o menos importante
+// ---------------------------------------------------------------------------
+
+/** Peso de cada cor pelos símbolos de mana das mágicas (comandante vale em dobro). */
+export function colorWeights(draft: ForgeDraft): Record<string, number> {
+  const ids = commanderColors(draft);
+  const w: Record<string, number> = Object.fromEntries(ids.map((c) => [c, 0]));
+  const addCost = (cost: string, mult: number) => {
+    for (const m of cost.matchAll(/\{([^}]+)\}/g)) {
+      const parts = m[1].toUpperCase().split('/').filter((x) => ids.includes(x));
+      for (const c of parts) w[c] += mult / Math.max(1, m[1].split('/').filter((x) => x !== 'P').length);
+    }
+  };
+  for (const card of draft.cards) {
+    if (isLandCard(card)) continue;
+    addCost(card.mana_cost || card.card_faces?.[0]?.mana_cost || '', 1);
+  }
+  if (draft.commander) {
+    const faces = draft.commander.card_faces?.length ? draft.commander.card_faces : [draft.commander];
+    for (const f of faces) {
+      addCost(f.mana_cost || '', 2);
+      // Custos de habilidade do comandante (ex.: Tam, {W}{U}{B}{R}{G}).
+      addCost((f.oracle_text || '').replace(/\([^)]*\)/g, ''), 1);
+    }
+  }
+  return w;
+}
+
+/**
+ * Quantidade ideal de terrenos num Brawl de 100 cartas, pela curva das mágicas:
+ * curva baixa pede menos terrenos (34), curva alta pede mais (37).
+ */
+export function idealLandCount(draft: ForgeDraft): number {
+  const spells = draft.cards.filter((c) => !isLandCard(c));
+  if (spells.length < 15) return FORGE_LAND_GOAL;
+  const avg = spells.reduce((a, c) => a + (c.cmc || 0), 0) / spells.length;
+  if (avg < 2.4) return 34;
+  if (avg < 2.9) return 35;
+  if (avg < 3.5) return 36;
+  return 37;
+}
+
+/** Cores que o terreno produz dentro da identidade (fetch/"qualquer cor" contam todas). */
+function landSources(card: LegalCard, ids: string[]): string[] {
+  const text = (card.oracle_text || '').toLowerCase();
+  if (/search your library for a basic land/.test(text) && !/plains|island|swamp|mountain|forest/.test(text)) return ids;
+  return getLandProducedColors(card, []).filter((c) => ids.includes(c));
+}
+
+/**
+ * Básicos para completar a quantidade ideal: cada cor recebe fontes proporcionais ao seu peso,
+ * descontando as fontes que os terrenos não básicos já dão. Ex.: 20 cartas pretas e 1 verde
+ * dão quase tudo Pântano.
+ */
+export function recommendedBasics(draft: ForgeDraft): Partial<Record<BasicColor, number>> {
+  if (!draft.commander) return {};
+  const ids = commanderColors(draft);
+  const ideal = idealLandCount(draft);
+  const nonbasic = draft.cards.filter(isLandCard);
+  const spells = draft.cards.length - nonbasic.length;
+  const slots = Math.max(0, Math.min(ideal - nonbasic.length, FORGE_DECK_SIZE - 1 - spells - nonbasic.length));
+  if (slots === 0) return {};
+  if (ids.length === 0) return { C: slots };
+
+  const weights = colorWeights(draft);
+  let totalW = ids.reduce((a, c) => a + weights[c], 0);
+  if (totalW === 0) {
+    for (const c of ids) weights[c] = 1;
+    totalW = ids.length;
+  }
+  const existing: Record<string, number> = Object.fromEntries(ids.map((c) => [c, 0]));
+  for (const land of nonbasic) for (const c of landSources(land, ids)) existing[c] += 1;
+
+  // Fontes desejadas por cor (sobre o total de terrenos) menos as que já existem.
+  const need = ids.map((c) => ({ c, v: Math.max(0, (ideal * weights[c]) / totalW - existing[c]) }));
+  let needSum = need.reduce((a, x) => a + x.v, 0);
+  if (needSum === 0) {
+    for (const x of need) x.v = weights[x.c];
+    needSum = totalW;
+  }
+  const out: Record<string, number> = {};
+  const rem: { c: string; r: number }[] = [];
+  let given = 0;
+  for (const { c, v } of need) {
+    const exact = (slots * v) / needSum;
+    out[c] = Math.floor(exact);
+    given += out[c];
+    rem.push({ c, r: exact - out[c] });
+  }
+  rem.sort((a, b) => b.r - a.r);
+  for (let i = 0; given < slots; i = (i + 1) % rem.length) {
+    out[rem[i].c] += 1;
+    given++;
+  }
+  // Toda cor usada nas mágicas tem pelo menos uma fonte.
+  for (const c of ids) {
+    if (weights[c] > 0 && existing[c] + (out[c] || 0) === 0) {
+      const donor = ids.filter((d) => (out[d] || 0) > 1).sort((a, b) => (out[b] || 0) - (out[a] || 0))[0];
+      if (donor) {
+        out[donor] -= 1;
+        out[c] = 1;
+      }
+    }
+  }
+  return Object.fromEntries(Object.entries(out).filter(([, n]) => n > 0)) as Partial<Record<BasicColor, number>>;
+}
+
+/** Aplica os terrenos recomendados quando ligados (chamado a cada mudança do rascunho). */
+export function applyLandRules(draft: ForgeDraft): ForgeDraft {
+  if (!draft.autoLands || !draft.commander) return draft;
+  return { ...draft, basics: recommendedBasics(draft) };
+}
+
+/** Quantos terrenos não básicos recomendar pela quantidade de cores do comandante. */
+function nonbasicLandBudget(colors: number): number {
+  return [0, 2, 8, 12, 14, 16][Math.min(5, colors)];
+}
+
+/**
+ * Terrenos não básicos da coleção que corrigem mana para a identidade do comandante
+ * (Command Tower, duplos, fetches...), mais jogados primeiro.
+ */
+export function recommendedNonbasicLands(draft: ForgeDraft, pool: PoolEntry[], classify: Classifier): LegalCard[] {
+  if (!draft.commander) return [];
+  const ids = commanderColors(draft);
+  const have = draft.cards.filter(isLandCard).length;
+  const budget = nonbasicLandBudget(ids.length) - have;
+  if (budget <= 0) return [];
+  const taken = new Set([poolKey(draft.commander.name), ...draft.cards.map((c) => poolKey(c.name))]);
+  return pool
+    .filter((e) => e.owned > 0 && e.legal && !taken.has(e.key) && isLandCard(e.card))
+    .filter((e) => isWithinColorIdentity(e.card.color_identity, ids))
+    .filter((e) => !isPointlessMonoColorLand(e.card, ids) && !isColorlessOnlyLand(e.card, ids))
+    .filter((e) => {
+      const src = landSources(e.card, ids);
+      const fixing = classify(e.card).some((m) => m.id === 'lands' && m.subtypes.includes('fixing'));
+      return ids.length === 1 ? src.length > 0 && (e.card.edhrec_rank ?? 99_999) < 3000 : fixing && src.length >= 2;
+    })
+    .sort((a, b) => (a.card.edhrec_rank ?? 999_999) - (b.card.edhrec_rank ?? 999_999))
+    .slice(0, budget)
+    .map((e) => e.card);
+}
+
+export type LandRemoval = { kind: 'basic'; color: BasicColor } | { kind: 'card'; card: LegalCard };
+
+/**
+ * O terreno menos importante para sair quando entra outro e a quantidade deve se manter:
+ * primeiro o básico da cor com mais sobra de fontes; sem básicos, o não básico que menos
+ * ajuda as cores do deck e é menos jogado. Nunca o terreno que acabou de entrar.
+ */
+export function leastImportantLand(draft: ForgeDraft, except?: LegalCard): LandRemoval | null {
+  const ids = commanderColors(draft);
+  const basicColors = (Object.keys(draft.basics) as BasicColor[]).filter((c) => (draft.basics[c] || 0) > 0);
+  if (basicColors.length) {
+    const weights = colorWeights(draft);
+    const totalW = ids.reduce((a, c) => a + (weights[c] || 0), 0) || 1;
+    const lands = draft.cards.filter(isLandCard).length + basicsTotal(draft);
+    const sources: Record<string, number> = {};
+    for (const l of draft.cards.filter(isLandCard)) for (const c of landSources(l, ids)) sources[c] = (sources[c] || 0) + 1;
+    for (const c of basicColors) sources[c] = (sources[c] || 0) + (draft.basics[c] || 0);
+    const surplus = (c: string) => (sources[c] || 0) - (lands * (weights[c] || 0)) / totalW;
+    const color = basicColors.sort((a, b) => surplus(b) - surplus(a))[0];
+    return { kind: 'basic', color };
+  }
+  const exceptKey = except ? poolKey(except.name) : '';
+  const candidates = draft.cards.filter((c) => isLandCard(c) && poolKey(c.name) !== exceptKey);
+  if (!candidates.length) return null;
+  const weights = colorWeights(draft);
+  const value = (c: LegalCard) => {
+    const helps = landSources(c, ids).reduce((a, col) => a + (weights[col] || 0), 0);
+    return helps * 1000 - (c.edhrec_rank ?? 99_999) / 100;
+  };
+  return { kind: 'card', card: candidates.sort((a, b) => value(a) - value(b))[0] };
 }

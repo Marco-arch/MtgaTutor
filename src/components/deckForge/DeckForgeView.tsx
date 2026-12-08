@@ -2,6 +2,8 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { useModalScrollLock } from '../../hooks/useModalScrollLock';
 import {
+  ArrowDownAZ,
+  ArrowUpNarrowWide,
   Ban,
   BookOpen,
   Bomb,
@@ -9,9 +11,11 @@ import {
   ChevronDown,
   Crosshair,
   Crown,
+  Gauge,
   Gem,
   Hammer,
   Heart,
+  Layers,
   Loader2,
   Mountain,
   Plus,
@@ -20,6 +24,7 @@ import {
   Shield,
   Skull,
   Sparkles,
+  TrendingUp,
   Users,
   WifiOff,
   X,
@@ -54,6 +59,11 @@ import {
 import {
   FORGE_DECK_SIZE,
   autoBasics,
+  basicsTotal,
+  BASIC_LABEL,
+  applyLandRules,
+  leastImportantLand,
+  recommendedNonbasicLands,
   buildDeckFromDraft,
   canAddToDraft,
   commanderColors,
@@ -71,6 +81,8 @@ import { CardImage } from '../CardImage';
 import { CardDetailModal } from '../CardDetailModal';
 import { ExportModal } from '../ExportModal';
 import { ManaIcon, ManaSymbols } from '../ManaSymbols';
+import { CustomSelect, type SelectOption } from '../CustomSelect';
+import { MTGA_CARD_TYPES } from '../MtgaTypeIcons';
 import { OwnershipBadge } from '../OwnershipBadge';
 import { ForgeDeckPanel } from './ForgeDeckPanel';
 
@@ -111,6 +123,33 @@ const TYPE_FILTERS: { id: TypeFilter; label: string }[] = [
 
 const CMC_FILTERS = ['all', '0-1', '2', '3', '4', '5', '6+'] as const;
 type CmcFilter = (typeof CMC_FILTERS)[number];
+
+// Mesmo seletor (com ícones) usado no resto do app, em vez do <select> nativo.
+const TYPE_OPTIONS: SelectOption[] = TYPE_FILTERS.map((t) => {
+  const icon = MTGA_CARD_TYPES.find((x) => x.id === t.id)?.Icon;
+  return {
+    value: t.id,
+    label: t.label,
+    iconNode: icon ? React.createElement(icon, { className: 'w-4 h-4' }) : <Layers className="w-4 h-4 text-zinc-400" />,
+  };
+});
+
+const CMC_OPTIONS: SelectOption[] = CMC_FILTERS.map((c) => ({
+  value: c,
+  label: c === 'all' ? 'Qualquer custo' : c === '0-1' ? 'Custo 0–1' : c === '6+' ? 'Custo 6 ou mais' : `Custo ${c}`,
+  iconNode:
+    c === 'all' ? (
+      <Gauge className="w-4 h-4 text-zinc-400" />
+    ) : (
+      <ManaSymbols manaCost={`{${c === '0-1' ? '1' : c === '6+' ? '6' : c}}`} size="sm" />
+    ),
+}));
+
+const SORT_OPTIONS: SelectOption[] = [
+  { value: 'edhrec', label: 'Mais jogadas', description: 'Popularidade no EDHREC', iconNode: <TrendingUp className="w-4 h-4 text-accent-400" /> },
+  { value: 'cmc', label: 'Menor custo', description: 'Custo de mana crescente', iconNode: <ArrowUpNarrowWide className="w-4 h-4 text-sky-300" /> },
+  { value: 'name', label: 'Nome', description: 'Ordem alfabética', iconNode: <ArrowDownAZ className="w-4 h-4 text-zinc-300" /> },
+];
 
 const PAGE = 60;
 const WUBRG = ['W', 'U', 'B', 'R', 'G'];
@@ -214,7 +253,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
   );
 
   // ---------------- rascunho ----------------
-  const [draft, setDraft] = React.useState<ForgeDraft>(() => loadForgeDraft());
+  const [draft, setDraft] = React.useState<ForgeDraft>(() => applyLandRules(loadForgeDraft()));
   React.useEffect(() => {
     const t = window.setTimeout(() => saveForgeDraft(draft), 250);
     return () => window.clearTimeout(t);
@@ -228,7 +267,17 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  const update = (fn: (d: ForgeDraft) => ForgeDraft) => setDraft((d) => ({ ...fn(d), updatedAt: Date.now() }));
+  // Toda mudança passa pelas regras de terreno (básicos recalculados quando "recomendados").
+  const update = (fn: (d: ForgeDraft) => ForgeDraft) =>
+    setDraft((d) => applyLandRules({ ...fn(d), updatedAt: Date.now() }));
+
+  /** Texto do que saiu dos básicos entre dois estados (ex.: "1 Floresta"). */
+  const basicsDropped = (before: ForgeDraft, after: ForgeDraft) =>
+    (Object.keys(before.basics) as (keyof ForgeDraft['basics'])[])
+      .map((c) => [c, (before.basics[c] || 0) - (after.basics[c] || 0)] as const)
+      .filter(([, n]) => n > 0)
+      .map(([c, n]) => `${n} ${BASIC_LABEL[c]}`)
+      .join(', ');
 
   const addCard = (card: LegalCard) => {
     const check = canAddToDraft(draft, card);
@@ -236,7 +285,39 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
       setToast(check.reason || 'Não dá para adicionar');
       return;
     }
-    update((d) => ({ ...d, cards: [...d.cards, card] }));
+    let next: ForgeDraft = { ...draft, cards: [...draft.cards, card] };
+    const name = card.name.split(' // ')[0];
+    if (isLandCard(card) && draft.keepLandCount && !draft.autoLands) {
+      // Manter a quantidade: sai o terreno menos importante.
+      const out = leastImportantLand(next, card);
+      if (out?.kind === 'basic') {
+        next = { ...next, basics: { ...next.basics, [out.color]: (next.basics[out.color] || 0) - 1 } };
+        setToast(`${name} entrou; saiu 1 ${BASIC_LABEL[out.color]}`);
+      } else if (out?.kind === 'card') {
+        const k = poolKey(out.card.name);
+        next = { ...next, cards: next.cards.filter((c) => poolKey(c.name) !== k) };
+        setToast(`${name} entrou; saiu ${out.card.name.split(' // ')[0]}`);
+      }
+    } else if (isLandCard(card) && draft.autoLands) {
+      const after = applyLandRules(next);
+      const fewer = basicsTotal(draft) - basicsTotal(after);
+      if (fewer > 0) {
+        const dropped = basicsDropped(draft, after);
+        setToast(fewer === 1 && !dropped.includes(',') ? `${name} entrou; saiu ${dropped}` : `${name} entrou; ${fewer} básico(s) a menos, redistribuídos pelas cores`);
+      }
+    }
+    update(() => next);
+  };
+
+  /** Liga/desliga os terrenos recomendados; ao ligar, puxa da coleção os terrenos que corrigem mana. */
+  const setAutoLands = (on: boolean) => {
+    if (!on) {
+      update((d) => ({ ...d, autoLands: false }));
+      return;
+    }
+    const lands = pool ? recommendedNonbasicLands(draft, pool.entries, classify) : [];
+    update((d) => ({ ...d, autoLands: true, cards: [...d.cards, ...lands.filter((l) => !draftHas(d, l))] }));
+    if (lands.length) setToast(`${lands.length} terreno(s) da coleção adicionados para corrigir mana`);
   };
   const removeCard = (card: LegalCard) => {
     const k = poolKey(card.name);
@@ -271,7 +352,10 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
       const basics = Object.fromEntries(
         Object.entries(d.basics).filter(([c]) => (c === 'C' ? ci.length === 0 : ci.includes(c)))
       );
-      return { ...d, commander: card, cards, basics };
+      const next: ForgeDraft = { ...d, commander: card, cards, basics };
+      if (!next.autoLands || !pool) return next;
+      const lands = recommendedNonbasicLands(next, pool.entries, classify);
+      return { ...next, cards: [...next.cards, ...lands] };
     });
     setPickingCommander(false);
     setCmdQuery('');
@@ -455,8 +539,12 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
       }}
       onSetBasic={(c, n) => {
         if (n > (draft.basics[c] || 0) && draftTotal(draft) >= FORGE_DECK_SIZE) return;
-        update((d) => ({ ...d, basics: { ...d.basics, [c]: n } }));
+        // Ajuste manual desliga os recomendados (senão o recálculo desfaria o ajuste).
+        if (draft.autoLands) setToast('Terrenos recomendados desligados: ajuste manual');
+        update((d) => ({ ...d, autoLands: false, basics: { ...d.basics, [c]: n } }));
       }}
+      onSetAutoLands={setAutoLands}
+      onSetKeepLandCount={(on) => update((d) => ({ ...d, keepLandCount: on }))}
       onAutoBasics={() => {
         const add = autoBasics(draft);
         update((d) => {
@@ -677,18 +765,9 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
                 className="w-full bg-zinc-950/70 border border-white/[0.08] rounded-xl pl-8 pr-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-accent-400/60"
               />
             </div>
-            <Select value={typeFilter} onChange={(v) => setTypeFilter(v as TypeFilter)} options={TYPE_FILTERS.map((t) => [t.id, t.label])} label="Tipo" />
-            <Select value={cmcFilter} onChange={(v) => setCmcFilter(v as CmcFilter)} options={CMC_FILTERS.map((c) => [c, c === 'all' ? 'Qualquer custo' : `Custo ${c}`])} label="Custo" />
-            <Select
-              value={sort}
-              onChange={(v) => setSort(v as SortMode)}
-              options={[
-                ['edhrec', 'Mais jogadas'],
-                ['cmc', 'Menor custo'],
-                ['name', 'Nome'],
-              ]}
-              label="Ordenar"
-            />
+            <CustomSelect value={typeFilter} onChange={(v) => setTypeFilter(v as TypeFilter)} options={TYPE_OPTIONS} title="Tipo de carta" className="w-[calc(50%-0.25rem)] sm:w-44" />
+            <CustomSelect value={cmcFilter} onChange={(v) => setCmcFilter(v as CmcFilter)} options={CMC_OPTIONS} title="Custo de mana" className="w-[calc(50%-0.25rem)] sm:w-40" />
+            <CustomSelect value={sort} onChange={(v) => setSort(v as SortMode)} options={SORT_OPTIONS} title="Ordenar" className="w-[calc(50%-0.25rem)] sm:w-44" />
             <Toggle on={hideInDeck} onClick={() => setHideInDeck((v) => !v)} label="Esconder as do deck" />
             <Toggle
               on={includeCraftable}
@@ -929,26 +1008,6 @@ const ShowMore: React.FC<{ onClick: () => void; rest: number }> = ({ onClick, re
       <ChevronDown className="w-4 h-4" /> Mostrar mais ({rest})
     </button>
   </div>
-);
-
-const Select: React.FC<{ value: string; onChange: (v: string) => void; options: [string, string][]; label: string }> = ({
-  value,
-  onChange,
-  options,
-  label,
-}) => (
-  <select
-    value={value}
-    onChange={(e) => onChange(e.target.value)}
-    aria-label={label}
-    className="bg-zinc-950/70 border border-white/[0.08] rounded-xl px-2.5 py-2 text-xs text-zinc-200 focus:outline-none focus:border-accent-400/60"
-  >
-    {options.map(([v, l]) => (
-      <option key={v} value={v}>
-        {l}
-      </option>
-    ))}
-  </select>
 );
 
 const Toggle: React.FC<{ on: boolean; onClick: () => void; label: string; title?: string }> = ({ on, onClick, label, title }) => (
