@@ -126,6 +126,8 @@ export interface PlayerCollection {
   totalCards: number;
   lastUpdated: string;
   accountName?: string;
+  /** Retrato completo da coleção (lido da memória do MTGA): substitui a salva em vez de somar. */
+  complete?: boolean;
 }
 
 export interface DeckCraftingReport {

@@ -28,7 +28,17 @@ export function savePlayerCollection(collection: PlayerCollection): PlayerCollec
     const incomingHasInventory = Boolean(
       inv && (inv.wcCommon || inv.wcUncommon || inv.wcRare || inv.wcMythic || inv.gold || inv.gems || inv.vaultProgress)
     );
-    if (existing && existing.cards && Object.keys(existing.cards).length > 0) {
+    if (collection.complete && Object.keys(collection.cards || {}).length > 0) {
+      // Retrato completo: é a verdade. Somar manteria cartas "fantasma" de syncs antigos
+      // (ex.: cartas de decks salvos no Arena que o jogador não tem).
+      toSave = {
+        ...collection,
+        inventory: incomingHasInventory ? collection.inventory : existing?.inventory || collection.inventory,
+        accountName: collection.accountName || existing?.accountName,
+        totalUniqueCards: Object.keys(collection.cards).length,
+        totalCards: Object.values(collection.cards).reduce((a, b) => a + b, 0),
+      };
+    } else if (existing && existing.cards && Object.keys(existing.cards).length > 0) {
       const mergedCards: Record<string, number> = { ...existing.cards };
       for (const [id, qty] of Object.entries(collection.cards || {})) {
         mergedCards[id] = Math.max(mergedCards[id] || 0, qty);
@@ -48,6 +58,7 @@ export function savePlayerCollection(collection: PlayerCollection): PlayerCollec
         accountName: collection.accountName || existing.accountName,
         cards: mergedCards,
         cardNames: mergedNames,
+        complete: false,
         totalUniqueCards: Object.keys(mergedCards).length,
         totalCards: Object.values(mergedCards).reduce((a, b) => a + b, 0),
       };
@@ -168,6 +179,7 @@ export async function syncFromPcServer(address: string): Promise<PlayerCollectio
       totalCards: Object.values(normalizedCards).reduce((a, b) => a + b, 0),
       lastUpdated: new Date().toISOString(),
       accountName: data.accountName || 'Jogador MTGA',
+      complete: data.complete === true,
     };
 
     if (data.arenaMeta && typeof data.arenaMeta === 'object') {

@@ -23,6 +23,7 @@ function Parse-MtgaLog {
     $fs.Close()
 
     $cards = @{}
+    $fullSnapshot = $false
     $inv = @{
         wcCommon = 0
         wcUncommon = 0
@@ -288,6 +289,8 @@ public class MtgaMemoryReader {
                 $memCards = [MtgaMemoryReader]::ReadCollection($mtgaProc.Id, $monoMod.BaseAddress.ToInt64(), $monoMod.FileName)
                 if ($null -ne $memCards -and $memCards.Count -gt 0) {
                     foreach ($kv in $memCards.GetEnumerator()) { $cards[$kv.Key] = $kv.Value }
+                    # Leitura da memoria com a colecao inteira: o app substitui a salva (remove cartas fantasma).
+                    if ($memCards.Count -ge 1200) { $fullSnapshot = $true }
                 }
             }
         }
@@ -833,6 +836,7 @@ print(json.dumps({'cardNames': names, 'decks': decks_out, 'arenaMeta': arena_met
         totalCards = $totalCards
         lastUpdated = (Get-Date).ToString("o")
         accountName = $accountName
+        complete = $fullSnapshot
     }
 }
 
