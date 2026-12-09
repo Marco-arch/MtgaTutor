@@ -222,7 +222,8 @@ export async function pullFromQuickPairCode(
  * Schedules an automatic background push 1.5s after local changes (collection, decks, matches).
  */
 export function scheduleQuickPairAutoPush(): void {
-  if (isApplyingRemote || !isQuickAutoSyncEnabled()) return;
+  // Build de desenvolvimento nunca publica no canal (evita sobrescrever os dados do celular).
+  if (import.meta.env.DEV || isApplyingRemote || !isQuickAutoSyncEnabled()) return;
   const code = getSavedQuickPairCode();
   if (code.length < 4) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
@@ -306,4 +307,56 @@ export function startLiveQuickPairSync(
     window.removeEventListener('mtga_deck_notes_updated', handleLocalChange);
     window.removeEventListener('mtgatutor_quick_code_changed', handleCodeChange);
   };
+}
+
+/**
+ * Botão "Atualizar coleção": pede ao agente do PC (pelo código de pareamento) que leia o MTGA
+ * agora e espera a resposta. Lança erro com a mensagem do PC (ex.: MTGA fechado) ou se ele não responder.
+ */
+export async function requestPcAgentSync(
+  code: string,
+  timeoutMs = 90000
+): Promise<{ collectionCards: number }> {
+  const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (clean.length < 4) throw new Error('Sem código de pareamento.');
+  const since = Math.floor(Date.now() / 1000) - 1;
+
+  const req = await fetch(`https://ntfy.sh/${TOPIC_PREFIX}${clean}-pc`, {
+    method: 'POST',
+    headers: { Title: getDeviceId() },
+    body: 'sync',
+  });
+  if (!req.ok) throw new Error(`Não foi possível enviar o pedido ao PC (HTTP ${req.status}).`);
+
+  const deadline = Date.now() + timeoutMs;
+  // Confere depois de cada espera, inclusive a última: se o app foi para o fundo (timers pausados),
+  // ainda consulta uma vez ao voltar antes de desistir.
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 3000));
+    let text = '';
+    try {
+      const res = await fetch(`https://ntfy.sh/${TOPIC_PREFIX}${clean}/json?poll=1&since=${since}`);
+      if (res.ok) text = await res.text();
+    } catch {
+      // rede instável: tenta de novo
+    }
+    for (const line of text.split(/\r?\n/)) {
+      if (!line.trim()) continue;
+      let msg: any;
+      try {
+        msg = JSON.parse(line);
+      } catch {
+        continue;
+      }
+      if (msg?.event !== 'message' || String(msg.title || '') !== 'pc-agent') continue;
+      if (msg.attachment?.url) {
+        const res = await applyAttachmentUrl(msg.attachment.url, false);
+        return { collectionCards: res.collectionCards };
+      }
+      const body = String(msg.message || '');
+      if (body.startsWith('status:')) throw new Error(body.slice(7));
+    }
+    if (Date.now() >= deadline) break;
+  }
+  throw new Error('O PC não respondeu. Ele está ligado e com o sync automático instalado?');
 }

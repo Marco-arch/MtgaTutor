@@ -935,11 +935,51 @@ if ($Agent) {
         return $ms.ToArray()
     }
 
+    function Send-AgentStatus([string]$text) {
+        $headers = @{ Title = "pc-agent" }
+        Invoke-WebRequest -Uri "https://ntfy.sh/mtgatutor-pair-$pairCode" -Method Post -Body ([System.Text.Encoding]::UTF8.GetBytes("status:$text")) -Headers $headers -UseBasicParsing -TimeoutSec 30 | Out-Null
+    }
+
+    # Le o MTGA e envia. $force: envia mesmo sem mudanca (resposta ao botao do celular).
+    function Invoke-AgentRead([bool]$force) {
+        $data = Parse-MtgaLog
+        if ($data.error) {
+            Write-AgentLog "Erro lendo o MTGA: $($data.error)"
+            if ($force) { Send-AgentStatus "Nao consegui ler o MTGA no PC." }
+            return
+        }
+        if (-not $data.complete) {
+            Write-AgentLog "Leitura incompleta ($($data.totalUniqueCards) cartas); nada enviado."
+            if ($force) { Send-AgentStatus "O MTGA ainda esta carregando no PC. Tente de novo em 1 minuto." }
+            return
+        }
+        $sig = ($data.cards.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ","
+        $sig += "|" + (($data.inventory | ConvertTo-Json -Compress) -replace '"lastUpdated":"[^"]*"', '')
+        $sha = [System.Security.Cryptography.SHA1]::Create()
+        $hash = [BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($sig)))
+        if (-not $force -and $hash -eq $script:lastHash) { return }
+        $payload = @{
+            app = "MtgaTutor"
+            kind = "pc-agent"
+            version = 1
+            exportedAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+            pcData = $data
+        } | ConvertTo-Json -Depth 8 -Compress
+        $gz = Compress-Text $payload
+        Send-AgentPayload $gz
+        [System.IO.File]::WriteAllBytes($lastFile, $gz)
+        $script:lastHash = $hash
+        $script:lastSent = Get-Date
+        Write-AgentLog "Enviado: $($data.totalUniqueCards) cartas ($([math]::Round($gz.Length / 1KB)) KB)$(if ($force) { ' (pedido do celular)' })."
+    }
+
     Write-AgentLog "Agente iniciado (codigo $pairCode)."
-    $lastHash = ""
-    $lastSent = if (Test-Path $lastFile) { (Get-Item $lastFile).LastWriteTime } else { [DateTime]::MinValue }
+    $script:lastHash = ""
+    $script:lastSent = if (Test-Path $lastFile) { (Get-Item $lastFile).LastWriteTime } else { [DateTime]::MinValue }
     $lastRead = [DateTime]::MinValue
     $mtgaSeenAt = $null
+    # Pedidos do botao "Atualizar colecao" chegam neste topico.
+    $reqSince = [string][DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
 
     while ($true) {
         try {
@@ -951,48 +991,47 @@ if ($Agent) {
                 $mtgaSeenAt = $now
             }
 
-            # MTGA aberto ha 90 s (colecao carregada): le a cada 5 min.
-            if ($null -ne $mtgaSeenAt -and ($now - $mtgaSeenAt).TotalSeconds -ge 90 -and ($now - $lastRead).TotalMinutes -ge 5) {
-                $lastRead = $now
-                $data = Parse-MtgaLog
-                if ($data.error) {
-                    Write-AgentLog "Erro lendo o MTGA: $($data.error)"
-                } elseif (-not $data.complete) {
-                    Write-AgentLog "Leitura incompleta ($($data.totalUniqueCards) cartas); nada enviado."
+            # 1) Pedido do celular?
+            $requested = $false
+            try {
+                $resp = Invoke-WebRequest -Uri "https://ntfy.sh/mtgatutor-pair-$pairCode-pc/json?poll=1&since=$reqSince" -UseBasicParsing -TimeoutSec 20
+                # ndjson chega como bytes no PowerShell 5.1.
+                $body = if ($resp.Content -is [byte[]]) { [System.Text.Encoding]::UTF8.GetString($resp.Content) } else { [string]$resp.Content }
+                foreach ($line in ($body -split "`n")) {
+                    if (-not $line.Trim()) { continue }
+                    $m = $line | ConvertFrom-Json
+                    if ($m.id) { $reqSince = $m.id }
+                    if ($m.event -eq "message") { $requested = $true }
+                }
+            } catch {}
+
+            if ($requested) {
+                if ($null -eq $mtga) {
+                    Write-AgentLog "Pedido do celular com o MTGA fechado."
+                    Send-AgentStatus "O MTGA esta fechado no PC. Abra o jogo e toque em Atualizar de novo."
                 } else {
-                    $sig = ($data.cards.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ","
-                    $sig += "|" + (($data.inventory | ConvertTo-Json -Compress) -replace '"lastUpdated":"[^"]*"', '')
-                    $sha = [System.Security.Cryptography.SHA1]::Create()
-                    $hash = [BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($sig)))
-                    if ($hash -ne $lastHash) {
-                        $payload = @{
-                            app = "MtgaTutor"
-                            kind = "pc-agent"
-                            version = 1
-                            exportedAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-                            pcData = $data
-                        } | ConvertTo-Json -Depth 8 -Compress
-                        $gz = Compress-Text $payload
-                        Send-AgentPayload $gz
-                        [System.IO.File]::WriteAllBytes($lastFile, $gz)
-                        $lastHash = $hash
-                        $lastSent = $now
-                        Write-AgentLog "Enviado: $($data.totalUniqueCards) cartas ($([math]::Round($gz.Length / 1KB)) KB)."
-                    }
+                    Write-AgentLog "Pedido do celular: lendo o MTGA."
+                    $lastRead = $now
+                    Invoke-AgentRead $true
                 }
             }
+            # 2) Automatico: MTGA aberto ha 90 s, le a cada 5 min e envia se mudou.
+            elseif ($null -ne $mtgaSeenAt -and ($now - $mtgaSeenAt).TotalSeconds -ge 90 -and ($now - $lastRead).TotalMinutes -ge 5) {
+                $lastRead = $now
+                Invoke-AgentRead $false
+            }
 
-            # O servidor guarda o pacote por poucas horas: reenvia o ultimo a cada 2 h.
-            if ($lastSent -ne [DateTime]::MinValue -and ($now - $lastSent).TotalHours -ge 2 -and (Test-Path $lastFile)) {
+            # 3) O servidor guarda o pacote por poucas horas: reenvia o ultimo a cada 2 h.
+            if ($script:lastSent -ne [DateTime]::MinValue -and ($now - $script:lastSent).TotalHours -ge 2 -and (Test-Path $lastFile)) {
                 # Mesmo pacote (mesmo exportedAt): o celular nao reaplica.
                 Send-AgentPayload ([System.IO.File]::ReadAllBytes($lastFile))
-                $lastSent = $now
+                $script:lastSent = $now
                 Write-AgentLog "Reenviado o ultimo pacote."
             }
         } catch {
             Write-AgentLog "Falha: $_"
         }
-        Start-Sleep -Seconds 30
+        Start-Sleep -Seconds 10
     }
 }
 

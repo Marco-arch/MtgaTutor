@@ -56,6 +56,7 @@ import {
   isQuickAutoSyncEnabled,
   pullFromQuickPairCode,
   pushToQuickPairCode,
+  requestPcAgentSync,
   saveQuickPairCode,
   setQuickAutoSyncEnabled,
 } from '../services/quickPairSync';
@@ -326,6 +327,26 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
 
   const handlePcSync = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    // Com código de pareamento, o botão pede direto ao agente do PC (sem IP, sem abrir nada no PC).
+    const pairCode = getSavedQuickPairCode();
+    if (!e && pairCode.length >= 4) {
+      setIsSyncing(true);
+      setStatusMessage(null);
+      try {
+        const res = await requestPcAgentSync(pairCode);
+        const col = getPlayerCollection();
+        if (col) onCollectionUpdated(col);
+        setStatusMessage({
+          type: 'success',
+          text: `✓ Coleção atualizada do PC: ${res.collectionCards.toLocaleString('pt-BR')} cartas, curingas e decks.`,
+        });
+      } catch (err: any) {
+        setStatusMessage({ type: 'error', text: String(err?.message || 'Falha ao falar com o PC.') });
+      } finally {
+        setIsSyncing(false);
+      }
+      return;
+    }
     if (!pcAddress.trim()) {
       setShowPcAddress(true);
       setStatusMessage({ type: 'error', text: 'Digite o IP que o MtgaTutor-Sync mostra no PC.' });
@@ -618,10 +639,11 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
             <span>{isSyncing ? 'Buscando no PC...' : 'Atualizar coleção'}</span>
           </button>
           <p className="text-[11px] text-zinc-500 leading-relaxed">
-            Traz a coleção inteira lida do MTGA no PC (cartas, curingas e decks). O PC precisa estar com o
-            MtgaTutor-Sync aberto e no mesmo Wi-Fi.
+            {getSavedQuickPairCode().length >= 4
+              ? 'Pede ao PC a coleção inteira lida do MTGA (cartas, curingas e decks). Basta o PC estar ligado com o MTGA aberto; funciona em qualquer rede.'
+              : 'Traz a coleção inteira lida do MTGA no PC (cartas, curingas e decks). O PC precisa estar com o MtgaTutor-Sync aberto e no mesmo Wi-Fi.'}
           </p>
-          {showPcAddress || !pcAddress.trim() ? (
+          {getSavedQuickPairCode().length >= 4 ? null : showPcAddress || !pcAddress.trim() ? (
             <form onSubmit={handlePcSync} className="flex gap-2">
               <input
                 type="text"
