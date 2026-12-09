@@ -126,6 +126,7 @@ export const MyDecksFilterBar: React.FC<MyDecksFilterBarProps> = ({
 
         <div className="sm:col-span-4">
           <CustomSelect
+            multiple
             value={criteria.format}
             onChange={val => onChange({ ...criteria, format: val as MTGAFormat | 'all' })}
             options={[

@@ -240,11 +240,15 @@ export function filterDecksWithScryfallEngine(
 ): Deck[] {
   return decks.filter(deck => {
     // 1. Format filter
-    if (criteria.format && criteria.format !== 'all') {
-      if (deck.format !== criteria.format) {
+    // Aceita vários formatos separados por vírgula (filtro multisseleção).
+    const formats = String(criteria.format || '')
+      .split(',')
+      .filter((f) => f && f !== 'all');
+    if (formats.length) {
+      if (!formats.includes(deck.format)) {
         return false;
       }
-      if (criteria.format === 'brawl') {
+      if (deck.format === 'brawl') {
         if (criteria.competitiveOnly === true && !deck.isCompetitive) {
           return false;
         }

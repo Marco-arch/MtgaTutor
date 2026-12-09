@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useModalScrollLock } from '../../hooks/useModalScrollLock';
 import {
   ArrowDownAZ,
+  ArrowUp,
   ArrowUpNarrowWide,
   Ban,
   BookOpen,
@@ -80,7 +81,7 @@ import { CardImage } from '../CardImage';
 import { CardDetailModal } from '../CardDetailModal';
 import { ExportModal } from '../ExportModal';
 import { ManaIcon, ManaSymbols } from '../ManaSymbols';
-import { CustomSelect, type SelectOption } from '../CustomSelect';
+import { CustomSelect, parseMulti, type SelectOption } from '../CustomSelect';
 import { MTGA_CARD_TYPES } from '../MtgaTypeIcons';
 import { OwnershipBadge } from '../OwnershipBadge';
 import { ForgeDeckPanel } from './ForgeDeckPanel';
@@ -174,6 +175,25 @@ function cmcMatches(card: LegalCard, f: CmcFilter): boolean {
   if (f === '6+') return v >= 6;
   return v === Number(f);
 }
+
+/** Filtro multisseleção: vazio = tudo; senão basta casar com um dos escolhidos. */
+function anyMatches<T extends string>(card: LegalCard, value: string, test: (c: LegalCard, v: T) => boolean): boolean {
+  const list = parseMulti(value) as T[];
+  return list.length === 0 || list.some((v) => test(card, v));
+}
+
+/** Botão fixo para voltar ao topo da página da Forja. */
+const ScrollTopButton: React.FC = () => (
+  <button
+    type="button"
+    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+    aria-label="Voltar ao topo"
+    title="Voltar ao topo"
+    className="fixed z-30 right-3 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] md:bottom-20 lg:bottom-6 lg:right-6 p-3 rounded-full bg-zinc-900/95 backdrop-blur-md border border-accent-500/40 text-accent-300 hover:text-white hover:bg-accent-600 shadow-[0_8px_24px_rgba(0,0,0,0.6)] transition-colors"
+  >
+    <ArrowUp className="w-5 h-5" />
+  </button>
+);
 
 function textMatches(card: LegalCard, q: string): boolean {
   if (!q) return true;
@@ -386,8 +406,8 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
   const [mechanic, setMechanic] = React.useState<MechanicId | null>(null);
   const [subtypes, setSubtypes] = React.useState<string[]>([]);
   const [query, setQuery] = React.useState('');
-  const [typeFilter, setTypeFilter] = React.useState<TypeFilter>('all');
-  const [cmcFilter, setCmcFilter] = React.useState<CmcFilter>('all');
+  const [typeFilter, setTypeFilter] = React.useState<string>('all');
+  const [cmcFilter, setCmcFilter] = React.useState<string>('all');
   const [sort, setSort] = React.useState<SortMode>('edhrec');
   const [hideInDeck, setHideInDeck] = React.useState(false);
   const [includeCraftable, setIncludeCraftable] = React.useState(false);
@@ -438,8 +458,8 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
         if (!m) return false;
         if (subtypes.length && !subtypes.some((s) => m.subtypes.includes(s))) return false;
       }
-      if (!typeMatches(it.card, typeFilter)) return false;
-      if (!cmcMatches(it.card, cmcFilter)) return false;
+      if (!anyMatches<TypeFilter>(it.card, typeFilter, typeMatches)) return false;
+      if (!anyMatches<CmcFilter>(it.card, cmcFilter, cmcMatches)) return false;
       if (!textMatches(it.card, query.trim())) return false;
       if (hideInDeck && draftHas(draft, it.card)) return false;
       return true;
@@ -624,6 +644,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
   if (showPicker) {
     return (
       <div className="space-y-4">
+        <ScrollTopButton />
         <ForgeHeader tagProgress={tagProgress} unresolved={pool.unresolved} owned={pool.entries.length} />
         <div className="bg-surface border border-white/[0.07] rounded-2xl p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
@@ -700,6 +721,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
 
   return (
     <div className="space-y-4">
+      <ScrollTopButton />
       <ForgeHeader tagProgress={tagProgress} unresolved={pool.unresolved} owned={pool.entries.length} />
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-4 items-start">
@@ -776,8 +798,8 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
                 className="w-full bg-zinc-950/70 border border-white/[0.08] rounded-xl pl-8 pr-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-accent-400/60"
               />
             </div>
-            <CustomSelect value={typeFilter} onChange={(v) => setTypeFilter(v as TypeFilter)} options={TYPE_OPTIONS} title="Tipo de carta" className="w-[calc(50%-0.25rem)] sm:w-44" />
-            <CustomSelect value={cmcFilter} onChange={(v) => setCmcFilter(v as CmcFilter)} options={CMC_OPTIONS} title="Custo de mana" className="w-[calc(50%-0.25rem)] sm:w-40" />
+            <CustomSelect multiple value={typeFilter} onChange={setTypeFilter} options={TYPE_OPTIONS} title="Tipo de carta" className="w-[calc(50%-0.25rem)] sm:w-44" />
+            <CustomSelect multiple value={cmcFilter} onChange={setCmcFilter} options={CMC_OPTIONS} title="Custo de mana" className="w-[calc(50%-0.25rem)] sm:w-40" />
             <CustomSelect value={sort} onChange={(v) => setSort(v as SortMode)} options={SORT_OPTIONS} title="Ordenar" className="w-[calc(50%-0.25rem)] sm:w-44" />
             <Toggle on={hideInDeck} onClick={() => setHideInDeck((v) => !v)} label="Esconder as do deck" />
             <Toggle

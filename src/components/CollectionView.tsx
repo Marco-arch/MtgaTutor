@@ -12,7 +12,7 @@ import {
 import type { Card, PlayerCollection } from '../types';
 import { CardImage } from './CardImage';
 import { CardDetailModal } from './CardDetailModal';
-import { CustomSelect, type SelectOption } from './CustomSelect';
+import { CustomSelect, parseMulti, type SelectOption } from './CustomSelect';
 import { ManaIcon } from './ManaSymbols';
 import { MTGA_CARD_TYPES } from './MtgaTypeIcons';
 import { MtgaGoldIcon, MtgaGemIcon, MtgaRarityIcon } from './MtgaCurrencyIcons';
@@ -197,6 +197,11 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
 
   const entries = useMemo(() => {
     const nameQ = nameSearch.trim().toLowerCase();
+    // Filtros multisseleção: vazio = todos; carta passa se casar com qualquer valor escolhido.
+    const setList = parseMulti(setFilter).map((c) => c.toUpperCase());
+    const rarityList = parseMulti(rarityFilter);
+    const cmcList = parseMulti(cmcFilter);
+    const layoutList = parseMulti(layoutFilter);
     const filtered = rawEntries.filter((item) => {
       if (qtyFilter === '4' && item.qty < 4) return false;
       if (qtyFilter === '1-3' && (item.qty < 1 || item.qty > 3)) return false;
@@ -209,51 +214,41 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
         return false;
       }
 
-      if (setFilter && (item.meta?.set || '').toUpperCase() !== setFilter.toUpperCase()) {
+      if (setList.length && !setList.includes((item.meta?.set || '').toUpperCase())) {
         return false;
       }
 
-      if (rarityFilter) {
-        if ((item.meta?.rarity || '').toLowerCase() !== rarityFilter) return false;
+      if (rarityList.length && !rarityList.includes((item.meta?.rarity || '').toLowerCase())) {
+        return false;
       }
 
-      if (cmcFilter) {
-        if (cmcFilter === 'X') {
-          if (!(item.meta?.mana_cost || '').toUpperCase().includes('{X}')) return false;
-        } else {
-          const cardCmc = item.meta?.cmc ?? -1;
-          if (cmcFilter === '7+') {
-            if (cardCmc < 7) return false;
-          } else if (cardCmc !== Number(cmcFilter)) {
-            return false;
-          }
-        }
+      if (cmcList.length) {
+        const cardCmc = item.meta?.cmc ?? -1;
+        const hasX = (item.meta?.mana_cost || '').toUpperCase().includes('{X}');
+        const ok = cmcList.some((c) =>
+          c === 'X' ? hasX : c === '7+' ? cardCmc >= 7 : cardCmc === Number(c)
+        );
+        if (!ok) return false;
       }
 
-      if (layoutFilter) {
+      if (layoutList.length) {
         const layout = (item.meta?.layout || '').toLowerCase();
         const tl = (item.meta?.type_line || '').toLowerCase();
         const oracle = (item.meta?.oracle_text || '').toLowerCase();
-        if (layoutFilter === 'transform' && layout !== 'transform') return false;
-        if (layoutFilter === 'modal_dfc' && layout !== 'modal_dfc') return false;
-        if (
-          layoutFilter === 'dfc' &&
-          layout !== 'transform' &&
-          layout !== 'modal_dfc' &&
-          (item.meta?.card_faces?.length || 0) <= 1
-        ) {
-          return false;
-        }
-        if (
-          layoutFilter === 'commander' &&
-          !(
-            oracle.includes('can be your commander') ||
-            (tl.includes('legendary') &&
-              (tl.includes('creature') || tl.includes('planeswalker') || tl.includes('vehicle')))
-          )
-        ) {
-          return false;
-        }
+        const ok = layoutList.some((lf) => {
+          if (lf === 'transform') return layout === 'transform';
+          if (lf === 'modal_dfc') return layout === 'modal_dfc';
+          if (lf === 'dfc')
+            return layout === 'transform' || layout === 'modal_dfc' || (item.meta?.card_faces?.length || 0) > 1;
+          if (lf === 'commander')
+            return (
+              oracle.includes('can be your commander') ||
+              (tl.includes('legendary') &&
+                (tl.includes('creature') || tl.includes('planeswalker') || tl.includes('vehicle')))
+            );
+          return true;
+        });
+        if (!ok) return false;
       }
 
       if (selectedTypes.length > 0) {
@@ -517,7 +512,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
       <CollectionSetProgress
         entries={rawEntries}
         sets={sets}
-        activeSetCode={setFilter}
+        activeSetCode={parseMulti(setFilter)[0] ?? ''}
         onSelectSet={(code) => {
           setSetFilter(code);
           setVisibleLimit(48);
@@ -625,6 +620,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
         {/* Row 2: Dropdowns Grid (Rarity, Set with SVG icons, Layout, Quantity, Sort) */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
           <CustomSelect
+            multiple
             value={rarityFilter}
             onChange={(val) => {
               setRarityFilter(val);
@@ -642,6 +638,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
           />
 
           <CustomSelect
+            multiple
             value={setFilter}
             onChange={(val) => {
               setSetFilter(val);
@@ -655,6 +652,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
           />
 
           <CustomSelect
+            multiple
             value={layoutFilter}
             onChange={(val) => {
               setLayoutFilter(val);
@@ -748,13 +746,14 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
             <div className="flex items-center gap-1">
               <span className="text-[11px] font-medium text-zinc-400 mr-0.5">Custo:</span>
               {['0', '1', '2', '3', '4', '5', '6', '7+', 'X'].map((cost) => {
-                const active = cmcFilter === cost;
+                const active = parseMulti(cmcFilter).includes(cost);
                 return (
                   <button
                     key={cost}
                     type="button"
                     onClick={() => {
-                      setCmcFilter(active ? '' : cost);
+                      const cur = parseMulti(cmcFilter);
+                      setCmcFilter((active ? cur.filter((c) => c !== cost) : [...cur, cost]).join(','));
                       setVisibleLimit(48);
                     }}
                     className={`w-6 h-6 rounded-full text-[11px] font-bold border flex items-center justify-center transition-all ${

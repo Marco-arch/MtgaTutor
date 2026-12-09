@@ -110,8 +110,9 @@ export function computeWildcardRoiRanking(
   userDecks: Deck[],
   options: {
     includeMetaCatalog?: boolean;
-    rarityFilter?: MTGARarity | 'all';
-    categoryFilter?: WildcardCategory | 'all';
+    /** Lista vazia ou 'all' = todas. */
+    rarityFilter?: MTGARarity | 'all' | MTGARarity[];
+    categoryFilter?: WildcardCategory | 'all' | WildcardCategory[];
     onlyCraftableNow?: boolean;
     onlyUnlocksDeck?: boolean;
   } = {}
@@ -125,6 +126,10 @@ export function computeWildcardRoiRanking(
     onlyCraftableNow = false,
     onlyUnlocksDeck = false,
   } = options;
+  const rarityList: MTGARarity[] =
+    rarityFilter === 'all' ? [] : Array.isArray(rarityFilter) ? rarityFilter : [rarityFilter];
+  const categoryList: WildcardCategory[] =
+    categoryFilter === 'all' ? [] : Array.isArray(categoryFilter) ? categoryFilter : [categoryFilter];
 
   const favoriteSet = new Set(
     loadFavoriteCards().map((c) => normalizeDeckCardKey(c.name))
@@ -223,13 +228,13 @@ export function computeWildcardRoiRanking(
   for (const [nk, entry] of accMap.entries()) {
     const card = entry.card;
     const rarity: MTGARarity = card.rarity || 'common';
-    if (rarityFilter !== 'all' && rarity !== rarityFilter) continue;
+    if (rarityList.length && !rarityList.includes(rarity)) continue;
 
     const { category, categoryLabel, roleLabels } = classifyCardWildcardCategory(
       card,
       entry.isCommanderInAny
     );
-    if (categoryFilter !== 'all' && category !== categoryFilter) continue;
+    if (categoryList.length && !categoryList.includes(category)) continue;
 
     const ownedCount = getOwnedCount(card, collection);
     const wcAvail = getAvailableWildcardsForRarity(collection, rarity);

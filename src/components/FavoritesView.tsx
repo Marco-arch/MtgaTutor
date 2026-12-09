@@ -5,7 +5,7 @@ import { loadFavoriteCards, toggleFavoriteCard } from '../services/favoritesStor
 import { CardImage } from './CardImage';
 import { CardDetailModal } from './CardDetailModal';
 import { ManaIcon, ManaSymbols } from './ManaSymbols';
-import { CustomSelect } from './CustomSelect';
+import { CustomSelect, parseMulti } from './CustomSelect';
 import { MTGA_CARD_TYPES } from './MtgaTypeIcons';
 import { MtgaRarityIcon } from './MtgaCurrencyIcons';
 
@@ -100,7 +100,8 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
         if (!hasType) return false;
       }
 
-      if (rarity && card.rarity !== rarity) {
+      const rarityList = parseMulti(rarity);
+      if (rarityList.length && !rarityList.includes(card.rarity)) {
         return false;
       }
 
@@ -168,6 +169,7 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
 
           <div className="sm:col-span-3">
             <CustomSelect
+              multiple
               value={rarity}
               onChange={setRarity}
               prefix="Raridade"

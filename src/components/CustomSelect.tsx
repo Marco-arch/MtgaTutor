@@ -18,6 +18,15 @@ interface CustomSelectProps {
   searchable?: boolean;
   className?: string;
   title?: string;
+  /** Multisseleção: `value` vira lista separada por vírgula; a opção '' / 'all' limpa tudo. */
+  multiple?: boolean;
+}
+
+const ALL_VALUES = new Set(['', 'all', 'any']);
+
+/** Converte o valor de um CustomSelect `multiple` em lista (vazia = todos). */
+export function parseMulti(value: string): string[] {
+  return value.split(',').filter((v) => !ALL_VALUES.has(v));
 }
 
 export const CustomSelect: React.FC<CustomSelectProps> = ({
@@ -29,6 +38,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   searchable = false,
   className = '',
   title,
+  multiple = false,
 }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -53,9 +63,34 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
     };
   }, [open]);
 
-  const selectedOption = options.find((o) => o.value === value);
+  const allOption = options.find((o) => ALL_VALUES.has(o.value));
+  const selectedValues = multiple ? parseMulti(value) : [value];
+  const selectedOption = multiple
+    ? selectedValues.length
+      ? options.find((o) => o.value === selectedValues[0])
+      : allOption
+    : options.find((o) => o.value === value);
   const hasDescriptions = options.some((o) => Boolean(o.description));
-  const triggerLabel = selectedOption ? selectedOption.label : placeholder;
+  const extra = multiple && selectedValues.length > 1 ? ` +${selectedValues.length - 1}` : '';
+  const triggerLabel = selectedOption ? selectedOption.label + extra : placeholder;
+  const isOptSelected = (v: string) =>
+    multiple ? (ALL_VALUES.has(v) ? selectedValues.length === 0 : selectedValues.includes(v)) : v === value;
+  const pick = (v: string) => {
+    if (!multiple) {
+      onChange(v);
+      setOpen(false);
+      return;
+    }
+    const clear = allOption?.value ?? '';
+    if (ALL_VALUES.has(v)) {
+      onChange(clear);
+      return;
+    }
+    const next = selectedValues.includes(v)
+      ? selectedValues.filter((x) => x !== v)
+      : [...selectedValues, v];
+    onChange(next.length ? next.join(',') : clear);
+  };
   const displayTrigger = prefix ? `${prefix}: ${triggerLabel}` : triggerLabel;
   const filteredOptions =
     searchable && query.trim()
@@ -150,7 +185,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                 </div>
               ) : (
                 filteredOptions.map((opt) => {
-                  const isSelected = opt.value === value;
+                  const isSelected = isOptSelected(opt.value);
                   return (
                     <div
                       key={opt.value}
@@ -163,8 +198,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          onChange(opt.value);
-                          setOpen(false);
+                          pick(opt.value);
                           setInfoText(null);
                         }}
                         className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
@@ -204,6 +238,21 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                 })
               )}
             </div>
+
+            {multiple && (
+              <div className="px-2 py-2 border-t border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
+                <span className="text-[11px] text-zinc-400 pl-1">
+                  {selectedValues.length ? `${selectedValues.length} selecionado(s)` : 'Escolha um ou mais'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="px-3 py-1.5 rounded-lg bg-accent-600 hover:bg-accent-500 text-white text-xs font-semibold"
+                >
+                  Concluir
+                </button>
+              </div>
+            )}
 
             {hasDescriptions && (
               <div className="px-3 py-2 h-[60px] flex items-center bg-sky-950/90 border-t border-sky-500/30 text-[11px] leading-snug shrink-0 overflow-hidden">

@@ -118,9 +118,13 @@ export const LoreView: React.FC<LoreViewProps> = ({
   const [activeEraId, setActiveEraId] = React.useState<string>(LORE_ERAS[0]?.id || '');
   const [query, setQuery] = React.useState('');
   const [phaseFilter, setPhaseFilter] = React.useState<LorePhase | 'all'>('all');
-  const [pwTypeFilter, setPwTypeFilter] = React.useState<'all' | 'Planeswalker' | 'Lenda do Multiverso'>('all');
-  const [pwColorFilter, setPwColorFilter] = React.useState<string>('all');
-  const [pwSparkFilter, setPwSparkFilter] = React.useState<string>('all');
+  // Filtros multisseleção: lista vazia = todos.
+  const [pwTypeFilter, setPwTypeFilter] = React.useState<string[]>([]);
+  const [pwColorFilter, setPwColorFilter] = React.useState<string[]>([]);
+  const [pwSparkFilter, setPwSparkFilter] = React.useState<string[]>([]);
+  const toggleIn = (setter: React.Dispatch<React.SetStateAction<string[]>>, id: string) =>
+    setter((cur) => (id === 'all' ? [] : cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  const isOn = (list: string[], id: string) => (id === 'all' ? list.length === 0 : list.includes(id));
   const [glossaryCategory, setGlossaryCategory] = React.useState<
     LoreGlossaryTerm['category'] | 'all'
   >('all');
@@ -250,11 +254,11 @@ export const LoreView: React.FC<LoreViewProps> = ({
   const filteredPlaneswalkers = React.useMemo(() => {
     const q = query.trim().toLowerCase();
     return LORE_PLANESWALKERS.filter((pw) => {
-      if (pwTypeFilter !== 'all' && (pw.characterType ?? 'Planeswalker') !== pwTypeFilter) {
+      if (pwTypeFilter.length && !pwTypeFilter.includes(pw.characterType ?? 'Planeswalker')) {
         return false;
       }
-      if (pwColorFilter !== 'all' && !pw.colors.includes(pwColorFilter)) return false;
-      if (pwSparkFilter !== 'all' && pw.sparkStatus !== pwSparkFilter) return false;
+      if (pwColorFilter.length && !pwColorFilter.some((c) => pw.colors.includes(c))) return false;
+      if (pwSparkFilter.length && !pwSparkFilter.includes(pw.sparkStatus)) return false;
       if (!q) return true;
       return (
         pw.name.toLowerCase().includes(q) ||
@@ -556,9 +560,9 @@ export const LoreView: React.FC<LoreViewProps> = ({
                   <button
                     key={t.id}
                     type="button"
-                    onClick={() => setPwTypeFilter(t.id)}
+                    onClick={() => toggleIn(setPwTypeFilter, t.id)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 border transition-colors ${
-                      pwTypeFilter === t.id
+                      isOn(pwTypeFilter, t.id)
                         ? 'bg-accent-500/20 border-accent-400/50 text-accent-100'
                         : 'bg-zinc-950/60 border-white/[0.08] text-zinc-400 hover:text-zinc-200'
                     }`}
@@ -580,9 +584,9 @@ export const LoreView: React.FC<LoreViewProps> = ({
                   <button
                     key={s.id}
                     type="button"
-                    onClick={() => setPwSparkFilter(s.id)}
+                    onClick={() => toggleIn(setPwSparkFilter, s.id)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 border transition-colors ${
-                      pwSparkFilter === s.id
+                      isOn(pwSparkFilter, s.id)
                         ? 'bg-accent-500/20 border-accent-400/50 text-accent-100'
                         : 'bg-zinc-950/60 border-white/[0.08] text-zinc-400 hover:text-zinc-200'
                     }`}
@@ -605,9 +609,9 @@ export const LoreView: React.FC<LoreViewProps> = ({
                 <button
                   key={c.id}
                   type="button"
-                  onClick={() => setPwColorFilter(c.id)}
+                  onClick={() => toggleIn(setPwColorFilter, c.id)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 border transition-colors ${
-                    pwColorFilter === c.id
+                    isOn(pwColorFilter, c.id)
                       ? 'bg-sky-500/20 border-sky-400/50 text-sky-100'
                       : 'bg-zinc-950/60 border-white/[0.08] text-zinc-400 hover:text-zinc-200'
                   }`}
@@ -974,9 +978,9 @@ export const LoreView: React.FC<LoreViewProps> = ({
               type="button"
               onClick={() => {
                 setQuery('');
-                setPwTypeFilter('all');
-                setPwColorFilter('all');
-                setPwSparkFilter('all');
+                setPwTypeFilter([]);
+                setPwColorFilter([]);
+                setPwSparkFilter([]);
               }}
               className="px-3.5 py-1.5 rounded-xl bg-accent-500/20 hover:bg-accent-500/30 border border-accent-400/40 text-xs font-semibold text-accent-200 inline-flex items-center gap-1.5 transition-colors"
             >

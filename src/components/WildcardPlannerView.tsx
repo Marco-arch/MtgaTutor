@@ -32,8 +32,8 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
   onOpenDeck,
   onOpenSync,
 }) => {
-  const [rarityFilter, setRarityFilter] = useState<MTGARarity | 'all'>('all');
-  const [categoryFilter, setCategoryFilter] = useState<WildcardCategory | 'all'>('all');
+  const [rarityFilter, setRarityFilter] = useState<MTGARarity[]>([]);
+  const [categoryFilter, setCategoryFilter] = useState<WildcardCategory[]>([]);
   const [includeMeta, setIncludeMeta] = useState(true);
   const [onlyCraftableNow, setOnlyCraftableNow] = useState(false);
   const [onlyUnlocksDeck, setOnlyUnlocksDeck] = useState(false);
@@ -163,9 +163,13 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
               <button
                 key={r.id}
                 type="button"
-                onClick={() => setRarityFilter(r.id)}
+                onClick={() =>
+                  setRarityFilter((cur) =>
+                    r.id === 'all' ? [] : cur.includes(r.id) ? cur.filter((x) => x !== r.id) : [...cur, r.id]
+                  )
+                }
                 className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition-colors ${
-                  rarityFilter === r.id
+                  (r.id === 'all' ? rarityFilter.length === 0 : rarityFilter.includes(r.id))
                     ? 'bg-accent-500/20 border-accent-400/50 text-accent-200'
                     : 'bg-zinc-900 border-white/[0.07] text-zinc-400 hover:text-zinc-200'
                 }`}
@@ -191,9 +195,13 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
               <button
                 key={cat.id}
                 type="button"
-                onClick={() => setCategoryFilter(cat.id)}
+                onClick={() =>
+                  setCategoryFilter((cur) =>
+                    cat.id === 'all' ? [] : cur.includes(cat.id) ? cur.filter((x) => x !== cat.id) : [...cur, cat.id]
+                  )
+                }
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
-                  categoryFilter === cat.id
+                  (cat.id === 'all' ? categoryFilter.length === 0 : categoryFilter.includes(cat.id))
                     ? 'bg-accent-600/25 border-accent-500/50 text-accent-200'
                     : 'bg-zinc-900/70 border-white/[0.06] text-zinc-400 hover:text-zinc-200'
                 }`}

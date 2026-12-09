@@ -4,7 +4,7 @@ import { CardImage } from './CardImage';
 import { CardDetailModal } from './CardDetailModal';
 import { ManaSymbols } from './ManaSymbols';
 import { loadFavoriteCards } from '../services/favoritesStorage';
-import { CustomSelect, type SelectOption } from './CustomSelect';
+import { CustomSelect, parseMulti, type SelectOption } from './CustomSelect';
 import { MTG_MECHANICS, fetchAllMtgMechanics, mechanicToScryfallQuery } from '../services/mtgMechanics';
 import { fetchScryfallSets } from '../services/scryfallSets';
 import { searchOfflineCards } from '../services/offlineDb';
@@ -122,11 +122,11 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
 
   const activeFilterCount =
     selectedColors.length +
-    (rarity ? 1 : 0) +
+    parseMulti(rarity).length +
     selectedTypes.length +
-    (cmc ? 1 : 0) +
-    (setCode ? 1 : 0) +
-    (mechanic ? 1 : 0) +
+    parseMulti(cmc).length +
+    parseMulti(setCode).length +
+    parseMulti(mechanic).length +
     (selectedOtag ? 1 : 0) +
     (favoritesOnly ? 1 : 0) +
     (partnerOnly ? 1 : 0) +
@@ -153,16 +153,20 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
         parts.push(`c=${selectedColors.join('')}`);
       }
     }
-    if (mechanic) {
-      const mClause = mechanicToScryfallQuery(mechanic);
-      if (mClause) parts.push(mClause);
-    }
+    // Multisseleção: vários valores do mesmo filtro viram OR.
+    const anyOf = (list: string[]) =>
+      list.length === 0 ? '' : list.length === 1 ? list[0] : `(${list.join(' OR ')})`;
+    const mClause = anyOf(
+      parseMulti(mechanic)
+        .map((m) => mechanicToScryfallQuery(m))
+        .filter((c): c is string => Boolean(c))
+    );
+    if (mClause) parts.push(mClause);
     if (selectedOtag) {
       parts.push(`otag:${selectedOtag}`);
     }
-    if (rarity) {
-      parts.push(`r:${rarity}`);
-    }
+    const rClause = anyOf(parseMulti(rarity).map((r) => `r:${r}`));
+    if (rClause) parts.push(rClause);
     if (partnerOnly) {
       parts.push('is:partner');
     }
@@ -176,18 +180,12 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
         parts.push(`(${selectedTypes.map(t => `t:${t}`).join(' OR ')})`);
       }
     }
-    if (cmc) {
-      if (cmc === '7+') {
-        parts.push('cmc>=7');
-      } else if (cmc === 'X') {
-        parts.push('m:{X}');
-      } else {
-        parts.push(`cmc=${cmc}`);
-      }
-    }
-    if (setCode.trim()) {
-      parts.push(`e:${setCode.trim().toLowerCase()}`);
-    }
+    const cClause = anyOf(
+      parseMulti(cmc).map((c) => (c === '7+' ? 'cmc>=7' : c === 'X' ? 'm:{X}' : `cmc=${c}`))
+    );
+    if (cClause) parts.push(cClause);
+    const eClause = anyOf(parseMulti(setCode).map((e) => `e:${e.trim().toLowerCase()}`));
+    if (eClause) parts.push(eClause);
     if (parts.length === 0) {
       parts.push(mtgaOnly ? 'game:arena' : '(game:paper OR game:arena)');
     }
@@ -257,7 +255,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
         query: [nameQuery, query].filter(Boolean).join(' '),
         colors: selectedColors.filter((c) => c !== 'M'),
         typeFilter: selectedTypes[0],
-        rarity,
+        rarity: parseMulti(rarity).length === 1 ? rarity : undefined,
         limit: 80,
       });
       if (offlineHits.length > 0) {
@@ -433,6 +431,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
             {/* Row 2: Uniform Dropdowns Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
               <CustomSelect
+                multiple
                 value={rarity}
                 onChange={setRarity}
                 prefix="Raridade"
@@ -446,6 +445,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
               />
 
               <CustomSelect
+                multiple
                 value={setCode}
                 onChange={setSetCode}
                 prefix="Coleção"
@@ -456,6 +456,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
               />
 
               <CustomSelect
+                multiple
                 value={mechanic}
                 onChange={setMechanic}
                 prefix="Tema"
@@ -581,12 +582,15 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
                 <div className="flex flex-wrap items-center gap-1">
                   <span className="text-[11px] font-medium text-zinc-400 mr-1">Custo:</span>
                   {['0', '1', '2', '3', '4', '5', '6', '7+', 'X'].map(cost => {
-                    const active = cmc === cost;
+                    const active = parseMulti(cmc).includes(cost);
                     return (
                       <button
                         key={cost}
                         type="button"
-                        onClick={() => setCmc(active ? '' : cost)}
+                        onClick={() => {
+                          const cur = parseMulti(cmc);
+                          setCmc((active ? cur.filter((c) => c !== cost) : [...cur, cost]).join(','));
+                        }}
                         className={`w-6 h-6 rounded-full text-[11px] font-bold border flex items-center justify-center transition-all ${
                           active
                             ? 'bg-accent-500 text-zinc-950 border-accent-300 scale-110 shadow'
