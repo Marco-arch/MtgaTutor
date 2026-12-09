@@ -593,6 +593,18 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
     setSuggestions(null);
   };
 
+  // Confirmações no visual do app (no lugar do window.confirm do sistema).
+  const [ask, setAsk] = React.useState<{ title: string; message: string; confirmLabel: string; danger?: boolean; onConfirm: () => void } | null>(null);
+  React.useEffect(() => {
+    if (!ask) return;
+    const onBack = (e: Event) => {
+      e.preventDefault();
+      setAsk(null);
+    };
+    window.addEventListener('app:backButton', onBack);
+    return () => window.removeEventListener('app:backButton', onBack);
+  }, [ask]);
+
   const panel = (onClose?: () => void) => (
     <ForgeDeckPanel
       draft={draft}
@@ -628,15 +640,32 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
       onSuggest={openSuggestions}
       onSave={() => {
         const deck = buildDeckFromDraft(draft);
-        if (draftTotal(draft) !== FORGE_DECK_SIZE && !window.confirm(`O deck tem ${draftTotal(draft)} de ${FORGE_DECK_SIZE} cartas. Salvar mesmo assim?`)) return;
+        if (draftTotal(draft) !== FORGE_DECK_SIZE) {
+          setAsk({
+            title: 'Salvar deck incompleto?',
+            message: `O deck tem ${draftTotal(draft)} de ${FORGE_DECK_SIZE} cartas. Você pode salvar assim e completar depois.`,
+            confirmLabel: 'Salvar mesmo assim',
+            onConfirm: () => onSaveDeck(deck),
+          });
+          return;
+        }
         onSaveDeck(deck);
       }}
       onExport={() => setExportDeck(buildDeckFromDraft(draft))}
       onClear={() => {
-        if (draft.cards.length && !window.confirm('Apagar o rascunho e começar de novo?')) return;
-        setDraft(emptyDraft());
-        setPickingCommander(false);
-        setPanelOpen(false);
+        const reset = () => {
+          setDraft(emptyDraft());
+          setPickingCommander(false);
+          setPanelOpen(false);
+        };
+        if (!draft.cards.length) return reset();
+        setAsk({
+          title: 'Recomeçar o deck?',
+          message: `O rascunho atual (${draftTotal(draft)} cartas) será apagado e você escolhe um novo comandante. Isso não afeta decks já salvos.`,
+          confirmLabel: 'Recomeçar',
+          danger: true,
+          onConfirm: reset,
+        });
       }}
       onClose={onClose}
     />
@@ -981,6 +1010,39 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
         )}
       {/* espaço para a barra flutuante não cobrir a grade */}
       <div className="h-16 lg:hidden" />
+
+      {ask && createPortal(
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4" onClick={() => setAsk(null)}>
+          <div
+            role="alertdialog"
+            aria-label={ask.title}
+            className="w-full max-w-sm bg-surface border border-white/[0.08] rounded-2xl p-5 space-y-4 shadow-[0_20px_60px_rgba(0,0,0,0.7)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-1.5">
+              <h3 className="text-base font-bold text-white">{ask.title}</h3>
+              <p className="text-sm text-zinc-400 leading-relaxed">{ask.message}</p>
+            </div>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setAsk(null)} className="flex-1 px-4 py-2.5 rounded-xl bg-elevated border border-white/[0.08] text-sm font-semibold text-zinc-200 hover:border-accent-400/40">
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const run = ask.onConfirm;
+                  setAsk(null);
+                  run();
+                }}
+                className={`flex-1 px-4 py-2.5 rounded-xl text-sm font-bold ${ask.danger ? 'bg-rose-500 hover:bg-rose-400 text-white' : 'bg-accent-400 hover:bg-accent-300 text-zinc-950'}`}
+              >
+                {ask.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
 
       {/* Sugestões */}
       {suggestions && createPortal(
