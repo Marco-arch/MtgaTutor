@@ -732,7 +732,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
           <Toggle
             on={cmdOnline}
             onClick={() => setCmdOnline((v) => !v)}
-            label="+ Que não tenho"
+            label="+ Fora da coleção"
             title="Busca no Scryfall comandantes que não estão na coleção sincronizada (ex.: acabou de craftar)"
           />
           {commanderOptions.length === 0 && !(cmdOnline && cmdFoundNew.length) ? (
