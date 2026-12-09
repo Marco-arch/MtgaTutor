@@ -988,7 +988,14 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
           onRemoveCard={draftHas(draft, inspected) ? (c) => removeCard(c as LegalCard) : undefined}
         />
       )}
-      {exportDeck && <ExportModal deck={exportDeck} onClose={() => setExportDeck(null)} />}
+      {/* portal + z acima do painel móvel (também em portal), senão o modal fica por trás */}
+      {exportDeck &&
+        createPortal(
+          <div className="relative z-[55]">
+            <ExportModal deck={exportDeck} onClose={() => setExportDeck(null)} />
+          </div>,
+          document.body
+        )}
 
       {toast &&
         createPortal(
