@@ -178,12 +178,18 @@ export function getLandProducedColors(card: Pick<Card, 'name' | 'type_line' | 'o
   if (/any color|mana of any type/i.test(text)) {
     return fallbackColors.length > 0 ? fallbackColors : ['W', 'U', 'B', 'R', 'G'];
   }
-  const cols = new Set<string>((card.color_identity || []).map((c) => c.toUpperCase()));
-  if (text.includes('{w}') || text.includes('plains')) cols.add('W');
-  if (text.includes('{u}') || text.includes('island')) cols.add('U');
-  if (text.includes('{b}') || text.includes('swamp')) cols.add('B');
-  if (text.includes('{r}') || text.includes('mountain')) cols.add('R');
-  if (text.includes('{g}') || text.includes('forest')) cols.add('G');
+  // Só conta o que o terreno PRODUZ: símbolos depois de "Add" e tipos básicos do terreno.
+  // A identidade de cor não serve (ex.: Skemfar Elderhall é B/G pela habilidade, mas só gera G).
+  const cols = new Set<string>();
+  const oracle = (card.oracle_text || '').toLowerCase();
+  for (const m of oracle.matchAll(/\badd\b([^.\n]*)/g)) {
+    for (const s of m[1].matchAll(/\{([wubrg])\}/g)) cols.add(s[1].toUpperCase());
+  }
+  const types = (card.type_line || '').toLowerCase();
+  const byType: [string, string][] = [['plains', 'W'], ['island', 'U'], ['swamp', 'B'], ['mountain', 'R'], ['forest', 'G']];
+  for (const [word, c] of byType) {
+    if (types.includes(word) || (oracle.includes('search your library') && oracle.includes(word))) cols.add(c);
+  }
   return cols.size > 0 ? Array.from(cols) : fallbackColors;
 }
 

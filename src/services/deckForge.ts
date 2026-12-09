@@ -400,6 +400,7 @@ export function suggestToMeetTargets(
       .filter((e) => !taken.has(e.key) && isLandCard(e.card))
       .filter((e) => !isPointlessMonoColorLand(e.card, colors) && !isColorlessOnlyLand(e.card, colors))
       .filter((e) => classify(e.card).some((m) => m.id === 'lands' && m.subtypes.includes('fixing')))
+      .filter((e) => landSources(e.card, colors).length >= 2)
       .sort((a, b) => rank(a.card) - rank(b.card));
     for (const e of lands) {
       if (landSlots <= 0) break;
@@ -454,11 +455,45 @@ export function idealLandCount(draft: ForgeDraft): number {
   return 37;
 }
 
+/** Quantas cartas do deck buscam terreno básico no baralho (Cultivate, Kodama's Reach, Evolving Wilds...). */
+export function basicFetchers(draft: ForgeDraft): number {
+  return draft.cards.filter((c) =>
+    /search your library for (?:a|an|up to \w+)\s+(?:\w+\s+)?basic land|search your library for up to \w+ basic land/i.test(
+      [c.oracle_text, ...(c.card_faces || []).map((f) => f.oracle_text)].join(' ')
+    )
+  ).length;
+}
+
+/** Mínimo de básicos para as buscas funcionarem: pelo menos 1 de cada cor, e nunca menos de 4. */
+function minBasicsForFetchers(colors: number): number {
+  return Math.max(4, colors);
+}
+
 /** Cores que o terreno produz dentro da identidade (fetch/"qualquer cor" contam todas). */
 function landSources(card: LegalCard, ids: string[]): string[] {
   const text = (card.oracle_text || '').toLowerCase();
   if (/search your library for a basic land/.test(text) && !/plains|island|swamp|mountain|forest/.test(text)) return ids;
   return getLandProducedColors(card, []).filter((c) => ids.includes(c));
+}
+
+export interface ColorBalance {
+  color: string;
+  /** Terrenos (básicos e não básicos) que geram esta cor. */
+  sources: number;
+  /** Fatia dos símbolos de mana das mágicas (0 a 1). */
+  share: number;
+}
+
+/** Relação de cores: fontes de mana de cada cor do comandante versus o que as mágicas pedem. */
+export function colorBalance(draft: ForgeDraft): ColorBalance[] {
+  const ids = commanderColors(draft);
+  const weights = colorWeights(draft);
+  const total = ids.reduce((a, c) => a + (weights[c] || 0), 0) || 1;
+  return ids.map((color) => {
+    let sources = draft.basics[color as BasicColor] || 0;
+    for (const land of draft.cards.filter(isLandCard)) if (landSources(land, ids).includes(color)) sources++;
+    return { color, sources, share: (weights[color] || 0) / total };
+  });
 }
 
 /**
@@ -472,7 +507,8 @@ export function recommendedBasics(draft: ForgeDraft): Partial<Record<BasicColor,
   const ideal = idealLandCount(draft);
   const nonbasic = draft.cards.filter(isLandCard);
   // Básicos ficam na quantidade ideal mesmo com o deck acima de 100: o corte é decisão do usuário.
-  const slots = Math.max(0, ideal - nonbasic.length);
+  // Cartas que buscam terreno básico (Cultivate...) exigem básicos de verdade no deck.
+  const slots = Math.max(basicFetchers(draft) > 0 ? minBasicsForFetchers(ids.length) : 0, ideal - nonbasic.length);
   if (slots === 0) return {};
   if (ids.length === 0) return { C: slots };
 

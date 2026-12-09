@@ -310,17 +310,32 @@ const craftableCache = new Map<string, { cards: LegalCard[]; hasMore: boolean }>
  * ordenadas por popularidade no EDHREC. Usada para mostrar o que vale craftar.
  */
 export async function searchCraftableByMechanic(
-  mechanic: MechanicId,
+  mechanic: MechanicId | null,
   colors: string[],
-  page = 1
+  page = 1,
+  text = '',
+  asCommander = false
 ): Promise<{ cards: LegalCard[]; hasMore: boolean }> {
-  const def = MECHANICS_BY_ID[mechanic];
-  const tags = def.otags;
-  const clause = tags.length
-    ? `(${tags.map((t) => `otag:${t}`).join(' OR ')})`
-    : MECHANIC_QUERY_FALLBACK[mechanic] || '';
-  const id = colors.length ? colors.join('').toLowerCase() : 'c';
-  const q = `${clause} legal:brawl game:arena id<=${id}${mechanic === 'removal' ? ' -otag:sweeper' : ''}`;
+  const parts: string[] = [];
+  if (mechanic) {
+    const def = MECHANICS_BY_ID[mechanic];
+    const tags = def.otags;
+    const clause = tags.length
+      ? `(${tags.map((t) => `otag:${t}`).join(' OR ')})`
+      : MECHANIC_QUERY_FALLBACK[mechanic] || '';
+    if (clause) parts.push(clause);
+  }
+  // Texto livre vira busca por nome/texto; aspas e parênteses saem para não quebrar a consulta.
+  const free = text.replace(/["()]/g, ' ').trim();
+  if (free) parts.push(free.split(/\s+/).map((w) => (/^[a-z]+[:<>=]/i.test(w) ? `"${w}"` : w)).join(' '));
+  parts.push('legal:brawl', 'game:arena');
+  if (asCommander) parts.push('is:commander');
+  // Comandante: as cores marcadas são as que ele precisa ter (id>=); no deck, a identidade do comandante limita (id<=).
+  if (asCommander) {
+    if (colors.length) parts.push(`id>=${colors.join('').toLowerCase()}`);
+  } else parts.push(`id<=${colors.length ? colors.join('').toLowerCase() : 'c'}`);
+  if (mechanic === 'removal') parts.push('-otag:sweeper');
+  const q = parts.join(' ');
   const cacheKey = `${q}|${page}`;
   const hit = craftableCache.get(cacheKey);
   if (hit) return hit;

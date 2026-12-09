@@ -390,6 +390,30 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
       .sort((a, b) => (a.card.edhrec_rank ?? 999_999) - (b.card.edhrec_rank ?? 999_999));
   }, [pool, cmdQuery, cmdColors]);
 
+  // Comandantes que ainda não estão na coleção sincronizada (ex.: acabou de craftar): busca no Scryfall.
+  const [cmdOnline, setCmdOnline] = React.useState(false);
+  const [cmdText, setCmdText] = React.useState('');
+  const [cmdFound, setCmdFound] = React.useState<{ loading: boolean; error: boolean; cards: LegalCard[] }>({ loading: false, error: false, cards: [] });
+  React.useEffect(() => {
+    const t = window.setTimeout(() => setCmdText(cmdQuery.trim()), 450);
+    return () => window.clearTimeout(t);
+  }, [cmdQuery]);
+  React.useEffect(() => {
+    if (!cmdOnline) return;
+    let cancelled = false;
+    setCmdFound((f) => ({ ...f, loading: true, error: false }));
+    searchCraftableByMechanic(null, cmdColors, 1, cmdText, true)
+      .then((r) => !cancelled && setCmdFound({ loading: false, error: false, cards: r.cards.filter(isBrawlCommanderCandidate) }))
+      .catch(() => !cancelled && setCmdFound({ loading: false, error: true, cards: [] }));
+    return () => {
+      cancelled = true;
+    };
+  }, [cmdOnline, cmdText, cmdColors]);
+  const cmdFoundNew = React.useMemo(() => {
+    const have = new Set(commanderOptions.map((e) => e.key));
+    return cmdFound.cards.filter((c) => !have.has(poolKey(c.name)));
+  }, [cmdFound.cards, commanderOptions]);
+
   const chooseCommander = (card: LegalCard) => {
     const ci = (card.color_identity || []).map((c) => c.toUpperCase());
     const k = poolKey(card.name);
@@ -485,13 +509,22 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
     hasMore: false,
     loading: false,
   });
-  const craftKey = includeCraftable && mechanic && draft.commander ? `${mechanic}|${colors.join('')}` : '';
+  // Busca por nome no Scryfall (com atraso) para achar carta que ainda não está na coleção sincronizada.
+  const [craftText, setCraftText] = React.useState('');
+  React.useEffect(() => {
+    const t = window.setTimeout(() => setCraftText(query.trim()), 450);
+    return () => window.clearTimeout(t);
+  }, [query]);
+  const craftKey =
+    includeCraftable && (mechanic || craftText.length >= 2) && draft.commander
+      ? `${mechanic || ''}|${craftText.toLowerCase()}|${colors.join('')}`
+      : '';
 
   const loadCraftPage = React.useCallback(
     (key: string, page: number) => {
-      if (!key || !mechanic) return;
+      if (!key) return;
       setCraft((c) => ({ ...c, key, loading: true, error: undefined, ...(page === 1 ? { items: [], page: 0 } : {}) }));
-      searchCraftableByMechanic(mechanic, colors, page)
+      searchCraftableByMechanic(mechanic, colors, page, craftText)
         .then((r) =>
           setCraft((c) => (c.key !== key ? c : { key, items: page === 1 ? r.cards : [...c.items, ...r.cards], page, hasMore: r.hasMore, loading: false }))
         )
@@ -500,7 +533,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
         );
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mechanic, colors.join('')]
+    [mechanic, craftText, colors.join('')]
   );
 
   React.useEffect(() => {
@@ -696,7 +729,13 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
               })}
             </div>
           </div>
-          {commanderOptions.length === 0 ? (
+          <Toggle
+            on={cmdOnline}
+            onClick={() => setCmdOnline((v) => !v)}
+            label="+ Que não tenho"
+            title="Busca no Scryfall comandantes que não estão na coleção sincronizada (ex.: acabou de craftar)"
+          />
+          {commanderOptions.length === 0 && !(cmdOnline && cmdFoundNew.length) ? (
             <p className="text-xs text-zinc-500 text-center py-8">Nenhum comandante encontrado com esse filtro.</p>
           ) : (
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5">
@@ -717,6 +756,38 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
           )}
           {commanderOptions.length > limit && (
             <ShowMore onClick={() => setLimit((l) => l + PAGE)} rest={commanderOptions.length - limit} />
+          )}
+          {cmdOnline && (
+            <div className="space-y-2 pt-1">
+              <div className="flex items-center gap-2 text-xs text-zinc-400">
+                <Hammer className="w-4 h-4 text-rose-300" />
+                <span>
+                  <strong className="text-zinc-200">Fora da coleção</strong> — mais jogados primeiro
+                </span>
+                {cmdFound.loading && <Loader2 className="w-4 h-4 animate-spin text-accent-400" />}
+              </div>
+              {cmdFound.error && <p className="text-xs text-rose-300">Sem conexão com o Scryfall para buscar comandantes.</p>}
+              {cmdFoundNew.length > 0 && (
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5">
+                  {cmdFoundNew.map((c) => (
+                    <button
+                      key={c.id || c.name}
+                      type="button"
+                      onClick={() => chooseCommander(c)}
+                      className="group text-left rounded-xl overflow-hidden bg-zinc-950/60 ring-1 ring-white/[0.06] hover:ring-accent-400/60 transition-all"
+                    >
+                      <CardImage card={c} alt={c.name} version="normal" className="w-full aspect-[488/680] object-cover" />
+                      <div className="px-1.5 py-1 text-[11px] font-semibold text-zinc-200 truncate group-hover:text-accent-200">
+                        {c.name.split(' // ')[0]}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!cmdFound.loading && !cmdFound.error && cmdFoundNew.length === 0 && (
+                <p className="text-xs text-zinc-500 text-center py-3">Nenhum comandante novo com esse filtro.</p>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -814,7 +885,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
               on={includeCraftable}
               onClick={() => setIncludeCraftable((v) => !v)}
               label="+ Para craftar"
-              title={mechanic ? 'Mostra cartas que você não tem com essa mecânica' : 'Escolha uma mecânica para ver cartas craftáveis'}
+              title="Mostra cartas que você não tem: com a mecânica escolhida ou pelo nome digitado na busca"
             />
           </div>
 
@@ -844,7 +915,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
               <div className="flex items-center gap-2 text-xs text-zinc-400">
                 <Hammer className="w-4 h-4 text-rose-300" />
                 <span>
-                  <strong className="text-zinc-200">Para craftar</strong> — {activeDef?.label} que você não tem, mais jogadas primeiro
+                  <strong className="text-zinc-200">Para craftar</strong> — {activeDef ? `${activeDef.label} ` : 'cartas '}que você não tem{craftText ? ` (busca: ${craftText})` : ''}, mais jogadas primeiro
                 </span>
               </div>
               {craft.error && <p className="text-xs text-rose-300">{craft.error}</p>}

@@ -20,7 +20,9 @@ import {
   BASIC_COLORS,
   FORGE_DECK_SIZE,
   averageCmc,
+  basicFetchers,
   basicsTotal,
+  colorBalance,
   commanderColors,
   countMechanics,
   draftTotal,
@@ -38,6 +40,37 @@ import {
 import { CardImage } from '../CardImage';
 import { ManaIcon } from '../ManaSymbols';
 import { MtgaRarityIcon } from '../MtgaCurrencyIcons';
+
+/** Fontes de mana por cor dos terrenos atuais, ao lado do que as mágicas pedem. */
+function ColorBalanceBars({ draft }: { draft: ForgeDraft }) {
+  const rows = colorBalance(draft);
+  if (!rows.length) return null;
+  const totalSources = rows.reduce((a, r) => a + r.sources, 0) || 1;
+  return (
+    <div className="rounded-lg border border-white/[0.06] bg-zinc-950/60 px-2.5 py-2 space-y-1.5" title="Terrenos que geram cada cor (fontes) comparados com a fatia de símbolos de mana das mágicas.">
+      <div className="flex items-center justify-between text-[10px] text-zinc-500 font-semibold uppercase tracking-wide">
+        <span>Cores dos terrenos</span>
+        <span>fontes · mágicas</span>
+      </div>
+      {rows.map((r) => {
+        const srcPct = Math.round((r.sources / totalSources) * 100);
+        const spellPct = Math.round(r.share * 100);
+        const low = r.share > 0 && r.sources / totalSources < r.share - 0.12;
+        return (
+          <div key={r.color} className="flex items-center gap-2">
+            <ManaIcon color={r.color} size="xs" />
+            <div className="flex-1 h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+              <div className={`h-full rounded-full ${low ? 'bg-amber-400' : 'bg-accent-400'}`} style={{ width: `${srcPct}%` }} />
+            </div>
+            <span className={`text-[11px] tabular-nums w-20 text-right ${low ? 'text-amber-300' : 'text-zinc-300'}`}>
+              {r.sources} · {spellPct}%
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 interface ForgeDeckPanelProps {
   draft: ForgeDraft;
@@ -305,6 +338,12 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
               }
             />
           </div>
+        )}
+        {draft.commander && <ColorBalanceBars draft={draft} />}
+        {draft.commander && basicFetchers(draft) > 0 && basicsTotal(draft) === 0 && (
+          <p className="text-[11px] text-amber-300 bg-amber-400/10 border border-amber-400/20 rounded-lg px-2 py-1.5">
+            Você tem {basicFetchers(draft)} carta(s) que buscam terreno básico (Cultivate...), mas o deck está sem básicos. Adicione alguns.
+          </p>
         )}
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-zinc-400 inline-flex items-center gap-1">
