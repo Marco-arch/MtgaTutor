@@ -18,7 +18,9 @@ import {
   Compass,
   GraduationCap,
   Hammer,
+  SlidersHorizontal,
 } from 'lucide-react';
+import { EDIT_TABBAR_EVENT } from './MobileTabBar';
 
 export type AppTabId =
   | 'explore'
@@ -320,7 +322,20 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       </div>
 
       {/* Global Mode Toggle */}
-      <div className="pt-2 border-t border-white/[0.06]">
+      <div className="pt-2 border-t border-white/[0.06] space-y-2">
+        {isMobile && (
+          <button
+            type="button"
+            onClick={() => {
+              onCloseMobile();
+              window.dispatchEvent(new Event(EDIT_TABBAR_EVENT));
+            }}
+            className="w-full px-3 py-2 rounded-xl text-xs font-bold border border-white/[0.08] bg-zinc-900 text-zinc-300 hover:text-white flex items-center gap-2"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Personalizar barra inferior</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={onToggleArenaOnly}

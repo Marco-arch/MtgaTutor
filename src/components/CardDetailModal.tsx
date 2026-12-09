@@ -18,6 +18,7 @@ import {
 import { fetchCardCombos, type SpellbookCombo } from '../services/commanderSpellbook';
 import {
   fetchRelatedCardsForCard,
+  fetchCardByScryfallId,
   type RelatedCardItem,
 } from '../services/relatedCards';
 import { useModalScrollLock } from '../hooks/useModalScrollLock';
@@ -64,6 +65,8 @@ function specializeLabel(base: Card, version?: Card): string {
     ? `Especialização · ${COLOR_NAMES_PT[added[0]]}`
     : 'Especialização';
 }
+
+const SYNERGY_OWNED_ONLY_KEY = 'mtgatutor_synergy_owned_only';
 
 interface CardDetailModalProps {
   card: Card | null;
@@ -141,6 +144,15 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
   const [synergySections, setSynergySections] = React.useState<CardSynergySection[]>([]);
   const [activeSectionIdx, setActiveSectionIdx] = React.useState(0);
   const [isLoadingSynergy, setIsLoadingSynergy] = React.useState(false);
+  // Sinergias: por padrão só cartas da coleção; a preferência fica salva.
+  const [synergyOwnedOnly, setSynergyOwnedOnly] = React.useState(
+    () => localStorage.getItem(SYNERGY_OWNED_ONLY_KEY) !== '0'
+  );
+  const toggleSynergyOwnedOnly = () =>
+    setSynergyOwnedOnly((v) => {
+      localStorage.setItem(SYNERGY_OWNED_ONLY_KEY, v ? '0' : '1');
+      return !v;
+    });
   const [loadingSynergyCardName, setLoadingSynergyCardName] = React.useState<string | null>(null);
   const [relatedCards, setRelatedCards] = React.useState<RelatedCardItem[]>([]);
   const [isLoadingRelated, setIsLoadingRelated] = React.useState(false);
@@ -835,10 +847,18 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                     <button
                       key={`${rel.category}-${rel.name}`}
                       type="button"
-                      onClick={() => {
+                      onClick={async () => {
                         if (rel.card) {
                           setHistory((prev) => [...prev, currentCard]);
                           setCurrentCard(rel.card);
+                        } else if (rel.scryfallId) {
+                          setLoadingSynergyCardName(rel.name);
+                          const byId = await fetchCardByScryfallId(rel.scryfallId);
+                          setLoadingSynergyCardName(null);
+                          if (byId) {
+                            setHistory((prev) => [...prev, currentCard]);
+                            setCurrentCard(byId);
+                          }
                         } else {
                           handleInspectSynergyCard({
                             id: rel.name,
@@ -857,6 +877,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                         <CardImage
                           card={rel.card}
                           cardName={rel.name}
+                          scryfallId={rel.scryfallId}
                           alt={rel.name}
                           version="normal"
                           className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform"
@@ -973,10 +994,43 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
 
                 {activeSection && (() => {
                   const col = getPlayerCollection();
+                  const withOwned = activeSection.cards.map(item => ({
+                    item,
+                    ownedQty: col ? getOwnedCount({ name: item.name } as Card, col) : 0,
+                  }));
+                  const filterOwned = Boolean(col) && synergyOwnedOnly;
+                  const shown = filterOwned ? withOwned.filter(x => x.ownedQty > 0) : withOwned;
+                  const hiddenCount = withOwned.length - shown.length;
                   return (
+                    <>
+                    {col && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
+                        <span>
+                          {filterOwned
+                            ? `${shown.length} da sua coleção${hiddenCount ? ` · ${hiddenCount} que você não tem ocultas` : ''}`
+                            : `${withOwned.length} cartas · ${withOwned.length - withOwned.filter(x => x.ownedQty > 0).length} você não tem`}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={toggleSynergyOwnedOnly}
+                          aria-pressed={!synergyOwnedOnly}
+                          className={`px-2.5 py-1 rounded-lg border font-semibold transition-colors ${
+                            synergyOwnedOnly
+                              ? 'border-white/[0.08] text-zinc-300 hover:text-zinc-100'
+                              : 'bg-accent-500/15 border-accent-400/50 text-accent-200'
+                          }`}
+                        >
+                          {synergyOwnedOnly ? 'Mostrar todas' : 'Só da minha coleção'}
+                        </button>
+                      </div>
+                    )}
+                    {shown.length === 0 ? (
+                      <p className="text-xs text-zinc-500 py-2">
+                        Nenhuma carta desta lista na sua coleção. Toque em "Mostrar todas" para ver as que você não tem.
+                      </p>
+                    ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                      {activeSection.cards.map(item => {
-                        const ownedQty = col ? getOwnedCount({ name: item.name } as Card, col) : 0;
+                      {shown.map(({ item, ownedQty }) => {
                         return (
                           <button
                             key={item.id + item.name}
@@ -994,11 +1048,15 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                                 loading="lazy"
                                 className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                               />
-                              {ownedQty > 0 && (
+                              {ownedQty > 0 ? (
                                 <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-emerald-600/90 text-white text-[11px] font-bold shadow">
                                   {ownedQty}× posse
                                 </div>
-                              )}
+                              ) : col ? (
+                                <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-rose-600/90 text-white text-[11px] font-bold shadow">
+                                  Não tenho
+                                </div>
+                              ) : null}
                               {loadingSynergyCardName === item.name && (
                                 <div className="absolute inset-0 bg-black/70 flex items-center justify-center">
                                   <Loader2 className="w-5 h-5 text-accent-400 animate-spin" />
@@ -1026,6 +1084,8 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                         );
                       })}
                     </div>
+                    )}
+                    </>
                   );
                 })()}
               </div>

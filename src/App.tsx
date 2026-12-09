@@ -1117,6 +1117,10 @@ export function App() {
         activeTab={activeTab}
         hasActiveDeck={Boolean(activeDeck)}
         onSelectTab={(tab) => {
+          if (tab === 'life_counter') {
+            setShowLifeCounter(true);
+            return;
+          }
           setActiveDeck(null);
           setActiveTab(tab);
           window.scrollTo({ top: 0 });

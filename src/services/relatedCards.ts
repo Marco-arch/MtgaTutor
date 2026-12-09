@@ -1,6 +1,6 @@
 import type { Card } from '../types';
 import { getCardByName } from './scryfall';
-import { batchFetchScryfallCards, normalizeDeckCardKey } from './deckLegality';
+import { batchFetchScryfallCards, normalizeDeckCardKey, normalizeScryfallRaw } from './deckLegality';
 import { scryfallFetch } from './scryfallClient';
 
 export type RelatedCardCategory = 'spellbook' | 'conjure' | 'token' | 'meld' | 'specialize' | 'dungeon' | 'mentioned';
@@ -10,6 +10,8 @@ export interface RelatedCardItem {
   category: RelatedCardCategory;
   typeLine?: string;
   card?: Card;
+  /** Id Scryfall da impressão (vem do all_parts): tokens não resolvem por nome. */
+  scryfallId?: string;
 }
 
 const RELATED_CACHE = new Map<string, RelatedCardItem[]>();
@@ -18,7 +20,7 @@ const RELATED_CACHE = new Map<string, RelatedCardItem[]>();
  * Cópia persistente (localStorage) das relações já consultadas, para funcionarem sem internet.
  * Guarda só o necessário para listar e abrir a carta (o modal completa o resto ao abrir).
  */
-const PERSIST_KEY = 'mtgatutor_related_cards_v1';
+const PERSIST_KEY = 'mtgatutor_related_cards_v2';
 const PERSIST_MAX_ENTRIES = 150;
 let persisted: Record<string, { t: number; items: RelatedCardItem[] }> | null = null;
 
@@ -201,14 +203,15 @@ export async function fetchRelatedCardsForCard(inputCard: Card): Promise<Related
   // Sem os dados completos da Scryfall o resultado pode estar faltando relações: não guarda.
   let incomplete = card === inputCard && (!card.all_parts || card.all_parts.length === 0) && (mentionsMechanic || !card.oracle_text);
 
-  const addCandidate = (name: string, category: RelatedCardCategory, typeLine?: string, resolvedCard?: Card) => {
+  const addCandidate = (name: string, category: RelatedCardCategory, typeLine?: string, resolvedCard?: Card, scryfallId?: string) => {
     const key = normalizeDeckCardKey(name);
     if (!key || key === selfKey) return;
     const existing = itemsByKey.get(key);
     if (!existing) {
-      itemsByKey.set(key, { name, category, typeLine, card: resolvedCard });
-    } else if (resolvedCard && !existing.card) {
-      existing.card = resolvedCard;
+      itemsByKey.set(key, { name, category, typeLine, card: resolvedCard, scryfallId });
+    } else {
+      if (resolvedCard && !existing.card) existing.card = resolvedCard;
+      if (scryfallId && !existing.scryfallId) existing.scryfallId = scryfallId;
     }
   };
 
@@ -228,7 +231,7 @@ export async function fetchRelatedCardsForCard(inputCard: Card): Promise<Related
       else if (isSpecialize && part.name.split(',')[0].trim().toLowerCase() === baseName)
         category = 'specialize';
       else if (/\bconjure\b/i.test(oracle)) category = 'conjure';
-      addCandidate(part.name, category, part.type_line);
+      addCandidate(part.name, category, part.type_line, undefined, part.id);
     }
   }
 
@@ -280,4 +283,16 @@ export async function fetchRelatedCardsForCard(inputCard: Card): Promise<Related
   const result = Array.from(itemsByKey.values());
   if (!incomplete) remember(selfKey, result);
   return result;
+}
+
+/** Carta pelo id Scryfall (tokens e impressões que não resolvem por nome). */
+export async function fetchCardByScryfallId(id: string): Promise<Card | null> {
+  try {
+    const res = await scryfallFetch(`https://api.scryfall.com/cards/${encodeURIComponent(id)}`, {
+      headers: { Accept: 'application/json' },
+    });
+    return res.ok ? (normalizeScryfallRaw(await res.json()) as Card) : null;
+  } catch {
+    return null;
+  }
 }
