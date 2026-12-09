@@ -563,7 +563,20 @@ export function applyLandRules(draft: ForgeDraft): ForgeDraft {
 
 /** Quantos terrenos não básicos recomendar pela quantidade de cores do comandante. */
 function nonbasicLandBudget(colors: number): number {
-  return [0, 2, 8, 12, 14, 16][Math.min(5, colors)];
+  return [0, 4, 8, 12, 14, 16][Math.min(5, colors)];
+}
+
+/** Terrenos de ramp que valem em deck mono-cor (a cor produzida não os define): entram se você os tem. */
+const MONO_RAMP_LANDS: Record<string, string[]> = {
+  '*': ['nykthos, shrine to nyx'],
+  B: ['cabal coffers', 'urborg, tomb of yawgmoth', 'cabal stronghold', 'crypt of agadeem'],
+  G: ['gaea's cradle', 'itlimoc, cradle of the sun'],
+  U: ['mystic sanctuary'],
+};
+function isMonoRampLand(card: LegalCard, ids: string[]): boolean {
+  if (ids.length !== 1) return false;
+  const k = poolKey(card.name);
+  return MONO_RAMP_LANDS['*'].includes(k) || (MONO_RAMP_LANDS[ids[0]] || []).includes(k);
 }
 
 /**
@@ -580,13 +593,18 @@ export function recommendedNonbasicLands(draft: ForgeDraft, pool: PoolEntry[], c
   return pool
     .filter((e) => e.owned > 0 && e.legal && !taken.has(e.key) && isLandCard(e.card))
     .filter((e) => isWithinColorIdentity(e.card.color_identity, ids))
-    .filter((e) => !isPointlessMonoColorLand(e.card, ids) && !isColorlessOnlyLand(e.card, ids))
+    .filter((e) => isMonoRampLand(e.card, ids) || (!isPointlessMonoColorLand(e.card, ids) && !isColorlessOnlyLand(e.card, ids)))
     .filter((e) => {
+      if (isMonoRampLand(e.card, ids)) return true;
       const src = landSources(e.card, ids);
       const fixing = classify(e.card).some((m) => m.id === 'lands' && m.subtypes.includes('fixing'));
       return ids.length === 1 ? src.length > 0 && (e.card.edhrec_rank ?? 99_999) < 3000 : fixing && src.length >= 2;
     })
-    .sort((a, b) => (a.card.edhrec_rank ?? 999_999) - (b.card.edhrec_rank ?? 999_999))
+    .sort(
+      (a, b) =>
+        Number(isMonoRampLand(b.card, ids)) - Number(isMonoRampLand(a.card, ids)) ||
+        (a.card.edhrec_rank ?? 999_999) - (b.card.edhrec_rank ?? 999_999)
+    )
     .slice(0, budget)
     .map((e) => e.card);
 }
