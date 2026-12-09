@@ -1,4 +1,5 @@
 import { buildFullBackupPayload, restoreFullBackupFromText } from './fullBackup';
+import { applyPcSyncData } from './collectionStorage';
 
 const QUICK_CODE_STORAGE_KEY = 'mtgatutor_quick_pair_code_v1';
 const QUICK_AUTO_KEY = 'mtgatutor_quick_pair_auto_v1';
@@ -151,6 +152,12 @@ async function applyAttachmentUrl(
 
   isApplyingRemote = true;
   try {
+    // Pacote do agente automático do PC: coleção completa lida do MTGA.
+    if (parsedMeta?.kind === 'pc-agent' && parsedMeta.pcData) {
+      const col = applyPcSyncData(parsedMeta.pcData);
+      if (exportedAt > 0) setLastAppliedAt(exportedAt);
+      return { applied: true, decksCount: 0, collectionCards: col.totalUniqueCards };
+    }
     const res = await restoreFullBackupFromText(rawJson);
     if (exportedAt > 0) setLastAppliedAt(exportedAt);
     return { applied: true, ...res };
@@ -183,9 +190,12 @@ export async function pullFromQuickPairCode(
 
   let latestAttachmentUrl: string | null = null;
   let latestSender = '';
+  const me = getDeviceId();
   for (let i = lines.length - 1; i >= 0; i--) {
     try {
       const msg = JSON.parse(lines[i]);
+      // No modo automático, pula os pacotes deste aparelho (senão um envio nosso esconde o do PC).
+      if (onlyIfNewer && String(msg?.title || '') === me) continue;
       if (msg?.attachment?.url) {
         latestAttachmentUrl = msg.attachment.url;
         latestSender = String(msg.title || '');

@@ -1,3 +1,8 @@
+param(
+    [switch]$Agent,
+    [string]$Code
+)
+
 $ErrorActionPreference = "Stop"
 $Port = 4747
 $LogPath = Join-Path $env:USERPROFILE "AppData\LocalLow\Wizards Of The Coast\MTGA\Player.log"
@@ -882,6 +887,112 @@ function Sync-ToGitHubGist($collectionData) {
         Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Gist privado atualizado ($gistId)." -ForegroundColor Green
     } catch {
         Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Aviso Cloud Sync: $_" -ForegroundColor Yellow
+    }
+}
+
+# ---------------------------------------------------------------------------
+# Modo agente (-Agent): roda escondido, sem janela e sem servidor.
+# Enquanto o MTGA estiver aberto, le a colecao inteira da memoria e publica no
+# codigo de pareamento do app (ntfy.sh). O celular aplica sozinho ao abrir o app.
+# ---------------------------------------------------------------------------
+if ($Agent) {
+    $agentDir = Join-Path $env:LOCALAPPDATA "MtgaTutor"
+    if (-not (Test-Path $agentDir)) { New-Item -ItemType Directory -Path $agentDir -Force | Out-Null }
+    $agentCfg = Join-Path $agentDir "agent.json"
+    $agentLog = Join-Path $agentDir "agent.log"
+    $lastFile = Join-Path $agentDir "agent-last.json.gz"
+
+    function Write-AgentLog($msg) {
+        try {
+            if ((Test-Path $agentLog) -and (Get-Item $agentLog).Length -gt 200KB) { Remove-Item $agentLog -Force }
+            Add-Content -Path $agentLog -Value "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] $msg" -Encoding UTF8
+        } catch {}
+    }
+
+    if ($Code) {
+        @{ code = $Code.Trim().ToUpper() } | ConvertTo-Json | Set-Content -Path $agentCfg -Encoding UTF8
+    }
+    if (-not (Test-Path $agentCfg)) { Write-AgentLog "Sem codigo de pareamento (agent.json)."; exit 1 }
+    $pairCode = ((Get-Content $agentCfg -Raw | ConvertFrom-Json).code + "").Trim().ToUpper()
+    if ($pairCode.Length -lt 4) { Write-AgentLog "Codigo de pareamento invalido."; exit 1 }
+
+    # Uma instancia so.
+    $created = $false
+    $mutex = New-Object System.Threading.Mutex($true, "Local\MtgaTutorSyncAgent", [ref]$created)
+    if (-not $created) { exit 0 }
+
+    function Send-AgentPayload([byte[]]$gz) {
+        $headers = @{ Filename = "mtgatutor-pc.json.gz"; Title = "pc-agent" }
+        Invoke-WebRequest -Uri "https://ntfy.sh/mtgatutor-pair-$pairCode" -Method Put -Body $gz -Headers $headers -UseBasicParsing -TimeoutSec 60 | Out-Null
+    }
+
+    function Compress-Text([string]$text) {
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes($text)
+        $ms = New-Object System.IO.MemoryStream
+        $gzs = New-Object System.IO.Compression.GZipStream($ms, [System.IO.Compression.CompressionMode]::Compress)
+        $gzs.Write($bytes, 0, $bytes.Length)
+        $gzs.Close()
+        return $ms.ToArray()
+    }
+
+    Write-AgentLog "Agente iniciado (codigo $pairCode)."
+    $lastHash = ""
+    $lastSent = if (Test-Path $lastFile) { (Get-Item $lastFile).LastWriteTime } else { [DateTime]::MinValue }
+    $lastRead = [DateTime]::MinValue
+    $mtgaSeenAt = $null
+
+    while ($true) {
+        try {
+            $now = Get-Date
+            $mtga = Get-Process -Name "MTGA" -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($null -eq $mtga) {
+                $mtgaSeenAt = $null
+            } elseif ($null -eq $mtgaSeenAt) {
+                $mtgaSeenAt = $now
+            }
+
+            # MTGA aberto ha 90 s (colecao carregada): le a cada 5 min.
+            if ($null -ne $mtgaSeenAt -and ($now - $mtgaSeenAt).TotalSeconds -ge 90 -and ($now - $lastRead).TotalMinutes -ge 5) {
+                $lastRead = $now
+                $data = Parse-MtgaLog
+                if ($data.error) {
+                    Write-AgentLog "Erro lendo o MTGA: $($data.error)"
+                } elseif (-not $data.complete) {
+                    Write-AgentLog "Leitura incompleta ($($data.totalUniqueCards) cartas); nada enviado."
+                } else {
+                    $sig = ($data.cards.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ","
+                    $sig += "|" + (($data.inventory | ConvertTo-Json -Compress) -replace '"lastUpdated":"[^"]*"', '')
+                    $sha = [System.Security.Cryptography.SHA1]::Create()
+                    $hash = [BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($sig)))
+                    if ($hash -ne $lastHash) {
+                        $payload = @{
+                            app = "MtgaTutor"
+                            kind = "pc-agent"
+                            version = 1
+                            exportedAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+                            pcData = $data
+                        } | ConvertTo-Json -Depth 8 -Compress
+                        $gz = Compress-Text $payload
+                        Send-AgentPayload $gz
+                        [System.IO.File]::WriteAllBytes($lastFile, $gz)
+                        $lastHash = $hash
+                        $lastSent = $now
+                        Write-AgentLog "Enviado: $($data.totalUniqueCards) cartas ($([math]::Round($gz.Length / 1KB)) KB)."
+                    }
+                }
+            }
+
+            # O servidor guarda o pacote por poucas horas: reenvia o ultimo a cada 2 h.
+            if ($lastSent -ne [DateTime]::MinValue -and ($now - $lastSent).TotalHours -ge 2 -and (Test-Path $lastFile)) {
+                # Mesmo pacote (mesmo exportedAt): o celular nao reaplica.
+                Send-AgentPayload ([System.IO.File]::ReadAllBytes($lastFile))
+                $lastSent = $now
+                Write-AgentLog "Reenviado o ultimo pacote."
+            }
+        } catch {
+            Write-AgentLog "Falha: $_"
+        }
+        Start-Sleep -Seconds 30
     }
 }
 

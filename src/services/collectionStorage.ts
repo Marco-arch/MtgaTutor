@@ -103,6 +103,95 @@ export function clearPlayerCollection(): void {
 }
 
 /**
+ * Aplica a resposta do MtgaTutor PC Sync (coleção, nomes, decks do MTGA, partidas).
+ * Usada pelo sync por Wi-Fi e pelo agente automático do PC (via código de pareamento).
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function applyPcSyncData(data: any): PlayerCollection {
+  if (!data?.cards || !data?.inventory) {
+    throw new Error('Resposta inválida do MtgaTutor PC Sync.');
+  }
+
+  // Normalize numeric keys for cards dictionary
+  const normalizedCards: Record<number, number> = {};
+  for (const [k, v] of Object.entries(data.cards)) {
+    const id = parseInt(k, 10);
+    const count = typeof v === 'number' ? v : parseInt(String(v), 10);
+    if (!isNaN(id) && !isNaN(count) && count > 0) {
+      normalizedCards[id] = count;
+    }
+  }
+
+  // Normalize optional pre-resolved cardNames map from PC Sync (extracted from MTGA's local CardDatabase)
+  let preResolvedNames: Record<string, number> | undefined;
+  if (data.cardNames && typeof data.cardNames === 'object') {
+    const mapped: Record<string, number> = {};
+    for (const [k, v] of Object.entries(data.cardNames)) {
+      const norm = k.toLowerCase().trim();
+      const cnt = typeof v === 'number' ? v : parseInt(String(v), 10);
+      if (norm && !isNaN(cnt) && cnt > 0) {
+        mapped[norm] = cnt;
+      }
+    }
+    if (Object.keys(mapped).length > 0) {
+      preResolvedNames = mapped;
+    }
+  }
+
+  const collection: PlayerCollection = {
+    cards: normalizedCards,
+    cardNames: preResolvedNames,
+    inventory: {
+      wcCommon: Number(data.inventory.wcCommon || 0),
+      wcUncommon: Number(data.inventory.wcUncommon || 0),
+      wcRare: Number(data.inventory.wcRare || 0),
+      wcMythic: Number(data.inventory.wcMythic || 0),
+      gold: Number(data.inventory.gold || 0),
+      gems: Number(data.inventory.gems || 0),
+      vaultProgress: Number(data.inventory.vaultProgress || 0),
+      lastUpdated: new Date().toISOString(),
+    },
+    totalUniqueCards: Object.keys(normalizedCards).length,
+    totalCards: Object.values(normalizedCards).reduce((a, b) => a + b, 0),
+    lastUpdated: new Date().toISOString(),
+    accountName: data.accountName || 'Jogador MTGA',
+    complete: data.complete === true,
+  };
+
+  if (data.arenaMeta && typeof data.arenaMeta === 'object') {
+    try {
+      const idNames: Record<string, string> = {};
+      for (const [gid, info] of Object.entries(data.arenaMeta as Record<string, any>)) {
+        if (info?.n) idNames[gid] = info.n;
+      }
+      if (Object.keys(idNames).length > 0) {
+        localStorage.setItem(ARENA_NAME_MAP_KEY, JSON.stringify(idNames));
+      }
+      seedArenaMetaBatch(data.arenaMeta);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  savePlayerCollection(collection);
+  if (Array.isArray(data.decks) && data.decks.length > 0) {
+    upsertSyncedMtgaDecks(data.decks as Deck[]);
+  }
+  if (data.seasonRank || Array.isArray(data.courseActivity) || Array.isArray(data.matches)) {
+    mergeIncomingMatchHistory({
+      seasonRank: data.seasonRank || null,
+      courseActivity: Array.isArray(data.courseActivity) ? data.courseActivity : [],
+      matches: Array.isArray(data.matches) ? data.matches : [],
+    });
+  }
+  // Warm card name index in the background only if PC Sync didn't already include cardNames
+  if (!preResolvedNames) {
+    resolveCollectionCardNames(collection).catch(() => {});
+  }
+  return collection;
+}
+
+/**
  * Connects over local Wi-Fi to MtgaTutor PC Sync server reading the Windows Player.log
  */
 export async function syncFromPcServer(address: string): Promise<PlayerCollection> {
@@ -136,84 +225,8 @@ export async function syncFromPcServer(address: string): Promise<PlayerCollectio
       throw new Error('Resposta inválida do MtgaTutor PC Sync.');
     }
 
-    // Normalize numeric keys for cards dictionary
-    const normalizedCards: Record<number, number> = {};
-    for (const [k, v] of Object.entries(data.cards)) {
-      const id = parseInt(k, 10);
-      const count = typeof v === 'number' ? v : parseInt(String(v), 10);
-      if (!isNaN(id) && !isNaN(count) && count > 0) {
-        normalizedCards[id] = count;
-      }
-    }
-
-    // Normalize optional pre-resolved cardNames map from PC Sync (extracted from MTGA's local CardDatabase)
-    let preResolvedNames: Record<string, number> | undefined;
-    if (data.cardNames && typeof data.cardNames === 'object') {
-      const mapped: Record<string, number> = {};
-      for (const [k, v] of Object.entries(data.cardNames)) {
-        const norm = k.toLowerCase().trim();
-        const cnt = typeof v === 'number' ? v : parseInt(String(v), 10);
-        if (norm && !isNaN(cnt) && cnt > 0) {
-          mapped[norm] = cnt;
-        }
-      }
-      if (Object.keys(mapped).length > 0) {
-        preResolvedNames = mapped;
-      }
-    }
-
-    const collection: PlayerCollection = {
-      cards: normalizedCards,
-      cardNames: preResolvedNames,
-      inventory: {
-        wcCommon: Number(data.inventory.wcCommon || 0),
-        wcUncommon: Number(data.inventory.wcUncommon || 0),
-        wcRare: Number(data.inventory.wcRare || 0),
-        wcMythic: Number(data.inventory.wcMythic || 0),
-        gold: Number(data.inventory.gold || 0),
-        gems: Number(data.inventory.gems || 0),
-        vaultProgress: Number(data.inventory.vaultProgress || 0),
-        lastUpdated: new Date().toISOString(),
-      },
-      totalUniqueCards: Object.keys(normalizedCards).length,
-      totalCards: Object.values(normalizedCards).reduce((a, b) => a + b, 0),
-      lastUpdated: new Date().toISOString(),
-      accountName: data.accountName || 'Jogador MTGA',
-      complete: data.complete === true,
-    };
-
-    if (data.arenaMeta && typeof data.arenaMeta === 'object') {
-      try {
-        const idNames: Record<string, string> = {};
-        for (const [gid, info] of Object.entries(data.arenaMeta as Record<string, any>)) {
-          if (info?.n) idNames[gid] = info.n;
-        }
-        if (Object.keys(idNames).length > 0) {
-          localStorage.setItem(ARENA_NAME_MAP_KEY, JSON.stringify(idNames));
-        }
-        seedArenaMetaBatch(data.arenaMeta);
-      } catch {
-        // ignore storage errors
-      }
-    }
-
     savePcSyncAddress(cleanAddr);
-    savePlayerCollection(collection);
-    if (Array.isArray(data.decks) && data.decks.length > 0) {
-      upsertSyncedMtgaDecks(data.decks as Deck[]);
-    }
-    if (data.seasonRank || Array.isArray(data.courseActivity) || Array.isArray(data.matches)) {
-      mergeIncomingMatchHistory({
-        seasonRank: data.seasonRank || null,
-        courseActivity: Array.isArray(data.courseActivity) ? data.courseActivity : [],
-        matches: Array.isArray(data.matches) ? data.matches : [],
-      });
-    }
-    // Warm card name index in the background only if PC Sync didn't already include cardNames
-    if (!preResolvedNames) {
-      resolveCollectionCardNames(collection).catch(() => {});
-    }
-    return collection;
+    return applyPcSyncData(data);
   } catch (err: any) {
     if (err.name === 'AbortError') {
       throw new Error('Tempo esgotado. Verifique se o PC e o celular estão no mesmo Wi-Fi e se o script MtgaTutor-Sync está aberto.');

@@ -42,7 +42,12 @@ import { BrawlRecommenderView } from './components/BrawlRecommenderView';
 import { VaultOptimizerModal } from './components/VaultOptimizerModal';
 import { LifeCounterModal } from './components/LifeCounterModal';
 import { AccountDashboardView } from './components/AccountDashboardView';
-import { startLiveQuickPairSync } from './services/quickPairSync';
+import {
+  startLiveQuickPairSync,
+  pullFromQuickPairCode,
+  getSavedQuickPairCode,
+  isQuickAutoSyncEnabled,
+} from './services/quickPairSync';
 import { CardCatalogView } from './components/CardCatalogView';
 import { FavoritesView } from './components/FavoritesView';
 import { SearchSyntaxGuideView } from './components/SearchSyntaxGuideView';
@@ -186,6 +191,18 @@ export function App() {
           if (res.syncedFrom === 'cloud' && res.decks) setDecks(res.decks);
         })
         .catch(() => {});
+      // Agente do PC publica no código de pareamento; ao voltar ao app, pega o pacote mais novo.
+      const code = getSavedQuickPairCode();
+      if (code.length >= 4 && isQuickAutoSyncEnabled()) {
+        pullFromQuickPairCode(code, true)
+          .then((res) => {
+            if (res.applied) {
+              setCollection(getPlayerCollection());
+              setDecks(loadSavedDecks());
+            }
+          })
+          .catch(() => {});
+      }
     };
 
     runSync();
