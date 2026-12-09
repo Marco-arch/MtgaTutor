@@ -176,6 +176,34 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
         )}
       </div>
 
+      {/* Ações */}
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={onSave}
+          disabled={!draft.commander}
+          className="flex-1 inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-accent-400 hover:bg-accent-300 text-zinc-950 text-xs font-bold disabled:opacity-40"
+        >
+          <Save className="w-4 h-4" /> Salvar
+        </button>
+        <button
+          type="button"
+          onClick={onExport}
+          disabled={!draft.commander}
+          className="flex-1 inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-elevated border border-white/[0.08] hover:border-accent-400/40 text-zinc-100 text-xs font-bold disabled:opacity-40"
+        >
+          <Download className="w-4 h-4" /> Exportar
+        </button>
+        <button
+          type="button"
+          onClick={onClear}
+          className="flex-1 inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl border border-white/[0.08] text-zinc-400 hover:text-rose-300 hover:border-rose-400/40 text-xs font-bold"
+          title="Recomeçar do zero"
+        >
+          {draft.cards.length ? <Trash2 className="w-4 h-4" /> : <Eraser className="w-4 h-4" />} Recomeçar
+        </button>
+      </div>
+
       {/* Contador */}
       <div>
         <div className="flex items-baseline justify-between">
@@ -389,33 +417,6 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
             </ul>
           </div>
         ))}
-      </div>
-
-      {/* Ações */}
-      <div className="grid grid-cols-2 gap-2 pt-1">
-        <button
-          type="button"
-          onClick={onSave}
-          disabled={!draft.commander}
-          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-accent-400 hover:bg-accent-300 text-zinc-950 text-xs font-bold disabled:opacity-40"
-        >
-          <Save className="w-4 h-4" /> Salvar em Meus Decks
-        </button>
-        <button
-          type="button"
-          onClick={onExport}
-          disabled={!draft.commander}
-          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-elevated border border-white/[0.08] hover:border-accent-400/40 text-zinc-100 text-xs font-bold disabled:opacity-40"
-        >
-          <Download className="w-4 h-4" /> Exportar
-        </button>
-        <button
-          type="button"
-          onClick={onClear}
-          className="col-span-2 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-zinc-500 hover:text-rose-300 text-[11px] font-semibold"
-        >
-          {draft.cards.length ? <Trash2 className="w-3.5 h-3.5" /> : <Eraser className="w-3.5 h-3.5" />} Recomeçar do zero
-        </button>
       </div>
     </div>
   );
