@@ -43,7 +43,19 @@ import {
   Compass,
   BookOpen,
   EyeOff,
+  Hammer,
 } from 'lucide-react';
+import {
+  FORGE_DECK_SIZE,
+  FORGE_DRAFT_EVENT,
+  addCardToStoredDraft,
+  basicColorOf,
+  draftHas,
+  draftTotal,
+  loadForgeDraft,
+  removeCardFromStoredDraft,
+} from '../services/deckForge';
+import { poolKey } from '../services/collectionCardPool';
 import { scryfallFetch } from '../services/scryfallClient';
 import { getHiddenCardInfo } from '../services/hiddenCardInfo';
 
@@ -82,6 +94,8 @@ interface CardDetailModalProps {
   onFindSubstitutions?: (card: Card) => void;
   onOpenCommanderHub?: (commanderName: string) => void;
   onOpenLore?: (planeswalkerId: string) => void;
+  /** Aberto de dentro da Forja (ela já tem os próprios botões de adicionar/remover). */
+  inForge?: boolean;
 }
 
 export const CardDetailModal: React.FC<CardDetailModalProps> = ({
@@ -98,6 +112,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
   onFindSubstitutions,
   onOpenCommanderHub,
   onOpenLore,
+  inForge = false,
 }) => {
   const [history, setHistory] = React.useState<Card[]>([]);
   const [currentCard, setCurrentCard] = React.useState<Card | null>(initialCard);
@@ -106,6 +121,13 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
   const [isZoomed, setIsZoomed] = React.useState(false);
   const [isFav, setIsFav] = React.useState(() => (initialCard ? isCardFavorite(initialCard.name) : false));
   const builder = useDeckBuilder();
+  const [forgeDraft, setForgeDraft] = React.useState(() => loadForgeDraft());
+  const [forgeMsg, setForgeMsg] = React.useState<{ ok: boolean; text: string; card: string } | null>(null);
+  React.useEffect(() => {
+    const reload = () => setForgeDraft(loadForgeDraft());
+    window.addEventListener(FORGE_DRAFT_EVENT, reload);
+    return () => window.removeEventListener(FORGE_DRAFT_EVENT, reload);
+  }, []);
 
   const [detailTab, setDetailTab] = React.useState<'synergies' | 'combos' | 'rulings'>('synergies');
   const [cardCombos, setCardCombos] = React.useState<SpellbookCombo[]>([]);
@@ -669,6 +691,89 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                 <span>Scryfall</span>
               </a>
             </div>
+
+            {/* Deck em montagem na Forja: adicionar/remover de qualquer tela */}
+            {!inForge && forgeDraft.commander && (() => {
+              const cmd = forgeDraft.commander;
+              const isCmd = poolKey(cmd.name) === poolKey(currentCard.name);
+              const basic = basicColorOf(currentCard);
+              const basicCount = basic ? forgeDraft.basics[basic] || 0 : 0;
+              const inDraft = basic ? false : draftHas(forgeDraft, currentCard);
+              const deckName = forgeDraft.name || cmd.name.split(' // ')[0];
+              return (
+                <div className="p-3 rounded-xl bg-sky-950/25 border border-sky-500/25 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+                      <Hammer className="w-3.5 h-3.5" /> Forja
+                    </span>
+                    <span className="text-[11px] text-zinc-400 truncate">
+                      {deckName} · {draftTotal(forgeDraft)}/{FORGE_DECK_SIZE}
+                    </span>
+                  </div>
+                  {isCmd ? (
+                    <p className="text-[11px] text-zinc-400">É o comandante do deck da Forja.</p>
+                  ) : basic ? (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const res = addCardToStoredDraft(currentCard);
+                          setForgeDraft(loadForgeDraft());
+                          setForgeMsg({ ok: res.ok, text: res.message, card: currentCard.name });
+                        }}
+                        className="flex-1 py-2 px-3 bg-sky-500/90 hover:bg-sky-400 text-zinc-950 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Adicionar 1 ({basicCount} no deck)</span>
+                      </button>
+                      {basicCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            removeCardFromStoredDraft(currentCard);
+                            setForgeDraft(loadForgeDraft());
+                            setForgeMsg({ ok: true, text: 'Removido 1 do deck da Forja', card: currentCard.name });
+                          }}
+                          aria-label="Remover 1 do deck da Forja"
+                          className="py-2 px-3 bg-red-950/60 hover:bg-red-900/80 text-red-300 border border-red-800/50 rounded-lg text-xs font-semibold"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  ) : inDraft ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        removeCardFromStoredDraft(currentCard);
+                        setForgeDraft(loadForgeDraft());
+                        setForgeMsg({ ok: true, text: 'Removida do deck da Forja', card: currentCard.name });
+                      }}
+                      className="w-full py-2 px-3 bg-emerald-500/15 hover:bg-rose-500/15 text-emerald-200 hover:text-rose-200 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <Check className="w-4 h-4" />
+                      <span>No deck da Forja — remover</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const res = addCardToStoredDraft(currentCard);
+                        setForgeDraft(loadForgeDraft());
+                        setForgeMsg({ ok: res.ok, text: res.message, card: currentCard.name });
+                      }}
+                      className="w-full py-2 px-3 bg-sky-500/90 hover:bg-sky-400 text-zinc-950 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Adicionar ao deck da Forja</span>
+                    </button>
+                  )}
+                  {forgeMsg && forgeMsg.card === currentCard.name && (
+                    <p className={`text-[11px] ${forgeMsg.ok ? 'text-emerald-300' : 'text-rose-300'}`}>{forgeMsg.text}</p>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Global Quick Deck Builder (available anywhere outside DeckView) */}
             {!onAddCard && (

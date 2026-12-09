@@ -76,6 +76,85 @@ export function saveForgeDraft(draft: ForgeDraft): void {
   }
 }
 
+/** Disparado quando o rascunho da Forja muda fora da tela da Forja (ex.: modal de carta). */
+export const FORGE_DRAFT_EVENT = 'mtgatutor:forgeDraftUpdated';
+
+const BASIC_BY_NAME: Record<string, BasicColor> = {
+  plains: 'W',
+  island: 'U',
+  swamp: 'B',
+  mountain: 'R',
+  forest: 'G',
+  wastes: 'C',
+};
+
+/** Cor do terreno básico (Floresta → G...), ou null se não for básico. A Forja conta básicos à parte. */
+export function basicColorOf(card: LegalCard): BasicColor | null {
+  const tl = (card.type_line || '').toLowerCase();
+  if (!tl.includes('basic') || !tl.includes('land')) return null;
+  const name = card.name.toLowerCase().replace(/^snow-covered\s+/, '');
+  return BASIC_BY_NAME[name] ?? null;
+}
+
+function commitStoredDraft(next: ForgeDraft): void {
+  saveForgeDraft(applyLandRules({ ...next, updatedAt: Date.now() }));
+  window.dispatchEvent(new Event(FORGE_DRAFT_EVENT));
+}
+
+/**
+ * Adiciona uma carta ao deck da Forja a partir de qualquer tela (mesmas regras da Forja:
+ * identidade de cor, singleton, legalidade no Brawl e troca de terreno ao manter a quantidade).
+ */
+export function addCardToStoredDraft(card: LegalCard): { ok: boolean; message: string } {
+  const draft = loadForgeDraft();
+  const name = card.name.split(' // ')[0];
+  const brawl = card.legalities?.brawl;
+  if (brawl && brawl !== 'legal' && brawl !== 'restricted') return { ok: false, message: 'Não é legal no Brawl' };
+  const basic = basicColorOf(card);
+  if (basic) {
+    if (!draft.commander) return { ok: false, message: 'Escolha um comandante primeiro' };
+    if (basic !== 'C' && !commanderColors(draft).includes(basic)) return { ok: false, message: 'Fora da identidade de cor' };
+    // Ajuste manual de básico desliga os recomendados (igual na Forja), senão o recálculo desfaria.
+    const wasAuto = Boolean(draft.autoLands);
+    commitStoredDraft({ ...draft, autoLands: false, basics: { ...draft.basics, [basic]: (draft.basics[basic] || 0) + 1 } });
+    return { ok: true, message: `+1 ${BASIC_LABEL[basic]}${wasAuto ? ' (terrenos recomendados desligados: ajuste manual)' : ''}` };
+  }
+  const check = canAddToDraft(draft, card);
+  if (!check.ok) return { ok: false, message: check.reason || 'Não dá para adicionar' };
+  let next: ForgeDraft = { ...draft, cards: [...draft.cards, card] };
+  let message = `${name} entrou no deck da Forja`;
+  if (isLandCard(card) && draft.keepLandCount && !draft.autoLands) {
+    const out = leastImportantLand(next, card);
+    if (out?.kind === 'basic') {
+      next = { ...next, basics: { ...next.basics, [out.color]: (next.basics[out.color] || 0) - 1 } };
+      message = `${name} entrou; saiu 1 ${BASIC_LABEL[out.color]}`;
+    } else if (out?.kind === 'card') {
+      const k = poolKey(out.card.name);
+      next = { ...next, cards: next.cards.filter((c) => poolKey(c.name) !== k) };
+      message = `${name} entrou; saiu ${out.card.name.split(' // ')[0]}`;
+    }
+  }
+  commitStoredDraft(next);
+  return { ok: true, message };
+}
+
+/** Remove uma carta do deck da Forja a partir de qualquer tela. */
+export function removeCardFromStoredDraft(card: LegalCard): void {
+  const draft = loadForgeDraft();
+  const basic = basicColorOf(card);
+  if (basic) {
+    const n = Math.max(0, (draft.basics[basic] || 0) - 1);
+    commitStoredDraft({ ...draft, autoLands: false, basics: { ...draft.basics, [basic]: n } });
+    return;
+  }
+  const k = poolKey(card.name);
+  commitStoredDraft({
+    ...draft,
+    cards: draft.cards.filter((c) => poolKey(c.name) !== k),
+    autoLandNames: draft.autoLandNames?.filter((n) => n !== k),
+  });
+}
+
 const WUBRG = ['W', 'U', 'B', 'R', 'G'];
 
 /** Símbolos coloridos de um texto de custo/regras, sem o texto de lembrete entre parênteses. */

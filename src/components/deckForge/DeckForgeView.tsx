@@ -62,6 +62,7 @@ import {
   basicsTotal,
   BASIC_LABEL,
   applyLandRules,
+  FORGE_DRAFT_EVENT,
   leastImportantLand,
   recommendedNonbasicLands,
   buildDeckFromDraft,
@@ -277,6 +278,13 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
     const t = window.setTimeout(() => saveForgeDraft(draft), 250);
     return () => window.clearTimeout(t);
   }, [draft]);
+
+  // Carta adicionada/removida pelo modal de carta em outra tela: recarrega o rascunho salvo.
+  React.useEffect(() => {
+    const reload = () => setDraft(applyLandRules(loadForgeDraft()));
+    window.addEventListener(FORGE_DRAFT_EVENT, reload);
+    return () => window.removeEventListener(FORGE_DRAFT_EVENT, reload);
+  }, []);
 
   const colors = commanderColors(draft);
   const [toast, setToast] = React.useState<string | null>(null);
@@ -974,6 +982,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
         <CardDetailModal
           card={inspected}
           onClose={() => setInspected(null)}
+          inForge
           countInDeck={draftHas(draft, inspected) ? 1 : 0}
           onAddCard={draft.commander && poolKey(inspected.name) !== poolKey(draft.commander.name) ? (c) => addCard(c as LegalCard) : undefined}
           onRemoveCard={draftHas(draft, inspected) ? (c) => removeCard(c as LegalCard) : undefined}
