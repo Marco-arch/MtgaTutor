@@ -16,6 +16,8 @@ export function parseRawDeckLines(rawText: string): ParsedLine[] {
 
   for (const line of lines) {
     const lower = line.toLowerCase();
+    // cabeçalho do Arena ("About" / "Name <deck>") não é carta
+    if (lower === 'about' || /^name\s+/.test(lower)) continue;
     if (lower === 'commander' || lower === '// commander') {
       currentSection = 'commander';
       continue;
@@ -153,6 +155,10 @@ export function exportToMTGAFormat(deck: Deck): string {
     }
     return `${cardCount} ${mtgaName}`;
   }
+
+  // o Arena lê o nome do deck do bloco About/Name; sem ele o deck entra sem nome
+  const deckName = deck.name?.trim();
+  if (deckName) chunks.push('About', `Name ${deckName}`, '');
 
   if (commanders.length > 0) {
     chunks.push('Commander');
