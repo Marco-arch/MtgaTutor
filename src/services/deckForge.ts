@@ -570,7 +570,7 @@ function nonbasicLandBudget(colors: number): number {
 const MONO_RAMP_LANDS: Record<string, string[]> = {
   '*': ['nykthos, shrine to nyx'],
   B: ['cabal coffers', 'urborg, tomb of yawgmoth', 'cabal stronghold', 'crypt of agadeem'],
-  G: ['gaea's cradle', 'itlimoc, cradle of the sun'],
+  G: ["gaea's cradle", 'itlimoc, cradle of the sun'],
   U: ['mystic sanctuary'],
 };
 function isMonoRampLand(card: LegalCard, ids: string[]): boolean {
