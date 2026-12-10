@@ -954,31 +954,33 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
             <CustomSelect multiple value={cmcFilter} onChange={setCmcFilter} options={CMC_OPTIONS} title="Custo de mana" className="w-[calc(50%-0.25rem)] sm:w-40" />
             <CustomSelect multiple value={rarityFilter} onChange={setRarityFilter} options={RARITY_OPTIONS} title="Raridade" className="w-[calc(50%-0.25rem)] sm:w-44" />
             <CustomSelect value={sort} onChange={(v) => setSort(v as SortMode)} options={SORT_OPTIONS} title="Ordenar" className="w-[calc(50%-0.25rem)] sm:w-44" />
-            <Toggle on={hideInDeck} onClick={() => setHideInDeck((v) => !v)} label="Esconder as do deck" />
-            <Toggle
-              on={includeCraftable}
-              onClick={() => setIncludeCraftable((v) => !v)}
-              label="+ Para craftar"
-              title="Mostra cartas que você não tem: com a mecânica escolhida ou pelo nome digitado na busca"
-            />
           </div>
 
           {/* Grade */}
-          <div className="flex items-center justify-between text-xs text-zinc-400">
+          <div className="flex flex-wrap items-center justify-between gap-y-2 text-xs text-zinc-400">
             <span>
               <strong className="text-zinc-200">{visible.length}</strong> da sua coleção
               {activeDef ? ` em ${activeDef.label}` : ''}
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                setIncludeCraftable(true);
-                window.setTimeout(() => craftRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
-              }}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-400/30 text-rose-200 font-semibold hover:bg-rose-500/10"
-            >
-              <Hammer className="w-3.5 h-3.5" /> Ir para fora da coleção
-            </button>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              <CheckOpt on={hideInDeck} onClick={() => setHideInDeck((v) => !v)} label="Ocultar cartas do deck" />
+              <CheckOpt
+                on={includeCraftable}
+                onClick={() => setIncludeCraftable((v) => !v)}
+                label="Mostrar cartas que não tenho"
+                title="Lista também cartas fora da sua coleção (para craftar), respeitando os filtros"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setIncludeCraftable(true);
+                  window.setTimeout(() => craftRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+                }}
+                className="inline-flex items-center gap-1 text-rose-300 font-semibold hover:text-rose-200"
+              >
+                <Hammer className="w-3.5 h-3.5" /> Ir para cartas que não tenho
+              </button>
+            </div>
           </div>
           {visible.length === 0 ? (
             <p className="text-xs text-zinc-500 text-center py-8 bg-surface/50 rounded-2xl">Nenhuma carta sua com esses filtros.</p>
@@ -999,7 +1001,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
               <div className="flex items-center gap-2 text-xs text-zinc-400">
                 <Hammer className="w-4 h-4 text-rose-300" />
                 <span>
-                  <strong className="text-zinc-200">Para craftar</strong> — {activeDef ? `${activeDef.label} ` : 'cartas '}que você não tem{craftText ? ` (busca: ${craftText})` : ''}, mais jogadas primeiro
+                  <strong className="text-zinc-200">Cartas que você não tem</strong> — {activeDef ? `${activeDef.label} ` : 'cartas '}que você não tem{craftText ? ` (busca: ${craftText})` : ''}, mais jogadas primeiro
                 </span>
               </div>
               {craft.error && <p className="text-xs text-rose-300">{craft.error}</p>}
@@ -1248,6 +1250,13 @@ const ShowMore: React.FC<{ onClick: () => void; rest: number }> = ({ onClick, re
   }, [rest]);
   return <div ref={ref} aria-hidden className="h-px w-full" />;
 };
+
+const CheckOpt: React.FC<{ on: boolean; onClick: () => void; label: string; title?: string }> = ({ on, onClick, label, title }) => (
+  <button type="button" role="checkbox" aria-checked={on} onClick={onClick} title={title} className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-white">
+    <span className={`w-4 h-4 rounded border flex items-center justify-center text-[10px] leading-none ${on ? 'bg-accent-500 border-accent-400 text-white' : 'border-white/25'}`}>{on ? '✓' : ''}</span>
+    {label}
+  </button>
+);
 
 const Toggle: React.FC<{ on: boolean; onClick: () => void; label: string; title?: string }> = ({ on, onClick, label, title }) => (
   <button
