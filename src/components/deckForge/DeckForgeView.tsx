@@ -30,6 +30,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Card, Deck, PlayerCollection } from '../../types';
+import { MtgaRarityIcon } from '../MtgaCurrencyIcons';
 import { getOwnedCount } from '../../services/collectionStorage';
 import { isWithinColorIdentity, type LegalCard } from '../../services/deckLegality';
 import {
@@ -153,6 +154,27 @@ const SORT_OPTIONS: SelectOption[] = [
 ];
 
 const PAGE = 60;
+
+const RARITY_OPTIONS: SelectOption[] = [
+  { value: 'all', label: 'Qualquer raridade', iconNode: <Layers className="w-4 h-4 text-zinc-400" /> },
+  { value: 'common', label: 'Comum', iconNode: <MtgaRarityIcon rarity="common" className="w-3.5 h-4" /> },
+  { value: 'uncommon', label: 'Incomum', iconNode: <MtgaRarityIcon rarity="uncommon" className="w-3.5 h-4" /> },
+  { value: 'rare', label: 'Rara', iconNode: <MtgaRarityIcon rarity="rare" className="w-3.5 h-4" /> },
+  { value: 'mythic', label: 'Mítica', iconNode: <MtgaRarityIcon rarity="mythic" className="w-3.5 h-4" /> },
+];
+
+/** Identidade de cor confiável: usa a do Scryfall; se faltar, deduz dos símbolos de mana do custo e do texto (todas as faces). */
+function identityOf(card: LegalCard): string[] {
+  if (card.color_identity) return card.color_identity;
+  const faces = card.card_faces?.length ? card.card_faces : [card];
+  const found = new Set<string>();
+  for (const f of faces as LegalCard[]) {
+    const txt = `${f.mana_cost || ''} ${f.oracle_text || ''}`;
+    for (const m of txt.matchAll(/\{([^}]+)\}/g)) for (const c of m[1].split('/')) if ('WUBRG'.includes(c) && c.length === 1) found.add(c);
+    (f.colors || []).forEach((c) => found.add(c.toUpperCase()));
+  }
+  return [...found];
+}
 const WUBRG = ['W', 'U', 'B', 'R', 'G'];
 
 interface ListItem {
@@ -160,6 +182,10 @@ interface ListItem {
   key: string;
   owned: number;
   mechs: CardMechanic[];
+}
+
+function rarityMatches(card: LegalCard, r: string): boolean {
+  return r === 'all' || (card.rarity || 'common') === r;
 }
 
 function typeMatches(card: LegalCard, t: TypeFilter): boolean {
@@ -440,6 +466,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
   const [query, setQuery] = React.useState('');
   const [typeFilter, setTypeFilter] = React.useState<string>('all');
   const [cmcFilter, setCmcFilter] = React.useState<string>('all');
+  const [rarityFilter, setRarityFilter] = React.useState<string>('all');
   const [sort, setSort] = React.useState<SortMode>('edhrec');
   const [hideInDeck, setHideInDeck] = React.useState(false);
   const [includeCraftable, setIncludeCraftable] = React.useState(false);
@@ -462,7 +489,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
     if (!pool || !draft.commander) return [];
     const cmdKey = poolKey(draft.commander.name);
     return pool.entries
-      .filter((e) => e.legal && e.key !== cmdKey && isWithinColorIdentity(e.card.color_identity, colors))
+      .filter((e) => e.legal && e.key !== cmdKey && isWithinColorIdentity(identityOf(e.card), colors))
       .map((e) => ({ card: e.card, key: e.key, owned: e.owned, mechs: classify(e.card) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pool, draft.commander, classify, colors.join('')]);
@@ -492,11 +519,12 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
       }
       if (!anyMatches<TypeFilter>(it.card, typeFilter, typeMatches)) return false;
       if (!anyMatches<CmcFilter>(it.card, cmcFilter, cmcMatches)) return false;
+      if (!anyMatches<string>(it.card, rarityFilter, rarityMatches)) return false;
       if (!textMatches(it.card, query.trim())) return false;
       if (hideInDeck && draftHas(draft, it.card)) return false;
       return true;
     },
-    [mechanic, subtypes, typeFilter, cmcFilter, query, hideInDeck, draft]
+    [mechanic, subtypes, typeFilter, cmcFilter, rarityFilter, query, hideInDeck, draft]
   );
 
   const visible = React.useMemo(() => sortItems(inIdentity.filter(passes), sort), [inIdentity, passes, sort]);
@@ -516,15 +544,15 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
     return () => window.clearTimeout(t);
   }, [query]);
   const craftKey =
-    includeCraftable && (mechanic || craftText.length >= 2) && draft.commander
-      ? `${mechanic || ''}|${craftText.toLowerCase()}|${colors.join('')}`
+    includeCraftable && draft.commander
+      ? `${mechanic || ''}|${craftText.toLowerCase()}|${colors.join('')}|${rarityFilter}`
       : '';
 
   const loadCraftPage = React.useCallback(
     (key: string, page: number) => {
       if (!key) return;
       setCraft((c) => ({ ...c, key, loading: true, error: undefined, ...(page === 1 ? { items: [], page: 0 } : {}) }));
-      searchCraftableByMechanic(mechanic, colors, page, craftText)
+      searchCraftableByMechanic(mechanic, colors, page, craftText, false, parseMulti(rarityFilter))
         .then((r) =>
           setCraft((c) => (c.key !== key ? c : { key, items: page === 1 ? r.cards : [...c.items, ...r.cards], page, hasMore: r.hasMore, loading: false }))
         )
@@ -533,21 +561,37 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
         );
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mechanic, craftText, colors.join('')]
+    [mechanic, craftText, colors.join(''), rarityFilter]
   );
 
   React.useEffect(() => {
     if (craftKey && craft.key !== craftKey) loadCraftPage(craftKey, 1);
   }, [craftKey, craft.key, loadCraftPage]);
 
+  const craftRef = React.useRef<HTMLDivElement>(null);
+  const craftSentinel = React.useRef<HTMLDivElement>(null);
+  const craftMore = React.useRef<() => void>(() => {});
+  craftMore.current = () => {
+    if (craftKey && craft.key === craftKey && craft.hasMore && !craft.loading && !craft.error) loadCraftPage(craftKey, craft.page + 1);
+  };
+  const sentinelShown = craftKey && craft.hasMore && !craft.loading && !craft.error;
+  React.useEffect(() => {
+    const el = craftSentinel.current;
+    if (!el) return;
+    const io = new IntersectionObserver((en) => en.some((x) => x.isIntersecting) && craftMore.current(), { rootMargin: '600px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [sentinelShown, craft.page, craft.items.length]);
+
   const craftVisible: ListItem[] = React.useMemo(() => {
     if (!craftKey || craft.key !== craftKey) return [];
     return craft.items
       .filter((c) => !(poolByKey.get(poolKey(c.name))?.owned))
+      .filter((c) => isWithinColorIdentity(identityOf(c), colors))
       .filter((c) => !draft.commander || poolKey(c.name) !== poolKey(draft.commander.name))
       .map((c) => ({ card: c, key: poolKey(c.name), owned: 0, mechs: classify(c) }))
       .filter(passes);
-  }, [craft, craftKey, poolByKey, classify, passes, draft.commander]);
+  }, [craft, craftKey, poolByKey, classify, passes, draft.commander, colors.join('')]);
 
   // ---------------- modais / painel ----------------
   const [inspected, setInspected] = React.useState<LegalCard | null>(null);
@@ -908,6 +952,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
             </div>
             <CustomSelect multiple value={typeFilter} onChange={setTypeFilter} options={TYPE_OPTIONS} title="Tipo de carta" className="w-[calc(50%-0.25rem)] sm:w-44" />
             <CustomSelect multiple value={cmcFilter} onChange={setCmcFilter} options={CMC_OPTIONS} title="Custo de mana" className="w-[calc(50%-0.25rem)] sm:w-40" />
+            <CustomSelect multiple value={rarityFilter} onChange={setRarityFilter} options={RARITY_OPTIONS} title="Raridade" className="w-[calc(50%-0.25rem)] sm:w-44" />
             <CustomSelect value={sort} onChange={(v) => setSort(v as SortMode)} options={SORT_OPTIONS} title="Ordenar" className="w-[calc(50%-0.25rem)] sm:w-44" />
             <Toggle on={hideInDeck} onClick={() => setHideInDeck((v) => !v)} label="Esconder as do deck" />
             <Toggle
@@ -924,6 +969,16 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
               <strong className="text-zinc-200">{visible.length}</strong> da sua coleção
               {activeDef ? ` em ${activeDef.label}` : ''}
             </span>
+            <button
+              type="button"
+              onClick={() => {
+                setIncludeCraftable(true);
+                window.setTimeout(() => craftRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-400/30 text-rose-200 font-semibold hover:bg-rose-500/10"
+            >
+              <Hammer className="w-3.5 h-3.5" /> Ir para fora da coleção
+            </button>
           </div>
           {visible.length === 0 ? (
             <p className="text-xs text-zinc-500 text-center py-8 bg-surface/50 rounded-2xl">Nenhuma carta sua com esses filtros.</p>
@@ -940,7 +995,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
           {visible.length > limit && <ShowMore onClick={() => setLimit((l) => l + PAGE)} rest={visible.length - limit} />}
 
           {craftKey && (
-            <div className="space-y-2 pt-2">
+            <div ref={craftRef} className="space-y-2 pt-2 scroll-mt-4">
               <div className="flex items-center gap-2 text-xs text-zinc-400">
                 <Hammer className="w-4 h-4 text-rose-300" />
                 <span>
@@ -951,19 +1006,12 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
               {craftVisible.length > 0 && (
                 <CardGrid items={craftVisible} draft={draft} mechanic={mechanic} onAdd={addCard} onRemove={removeCard} onInspect={setInspected} />
               )}
-              {craft.loading ? (
+              {craft.loading && (
                 <div className="flex justify-center py-4">
                   <Loader2 className="w-5 h-5 animate-spin text-accent-400" />
                 </div>
-              ) : (
-                craft.hasMore && (
-                  <div className="flex justify-center">
-                    <button type="button" onClick={() => loadCraftPage(craftKey, craft.page + 1)} className="px-4 py-2 rounded-xl bg-elevated border border-white/[0.08] text-xs font-semibold text-zinc-200 hover:border-accent-400/40">
-                      Buscar mais craftáveis
-                    </button>
-                  </div>
-                )
               )}
+              {craft.hasMore && !craft.loading && !craft.error && <div ref={craftSentinel} className="h-8" aria-hidden />}
               {!craft.loading && !craft.error && craftVisible.length === 0 && (
                 <p className="text-xs text-zinc-500 text-center py-4">Nada para craftar com esses filtros.</p>
               )}

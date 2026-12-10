@@ -314,7 +314,8 @@ export async function searchCraftableByMechanic(
   colors: string[],
   page = 1,
   text = '',
-  asCommander = false
+  asCommander = false,
+  rarities: string[] = []
 ): Promise<{ cards: LegalCard[]; hasMore: boolean }> {
   const parts: string[] = [];
   if (mechanic) {
@@ -329,6 +330,7 @@ export async function searchCraftableByMechanic(
   const free = text.replace(/["()]/g, ' ').trim();
   if (free) parts.push(free.split(/\s+/).map((w) => (/^[a-z]+[:<>=]/i.test(w) ? `"${w}"` : w)).join(' '));
   parts.push('legal:brawl', 'game:arena');
+  if (rarities.length) parts.push(`(${rarities.map((r) => `r:${r}`).join(' OR ')})`);
   if (asCommander) parts.push('is:commander');
   // Comandante: as cores marcadas são as que ele precisa ter (id>=); no deck, a identidade do comandante limita (id<=).
   if (asCommander) {
