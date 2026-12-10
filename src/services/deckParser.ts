@@ -149,7 +149,9 @@ export function exportToMTGAFormat(deck: Deck): string {
 
   function formatCardLine(cardCount: number, card: Card): string {
     // MTGA importer expects front face name for DFC/MDFC cards, and rejects paper-only set codes (cards without arena_id)
-    const mtgaName = card.name.split(' // ')[0].trim();
+    // Exceção: cartas Room (ex.: "Unholy Annex // Ritual Chamber") exigem o nome completo no Arena
+    const isRoom = /\bRoom\b/.test(card.type_line ?? '');
+    const mtgaName = isRoom ? card.name.trim() : card.name.split(' // ')[0].trim();
     if (card.arena_id && card.set && card.collector_number) {
       return `${cardCount} ${mtgaName} (${card.set}) ${card.collector_number}`;
     }
