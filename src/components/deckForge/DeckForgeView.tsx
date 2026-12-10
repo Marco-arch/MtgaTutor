@@ -936,51 +936,53 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
             )}
           </div>
 
-          {/* Filtros extras */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 min-w-[11rem]">
-              <Search className="w-4 h-4 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+          {/* Filtros */}
+          <div className="bg-surface border border-white/[0.07] rounded-2xl p-3 space-y-2.5">
+            <div className="relative">
+              <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
                   setLimit(PAGE);
                 }}
-                placeholder="Nome, tipo ou texto (ex.: sacrifice)"
-                className="w-full bg-zinc-950/70 border border-white/[0.08] rounded-xl pl-8 pr-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-accent-400/60"
+                placeholder="Buscar por nome, tipo ou texto (ex.: hexproof)"
+                className="w-full bg-zinc-950/70 border border-white/[0.08] rounded-xl pl-9 pr-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-accent-400/60"
               />
             </div>
-            <CustomSelect multiple value={typeFilter} onChange={setTypeFilter} options={TYPE_OPTIONS} title="Tipo de carta" className="w-[calc(50%-0.25rem)] sm:w-44" />
-            <CustomSelect multiple value={cmcFilter} onChange={setCmcFilter} options={CMC_OPTIONS} title="Custo de mana" className="w-[calc(50%-0.25rem)] sm:w-40" />
-            <CustomSelect multiple value={rarityFilter} onChange={setRarityFilter} options={RARITY_OPTIONS} title="Raridade" className="w-[calc(50%-0.25rem)] sm:w-44" />
-            <CustomSelect value={sort} onChange={(v) => setSort(v as SortMode)} options={SORT_OPTIONS} title="Ordenar" className="w-[calc(50%-0.25rem)] sm:w-44" />
-          </div>
-
-          {/* Grade */}
-          <div className="flex flex-wrap items-center justify-between gap-y-2 text-xs text-zinc-400">
-            <span>
-              <strong className="text-zinc-200">{visible.length}</strong> da sua coleção
-              {activeDef ? ` em ${activeDef.label}` : ''}
-            </span>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+              <CustomSelect multiple value={typeFilter} onChange={setTypeFilter} options={TYPE_OPTIONS} title="Tipo de carta" className="w-full" />
+              <CustomSelect multiple value={cmcFilter} onChange={setCmcFilter} options={CMC_OPTIONS} title="Custo de mana" className="w-full" />
+              <CustomSelect multiple value={rarityFilter} onChange={setRarityFilter} options={RARITY_OPTIONS} title="Raridade" className="w-full" />
+              <CustomSelect value={sort} onChange={(v) => setSort(v as SortMode)} options={SORT_OPTIONS} title="Ordenar" className="w-full" />
+            </div>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 border-t border-white/[0.05] text-xs">
               <CheckOpt on={hideInDeck} onClick={() => setHideInDeck((v) => !v)} label="Ocultar cartas do deck" />
               <CheckOpt
                 on={includeCraftable}
                 onClick={() => setIncludeCraftable((v) => !v)}
-                label="Mostrar cartas que não tenho"
+                label="Incluir cartas que não tenho"
                 title="Lista também cartas fora da sua coleção (para craftar), respeitando os filtros"
               />
-              <button
-                type="button"
-                onClick={() => {
-                  setIncludeCraftable(true);
-                  window.setTimeout(() => craftRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
-                }}
-                className="inline-flex items-center gap-1 text-rose-300 font-semibold hover:text-rose-200"
-              >
-                <Hammer className="w-3.5 h-3.5" /> Ir para cartas que não tenho
-              </button>
             </div>
+          </div>
+
+          {/* Grade */}
+          <div className="flex items-center justify-between gap-2 text-xs text-zinc-400">
+            <span>
+              <strong className="text-zinc-200">{visible.length}</strong> da sua coleção
+              {activeDef ? ` em ${activeDef.label}` : ''}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setIncludeCraftable(true);
+                window.setTimeout(() => craftRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-400/30 text-rose-200 font-semibold hover:bg-rose-500/10"
+            >
+              <Hammer className="w-3.5 h-3.5" /> Ver as que não tenho
+            </button>
           </div>
           {visible.length === 0 ? (
             <p className="text-xs text-zinc-500 text-center py-8 bg-surface/50 rounded-2xl">Nenhuma carta sua com esses filtros.</p>
