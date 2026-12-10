@@ -328,7 +328,7 @@ export async function searchCraftableByMechanic(
   }
   // Texto livre vira busca por nome/texto; aspas e parênteses saem para não quebrar a consulta.
   const free = text.replace(/["()]/g, ' ').trim();
-  if (free) parts.push(free.split(/\s+/).map((w) => (/^[a-z]+[:<>=]/i.test(w) ? `"${w}"` : w)).join(' '));
+  if (free) parts.push(free.split(/\s+/).map((w) => `(name:"${w}" OR o:"${w}" OR t:"${w}")`).join(' '));
   parts.push('legal:brawl', 'game:arena');
   if (rarities.length) parts.push(`(${rarities.map((r) => `r:${r}`).join(' OR ')})`);
   if (asCommander) parts.push('is:commander');

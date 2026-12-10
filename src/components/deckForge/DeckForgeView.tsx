@@ -224,7 +224,7 @@ const ScrollTopButton: React.FC = () => (
 
 function textMatches(card: LegalCard, q: string): boolean {
   if (!q) return true;
-  const hay = `${card.name}\n${card.type_line}\n${card.oracle_text || ''}`.toLowerCase();
+  const hay = `${card.name} ${card.type_line} ${card.oracle_text || ''} ${(card.card_faces || []).map((f) => f.oracle_text || '').join(' ')}`.toLowerCase();
   return q
     .toLowerCase()
     .split(/\s+/)
