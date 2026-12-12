@@ -33,6 +33,13 @@ Android: grab the latest `MtgaTutor-vX.apk` from the [Releases page](https://git
 - **English and Portuguese**: pick the language on the welcome screen or from the language menu (globe icon) in the header.
 - **Android app**: the same app packaged with Capacitor.
 
+## Support
+
+MtgaTutor is free and stays complete without donations. If you want to help, open **Support the app**
+in the sidebar (More): Patreon (monthly), Stripe (one-time) or Pix (Brazil). Donations unlock nothing.
+The app may count, anonymously and in aggregate, how often the support buttons are used; see
+[PRIVACY.md](PRIVACY.md) and [support-worker/README.md](support-worker/README.md).
+
 ## Sync with MTG Arena (optional)
 
 **You don't need to install anything to use MtgaTutor.** Explore, Commanders, Deck Guides, Cards, Lore and deck import all work on their own. Syncing only adds your own collection and wildcards, so the app can tell you what you can build.
@@ -98,6 +105,7 @@ The APK is written to `android/app/build/outputs/apk/debug/`. Published releases
 - `src/i18n/`: English translation dictionary and language switch
 - `scripts/i18n*`: tools that extract strings and build the English dictionary
 - `pc-sync/`: PC helper that reads the Arena log and syncs it
+- `support-worker/`: Cloudflare Worker for anonymous support metrics and donation webhooks
 
 More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -129,6 +137,12 @@ Android: baixe o `MtgaTutor-vX.apk` mais recente na [página de Releases](https:
 - **Guias de Decks** e **Crônicas do Multiverso**: arquétipos explicados e a lore do multiverso de Magic.
 - **Inglês e português**: escolha o idioma na tela de boas-vindas ou no menu de idioma (ícone de globo) no topo.
 - **App Android**: o mesmo app empacotado com Capacitor.
+
+### Apoio
+
+O MtgaTutor é gratuito e continua completo sem doações. Para ajudar, abra **Apoie o app** no menu
+lateral (Mais): Patreon (mensal), Stripe (única) ou Pix. Doações não liberam nada. O app pode contar, de
+forma anônima e agregada, o uso dos botões de apoio; veja [PRIVACY.md](PRIVACY.md).
 
 ### Sincronizar com o MTG Arena (opcional)
 
