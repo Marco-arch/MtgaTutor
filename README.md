@@ -88,7 +88,7 @@ cd android
 ./gradlew assembleDebug
 ```
 
-The APK is written to `android/app/build/outputs/apk/debug/`.
+The APK is written to `android/app/build/outputs/apk/debug/`. Published releases are built with `./gradlew assembleRelease`, signed with a key kept outside the repo (see `android/app/build.gradle`).
 
 ## Project structure
 
@@ -185,7 +185,7 @@ cd android
 ./gradlew assembleDebug
 ```
 
-O APK fica em `android/app/build/outputs/apk/debug/`. Detalhes da arquitetura (em inglês) em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+O APK fica em `android/app/build/outputs/apk/debug/`. As releases publicadas usam `./gradlew assembleRelease`, assinadas com uma chave fora do repo (veja `android/app/build.gradle`). Detalhes da arquitetura (em inglês) em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ### Licença
 
