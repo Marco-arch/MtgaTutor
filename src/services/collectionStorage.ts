@@ -39,8 +39,13 @@ export function savePlayerCollection(collection: PlayerCollection): PlayerCollec
         totalCards: Object.values(collection.cards).reduce((a, b) => a + b, 0),
       };
     } else if (existing && existing.cards && Object.keys(existing.cards).length > 0) {
+      // Sobre um retrato completo, um envio parcial só atualiza quantidades: cartas novas dele
+      // podem ser "fantasmas" (ex.: leitura que caiu nas cartas dos decks jogados, que o
+      // jogador não tem). Cartas novas de verdade chegam no próximo retrato completo.
+      const keepComplete = existing.complete === true;
       const mergedCards: Record<string, number> = { ...existing.cards };
       for (const [id, qty] of Object.entries(collection.cards || {})) {
+        if (keepComplete && mergedCards[id] === undefined) continue;
         mergedCards[id] = Math.max(mergedCards[id] || 0, qty);
       }
       const mergedNames: Record<string, number> | undefined =
@@ -49,6 +54,7 @@ export function savePlayerCollection(collection: PlayerCollection): PlayerCollec
           : undefined;
       if (mergedNames && collection.cardNames) {
         for (const [name, qty] of Object.entries(collection.cardNames)) {
+          if (keepComplete && mergedNames[name] === undefined) continue;
           mergedNames[name] = Math.max(mergedNames[name] || 0, qty);
         }
       }
@@ -58,7 +64,7 @@ export function savePlayerCollection(collection: PlayerCollection): PlayerCollec
         accountName: collection.accountName || existing.accountName,
         cards: mergedCards,
         cardNames: mergedNames,
-        complete: false,
+        complete: keepComplete,
         totalUniqueCards: Object.keys(mergedCards).length,
         totalCards: Object.values(mergedCards).reduce((a, b) => a + b, 0),
       };
