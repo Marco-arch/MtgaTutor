@@ -61,7 +61,9 @@ import { loadCollectionPool } from './services/collectionCardPool';
 import { MobileTabBar } from './components/MobileTabBar';
 import { CardHoverPreviewOverlay } from './components/CardHoverPreview';
 import { useDeckBuilder, BUILDER_EVENTS } from './services/deckBuilderStore';
-import { Loader2, RefreshCw, Crown, Layers, Copy, X, Newspaper } from 'lucide-react';
+import { Loader2, RefreshCw, Crown, Layers, Copy, X, Newspaper, HandHeart } from 'lucide-react';
+import { SupportView } from './components/SupportView';
+import { markSupportNudgeDone, shouldShowSupportNudge } from './services/support';
 import { SetImpactModal } from './components/SetImpactModal';
 
 export function App() {
@@ -180,6 +182,11 @@ export function App() {
     activeTab,
   ]);
   const [builderBarDismissed, setBuilderBarDismissed] = React.useState(false);
+  // Aviso discreto de apoio: uma única vez, 180 dias após o primeiro uso.
+  const [showSupportNudge, setShowSupportNudge] = React.useState(() => shouldShowSupportNudge());
+  React.useEffect(() => {
+    if (showSupportNudge) markSupportNudgeDone();
+  }, [showSupportNudge]);
   const builder = useDeckBuilder();
 
   // Initial load + silent background PC Wi-Fi & Cloud Gist auto-sync if configured
@@ -681,6 +688,35 @@ export function App() {
             />
           ) : (
             <div className="space-y-3.5">
+              {showSupportNudge && activeTab !== 'support' && (
+                <div className="bg-surface border border-accent-400/25 rounded-2xl p-3 flex items-start gap-3">
+                  <HandHeart className="w-4 h-4 text-accent-300 shrink-0 mt-0.5" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <p className="text-xs text-zinc-300">
+                      Gostando do MtgaTutor? Se ele é útil para você, dá para apoiar o desenvolvimento de forma voluntária. Nenhuma doação libera recursos: o app continua gratuito.
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowSupportNudge(false);
+                          setActiveTab('support');
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-accent-400 hover:bg-accent-300 text-zinc-950 text-[11px] font-semibold transition-colors"
+                      >
+                        Ver formas de apoio
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowSupportNudge(false)}
+                        className="px-2.5 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06] text-[11px] font-semibold transition-colors"
+                      >
+                        Agora não
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
               {activeTab === 'explore' && (
                 <div className="flex items-center justify-between">
                   <h2 className="text-sm font-bold text-white">Explorar Moxfield</h2>
@@ -812,6 +848,8 @@ export function App() {
                 collection={collection}
                 onCollectionUpdated={col => setCollection(col)}
               />
+            ) : activeTab === 'support' ? (
+              <SupportView />
             ) : activeTab === 'syntax' ? (
               <SearchSyntaxGuideView
                 onTryInCollection={q => {

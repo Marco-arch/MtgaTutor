@@ -1,0 +1,13 @@
+# Changelog
+
+## 9.32 — 2026-12-12
+
+### Added
+- **Support the app** screen (sidebar → More): monthly support on Patreon, one-time donation on Stripe
+  (both open in the browser) and a Pix key that is copied with one tap. Support is voluntary and unlocks nothing.
+- A one-time, dismissible support note shown 180 days after first use (or after updating to this version).
+- Anonymous, aggregated counters for the support screen and buttons, sent only when the build sets
+  `VITE_SUPPORT_METRICS_URL`.
+- `support-worker/`: Cloudflare Worker + D1 for interaction counters, signed Stripe/Patreon webhooks,
+  manual Pix reconciliation and a token-protected summary.
+- `PRIVACY.md`.

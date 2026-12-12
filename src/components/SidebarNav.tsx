@@ -22,6 +22,7 @@ import {
   Search,
   CircleHelp,
   ChevronDown,
+  HandHeart,
 } from 'lucide-react';
 import { EDIT_TABBAR_EVENT } from './MobileTabBar';
 
@@ -43,7 +44,8 @@ export type AppTabId =
   | 'life_counter'
   | 'syntax'
   | 'sync_offline'
-  | 'tour';
+  | 'tour'
+  | 'support';
 
 interface SidebarNavProps {
   activeTab: AppTabId;
@@ -107,6 +109,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
     { id: 'sync_offline', label: 'Sync & offline', Icon: Cloud },
     { id: 'syntax', label: 'Guia de pesquisa', Icon: Search },
     { id: 'tour', label: 'Tour do app', Icon: CircleHelp },
+    { id: 'support', label: 'Apoie o app', Icon: HandHeart },
   ];
   const [moreOpen, setMoreOpen] = React.useState(() => localStorage.getItem(MORE_OPEN_KEY) === '1');
   const showMore = moreOpen || moreItems.some((i) => i.id === activeTab);

@@ -1,0 +1,17 @@
+name = "mtgatutor-support"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Optional: only count Stripe checkouts from this Payment Link (plink_...). Empty = count all.
+STRIPE_PAYMENT_LINK_ID = ""
+# Patreon member payloads carry no currency; this is the campaign currency.
+PATREON_CURRENCY = "USD"
+
+# Secrets (never commit): wrangler secret put STRIPE_WEBHOOK_SECRET / PATREON_WEBHOOK_SECRET / ADMIN_TOKEN
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mtgatutor-support"
+database_id = "REPLACE_AFTER_CREATION"

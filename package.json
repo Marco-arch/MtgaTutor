@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "qa": "node scripts/qa-homologator.mjs",
-    "build:rosters": "node scripts/build-set-rosters.mjs"
+    "build:rosters": "node scripts/build-set-rosters.mjs",
+    "test:support-worker": "tsc -p support-worker && tsx support-worker/test/worker.test.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",
