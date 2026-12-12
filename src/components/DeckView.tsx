@@ -8,6 +8,7 @@ import { getDeckMatchStats, loadMatchHistoryStore } from '../services/matchHisto
 import { PlaytestModal } from './PlaytestModal';
 import { ExportModal } from './ExportModal';
 import { DeckOptimizerModal } from './DeckOptimizerModal';
+import { deckTargetSize, mainCount } from '../services/deckTrimmer';
 import { CardSearchModal } from './CardSearchModal';
 import { CardDetailModal } from './CardDetailModal';
 import { CardImage } from './CardImage';
@@ -580,17 +581,14 @@ export const DeckView: React.FC<DeckViewProps> = ({
                 <span>Playtest</span>
               </button>
 
-              {isSaved && (deck.format === 'brawl' || deck.format === 'standard_brawl') &&
-                deck.cards
-                  .filter(c => c.section === 'main' || c.section === 'commander')
-                  .reduce((s, c) => s + c.count, 0) > 100 && (
+              {isSaved && mainCount(deck) > deckTargetSize(deck.format) && (
                 <button
                   onClick={() => setOptimizerMode('trim_brawl')}
                   className="px-3 py-1.5 bg-accent-600/20 hover:bg-accent-600/30 text-accent-300 border border-accent-500/40 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
-                  title="Reduzir deck Brawl para exatamente 100 cartas"
+                  title="Cortar as cartas que menos contribuem, com motivo de cada corte"
                 >
                   <Scissors className="w-3.5 h-3.5" />
-                  <span>Otimizar p/ 100</span>
+                  <span>Cortar p/ {deckTargetSize(deck.format)}</span>
                 </button>
               )}
 

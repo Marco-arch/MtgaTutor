@@ -15,6 +15,7 @@ import { useDeckBuilder } from '../services/deckBuilderStore';
 const SCRYFALL_CACHE = new Map<string, { cards: Card[]; total: number; next: string | null }>();
 import { Search, Loader2, RotateCcw, Sparkles, Heart, HelpCircle, X, SlidersHorizontal, Plus } from 'lucide-react';
 import { scryfallFetch } from '../services/scryfallClient';
+import { translateNaturalQuery } from '../services/naturalSearch';
 
 const SCRYFALL_SEARCH = 'https://api.scryfall.com/cards/search';
 
@@ -132,6 +133,8 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
     (partnerOnly ? 1 : 0) +
     (companionOnly ? 1 : 0);
 
+  const naturalQuery = React.useMemo(() => translateNaturalQuery(query), [query]);
+
   const buildScryfallQuery = React.useCallback(() => {
     const parts: string[] = [];
     if (mtgaOnly) {
@@ -141,7 +144,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
       parts.push(`name:"${nameQuery.trim()}"`);
     }
     if (query.trim()) {
-      parts.push(query.trim());
+      parts.push(naturalQuery ? naturalQuery.query : query.trim());
     }
     if (selectedColors.length > 0) {
       if (selectedColors.includes('C')) {
@@ -190,7 +193,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
       parts.push(mtgaOnly ? 'game:arena' : '(game:paper OR game:arena)');
     }
     return parts.join(' ');
-  }, [mtgaOnly, nameQuery, query, selectedColors, rarity, partnerOnly, companionOnly, selectedTypes, cmc, setCode, mechanic, selectedOtag]);
+  }, [mtgaOnly, nameQuery, query, naturalQuery, selectedColors, rarity, partnerOnly, companionOnly, selectedTypes, cmc, setCode, mechanic, selectedOtag]);
 
   const [setOptions, setSetOptions] = React.useState<SelectOption[]>([
     { value: '', label: 'Todas' },
@@ -369,7 +372,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
               type="text"
               value={query}
               onChange={e => setQuery(e.target.value)}
-              placeholder='Busca geral / texto / sintaxe (ex: layout:transform, o:draw)...'
+              placeholder='Escreva em português ou sintaxe (ex: encantamentos verdes que compram cartas)'
               className="w-full pl-9 pr-8 py-2 bg-zinc-900/90 border border-white/[0.08] rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-sky-500/60"
             />
             {query && (
@@ -380,6 +383,14 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
               >
                 <X className="w-3.5 h-3.5" />
               </button>
+            )}
+            {naturalQuery && (
+              <div className="mt-1 px-1 text-[10px] text-sky-300/80 truncate" title={naturalQuery.query}>
+                Consulta: <code>{naturalQuery.query}</code>
+                {naturalQuery.ignored.length > 0 && (
+                  <span className="text-zinc-500"> · ignorado: {naturalQuery.ignored.join(', ')}</span>
+                )}
+              </div>
             )}
           </div>
 

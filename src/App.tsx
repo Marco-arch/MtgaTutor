@@ -60,10 +60,12 @@ import { DeckForgeView } from './components/deckForge/DeckForgeView';
 import { MobileTabBar } from './components/MobileTabBar';
 import { CardHoverPreviewOverlay } from './components/CardHoverPreview';
 import { useDeckBuilder, BUILDER_EVENTS } from './services/deckBuilderStore';
-import { Loader2, RefreshCw, Crown, Layers, Copy, X } from 'lucide-react';
+import { Loader2, RefreshCw, Crown, Layers, Copy, X, Newspaper } from 'lucide-react';
+import { SetImpactModal } from './components/SetImpactModal';
 
 export function App() {
   const [decks, setDecks] = React.useState<Deck[]>([]);
+  const [showSetImpact, setShowSetImpact] = React.useState(false);
   const [activeDeck, setActiveDeck] = React.useState<Deck | null>(null);
 
   const [activeTab, setActiveTab] = React.useState<AppTabId>('explore');
@@ -679,6 +681,19 @@ export function App() {
               />
             )}
 
+            {activeTab === 'my_decks' && decks.length > 0 && (
+              <div className="flex justify-end">
+                <button
+                  onClick={() => setShowSetImpact(true)}
+                  className="px-2.5 py-1.5 text-xs text-zinc-300 hover:text-white rounded-xl bg-zinc-900 border border-white/[0.08] hover:bg-zinc-800 flex items-center gap-1.5 transition-colors"
+                  title="Ver quais cartas de uma coleção nova servem nos seus decks"
+                >
+                  <Newspaper className="w-3.5 h-3.5 text-accent-400" />
+                  <span>Novidades para meus decks</span>
+                </button>
+              </div>
+            )}
+
             {activeTab === 'my_decks' && (
               <MyDecksFilterBar
                 criteria={myDecksFilter}
@@ -1009,6 +1024,17 @@ export function App() {
           onCollectionUpdated={col => {
             setCollection(col);
             setDecks(loadSavedDecks());
+          }}
+        />
+      )}
+
+      {showSetImpact && (
+        <SetImpactModal
+          decks={decks}
+          onClose={() => setShowSetImpact(false)}
+          onOpenDeck={(d) => {
+            setShowSetImpact(false);
+            setActiveDeck(d);
           }}
         />
       )}

@@ -326,7 +326,7 @@ function ruleRemoval(sents: string[], typeLine: string): string[] | null {
     // Remoção contra o próprio jogador não conta.
     const ownOnly = /target [a-z ]*you control/.test(s) && !/you don't control/.test(s);
 
-    const destroy = new RegExp(`\\b(destroy|exile) (?:up to (?:one|two|three|x) )?${TARGET_OBJ}`).exec(s);
+    const destroy = new RegExp(`\\b(destroy|exile) (?:up to (?:one|two|three|x) )?(?:another )?${TARGET_OBJ}`).exec(s);
     if (destroy && destroy[2] !== 'spell' && !ownOnly && !/target card|from (?:a|your|their) graveyard/.test(s.slice(destroy.index, destroy.index + 60))) {
       hit = true;
       subs.add(destroy[1]);

@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { Card, Deck, DeckCard, PlayerCollection } from '../types';
-import { optimizeBrawlTo100 } from '../services/deckOptimizer';
+import { planDeckTrim, applyTrimCuts, loadDeckLocks, saveDeckLocks, cardKey } from '../services/deckTrimmer';
 import { findSimilarCardSubstitutions, type CardSubstitutionSuggestion } from '../services/cardSubstitutions';
 import { fetchDeckEdhrecSuggestions } from '../services/synergyService';
 import type { RecommenderFormat } from '../services/deckLegality';
 import { getOwnedCount } from '../services/collectionStorage';
 import { CardImage } from './CardImage';
 import { useModalScrollLock } from '../hooks/useModalScrollLock';
-import { X, Scissors, Sparkles, Check, Loader2, ArrowRight, Save } from 'lucide-react';
+import { getTagIndexVersion, loadAllTags, subscribeTagIndex } from '../services/mechanicTagIndex';
+import { X, Scissors, Sparkles, Check, Loader2, ArrowRight, Save, Lock, Unlock } from 'lucide-react';
 
 interface DeckOptimizerModalProps {
   deck: Deck;
@@ -36,10 +37,28 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
   const [suggestions, setSuggestions] = useState<UpgradeSuggestion[]>([]);
   const [error, setError] = useState<string | null>(null);
 
+  // Tags do Scryfall melhoram a leitura de função (remoção, ramp...); sem elas vale só o texto.
+  const tagVersion = React.useSyncExternalStore(subscribeTagIndex, getTagIndexVersion);
+  useEffect(() => {
+    void loadAllTags();
+  }, []);
+  const [locks, setLocks] = useState<Set<string>>(() => loadDeckLocks(deck.id));
+  const [toSideboard, setToSideboard] = useState(false);
   const brawlTrim = useMemo(() => {
     if (mode !== 'trim_brawl') return null;
-    return optimizeBrawlTo100(deck);
-  }, [deck, mode]);
+    return planDeckTrim(deck, locks);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deck, mode, locks, tagVersion]);
+
+  const toggleLock = (key: string) => {
+    setLocks((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      saveDeckLocks(deck.id, next);
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (mode !== 'improve_deck') return;
@@ -150,9 +169,20 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
 
   const handleApplyBrawlTrim = () => {
     if (!brawlTrim) return;
+    let cards = applyTrimCuts(deck, brawlTrim.cuts);
+    if (toSideboard) {
+      for (const cut of brawlTrim.cuts) {
+        if (cut.forced) continue;
+        const src = deck.cards.find((dc) => dc.section === 'main' && cardKey(dc.card) === cut.key);
+        if (!src) continue;
+        const sb = cards.find((dc) => dc.section === 'sideboard' && cardKey(dc.card) === cut.key);
+        if (sb) sb.count += cut.qty;
+        else cards = [...cards, { card: src.card, count: cut.qty, section: 'sideboard' }];
+      }
+    }
     onSaveDeck({
       ...deck,
-      cards: brawlTrim.trimmedCards,
+      cards,
       updatedAt: Date.now(),
     });
     onClose();
@@ -201,12 +231,12 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
             <div>
               <h3 className="text-sm font-bold text-white">
                 {mode === 'trim_brawl'
-                  ? 'Otimizar Brawl para 100 Cartas'
+                  ? `Cortar deck para ${brawlTrim?.target ?? 100} cartas`
                   : 'Melhorar / Otimizar Deck'}
               </h3>
               <p className="text-[11px] text-zinc-400">
                 {mode === 'trim_brawl'
-                  ? 'Ajusta cópias singleton, base de mana e curva para fechar exatamente 100 cartas.'
+                  ? 'Corta as cartas que menos contribuem e explica cada corte. Trave as que devem ficar.'
                   : 'Sugestões de substituição mantendo sinergia e curva de mana.'}
               </p>
             </div>
@@ -225,36 +255,80 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
             <>
               <div className="flex items-center justify-between bg-zinc-900/80 border border-white/[0.08] rounded-xl p-3 text-xs">
                 <span className="text-zinc-300">
-                  Total atual: <strong className="text-accent-300">{brawlTrim.totalBefore} cartas</strong>
+                  Total atual: <strong className="text-accent-300">{brawlTrim.total} cartas</strong>
                 </span>
                 <ArrowRight className="w-4 h-4 text-zinc-500" />
                 <span className="text-zinc-300">
-                  Após otimização: <strong className="text-emerald-400">{brawlTrim.totalAfter} cartas</strong>
+                  Após otimização: <strong className="text-emerald-400">{Math.min(brawlTrim.total, brawlTrim.target)} cartas</strong>
                 </span>
               </div>
 
+              <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={toSideboard}
+                  onChange={(e) => setToSideboard(e.target.checked)}
+                  className="accent-amber-400"
+                />
+                Mandar os cortes para o sideboard (para reconsiderar depois)
+              </label>
+
               <div className="space-y-2">
                 <div className="text-xs font-semibold text-zinc-300">
-                  Cartas removidas / ajustadas ({brawlTrim.removedCards.length}):
+                  Cortes sugeridos ({brawlTrim.cuts.reduce((s, c) => s + c.qty, 0)}):
                 </div>
-                {brawlTrim.removedCards.length === 0 ? (
-                  <p className="text-xs text-zinc-500">Nenhuma carta precisa ser removida.</p>
+                {brawlTrim.cuts.length === 0 ? (
+                  <p className="text-xs text-zinc-500">Nenhuma carta precisa sair.</p>
                 ) : (
-                  <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
-                    {brawlTrim.removedCards.map((item) => (
+                  <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
+                    {brawlTrim.cuts.map((item) => (
                       <div
-                        key={item.name}
-                        className="flex items-center justify-between px-3 py-2 bg-zinc-900/60 border border-white/[0.06] rounded-xl text-xs"
+                        key={item.key}
+                        className="flex items-start justify-between gap-3 px-3 py-2 bg-zinc-900/60 border border-white/[0.06] rounded-xl text-xs"
                       >
-                        <span className="font-medium text-zinc-200">
-                          -{item.removedQty}x {item.name}
-                        </span>
-                        <span className="text-[11px] text-zinc-400">{item.reason}</span>
+                        <div className="min-w-0">
+                          <div className="font-medium text-zinc-200">
+                            −{item.qty}× {item.name}
+                          </div>
+                          <div className="text-[11px] text-zinc-400">{item.reason}</div>
+                        </div>
+                        {!item.forced && (
+                          <button
+                            type="button"
+                            onClick={() => toggleLock(item.key)}
+                            className="shrink-0 flex items-center gap-1 px-2 py-1 rounded-lg border border-white/[0.08] text-[11px] text-zinc-300 hover:text-white hover:bg-zinc-800"
+                            title="Travar: esta carta não sai, outra é cortada no lugar"
+                          >
+                            <Lock className="w-3 h-3" /> Manter
+                          </button>
+                        )}
                       </div>
                     ))}
                   </div>
                 )}
               </div>
+
+              {locks.size > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-xs font-semibold text-zinc-300">Travadas ({locks.size}):</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {Array.from(locks).map((key) => {
+                      const dc = deck.cards.find((c) => cardKey(c.card) === key);
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => toggleLock(key)}
+                          className="flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 hover:bg-amber-500/20"
+                          title="Destravar"
+                        >
+                          <Unlock className="w-3 h-3" /> {dc?.card.name ?? key}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </>
           )}
 
@@ -378,7 +452,7 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
               className="px-4 py-2 rounded-xl text-xs font-bold bg-accent-400 hover:bg-accent-300 text-zinc-950 flex items-center gap-1.5 transition-colors"
             >
               <Save className="w-3.5 h-3.5" />
-              <span>Aplicar e Salvar (100 cartas)</span>
+              <span>Aplicar e Salvar ({brawlTrim?.target ?? 100} cartas)</span>
             </button>
           ) : (
             <button
