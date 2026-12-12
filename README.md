@@ -2,6 +2,20 @@
 
 A companion app for Magic: The Gathering players. Build and analyze decks, track your collection, plan wildcards, explore the lore, and sync your Arena data from your PC.
 
+## Screenshots
+
+| Explore Moxfield | Deck Guides |
+| --- | --- |
+| ![Explore Moxfield](docs/screenshots/explore.png) | ![Deck Guides](docs/screenshots/guides.png) |
+
+| Cards | Lore & Planeswalkers |
+| --- | --- |
+| ![Cards](docs/screenshots/cards.png) | ![Lore & Planeswalkers](docs/screenshots/lore.png) |
+
+## Download
+
+Android: grab the latest `MtgaTutor-vX.apk` from the [Releases page](https://github.com/Marco-arch/MtgaTutor/releases). Allow installation from unknown sources when Android asks.
+
 ## Features
 
 - **Deck analysis**: curve, mana base, card roles and legality checks, plus a deck trimmer and a deck forge.
@@ -60,4 +74,4 @@ The APK is written to `android/app/build/outputs/apk/debug/`.
 
 ## License
 
-No license has been chosen yet.
+This project is released under the [MIT License](LICENSE). The license covers the code only; card data, images and other Wizards of the Coast content are not covered by it.
