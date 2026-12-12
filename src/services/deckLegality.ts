@@ -422,6 +422,33 @@ export async function batchFetchScryfallCards(names: string[]): Promise<Map<stri
     }
   }
 
+  const fillFromOfflineDb = async () => {
+    const missingNames = toFetch.filter(
+      (n) => !result.has(normalizeDeckCardKey(n)) && !result.has(n.toLowerCase())
+    );
+    if (missingNames.length === 0) return;
+    const offlineMap = await getOfflineCardsBatch(missingNames).catch(() => new Map<string, Card>());
+    for (const [k, offCard] of offlineMap.entries()) {
+      const card = offCard as LegalCard;
+      const norm = normalizeDeckCardKey(card.name);
+      scryfallCardCache.set(card.name.toLowerCase(), card);
+      scryfallCardCache.set(norm, card);
+      result.set(k, card);
+      result.set(norm, card);
+      result.set(card.name.toLowerCase(), card);
+    }
+  };
+
+  // Banco offline primeiro: instantâneo e não gasta a cota da Scryfall (um 429 trava a API por 60 s).
+  await fillFromOfflineDb();
+  // Cartas do banco offline não têm legalities: essas ainda vão à rede.
+  const needsNetwork = toFetch.filter((n) => {
+    const c = result.get(normalizeDeckCardKey(n)) || result.get(n.toLowerCase());
+    return !c || !c.legalities;
+  });
+  toFetch.length = 0;
+  toFetch.push(...needsNetwork);
+
   const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
 
   if (!isOffline) {
@@ -472,21 +499,7 @@ export async function batchFetchScryfallCards(names: string[]): Promise<Map<stri
     }
   }
 
-  const missingNames = toFetch.filter(
-    (n) => !result.has(normalizeDeckCardKey(n)) && !result.has(n.toLowerCase())
-  );
-  if (missingNames.length > 0) {
-    const offlineMap = await getOfflineCardsBatch(missingNames).catch(() => new Map<string, Card>());
-    for (const [k, offCard] of offlineMap.entries()) {
-      const card = offCard as LegalCard;
-      const norm = normalizeDeckCardKey(card.name);
-      scryfallCardCache.set(card.name.toLowerCase(), card);
-      scryfallCardCache.set(norm, card);
-      result.set(k, card);
-      result.set(norm, card);
-      result.set(card.name.toLowerCase(), card);
-    }
-  }
+  await fillFromOfflineDb();
 
   return result;
 }
