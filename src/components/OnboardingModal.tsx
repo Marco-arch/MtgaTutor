@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, ArrowRight, Cloud, Compass, Library, Monitor, Sparkles, WifiOff, X } from 'lucide-react';
 import { useModalScrollLock } from '../hooks/useModalScrollLock';
+import { LanguageSegmented } from './LanguageSwitcher';
 
 const ONBOARDING_KEY = 'mtgatutor_onboarding_done_v1';
 
@@ -125,6 +126,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onClose }) => 
         </div>
 
         <div key={step} className="px-6 pt-5 pb-4">
+          {step === 0 && <LanguageSegmented className="mb-4" />}
           <div
             className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${current.tone} border border-white/10 flex items-center justify-center mb-4`}
           >

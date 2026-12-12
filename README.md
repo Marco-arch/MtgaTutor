@@ -4,13 +4,17 @@ A companion app for Magic: The Gathering players. Build and analyze decks, track
 
 ## Screenshots
 
-| Explore Moxfield | Deck Guides |
+| Explore Moxfield | Deck Forge |
 | --- | --- |
-| ![Explore Moxfield](docs/screenshots/explore.png) | ![Deck Guides](docs/screenshots/guides.png) |
+| ![Explore Moxfield decks with what you're missing](docs/screenshots/explore.png) | ![Deck Forge building a Brawl deck from your collection](docs/screenshots/forge.png) |
 
-| Cards | Lore & Planeswalkers |
+| Commanders (EDHREC) | Cards |
 | --- | --- |
-| ![Cards](docs/screenshots/cards.png) | ![Lore & Planeswalkers](docs/screenshots/lore.png) |
+| ![EDHREC commander rankings](docs/screenshots/commanders.png) | ![Card search with filters](docs/screenshots/cards.png) |
+
+| Deck Guides | Lore & Planeswalkers |
+| --- | --- |
+| ![Deck Guides](docs/screenshots/guides.png) | ![Multiverse Chronicles](docs/screenshots/lore.png) |
 
 ## Download
 
@@ -24,7 +28,7 @@ Android: grab the latest `MtgaTutor-vX.apk` from the [Releases page](https://git
 - **Explore and recommend**: browse popular Moxfield lists and EDHREC commanders, and get deck recommendations for your collection.
 - **Natural-language card search**: write queries like "cheap creatures" or "removal" instead of Scryfall syntax.
 - **Deck Guides** and **Multiverse Chronicles**: archetype explanations and the lore of the Magic multiverse.
-- **English and Portuguese**: switch the interface with the **EN/PT** button in the header.
+- **English and Portuguese**: pick the language on the welcome screen or from the language menu (globe icon) in the header.
 - **Android app**: the same app packaged with Capacitor.
 
 ## Sync with MTG Arena (optional)
