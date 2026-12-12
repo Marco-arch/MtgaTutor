@@ -406,6 +406,8 @@ export function compareDeckWithCollection(deck: Deck, collection: PlayerCollecti
     mythic: collection?.inventory.wcMythic ?? 0,
   };
 
+  const missingCommanders: string[] = [];
+
   for (const item of deck.cards) {
     const count = item.count;
     totalDeckCards += count;
@@ -422,6 +424,7 @@ export function compareDeckWithCollection(deck: Deck, collection: PlayerCollecti
 
     ownedDeckCards += applicableOwned;
     missingDeckCards += missing;
+    if (missing > 0 && item.section === 'commander') missingCommanders.push(item.card.name);
 
     if (missing > 0) {
       const rarity = item.card.rarity || 'common';
@@ -452,6 +455,7 @@ export function compareDeckWithCollection(deck: Deck, collection: PlayerCollecti
     missingByRarity,
     inventoryAvailable,
     canCraft,
+    missingCommanders,
     missingWildcards,
   };
 }

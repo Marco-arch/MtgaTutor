@@ -6,7 +6,7 @@ import {
   type MoxfieldDeckSummary,
 } from './moxfieldSearch';
 
-const REPORT_CACHE_KEY = 'mtgatutor_craft_reports_v1';
+const REPORT_CACHE_KEY = 'mtgatutor_craft_reports_v2';
 const MAX_CACHED_REPORTS = 400;
 
 interface StoredCraftCache {

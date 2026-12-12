@@ -10,7 +10,7 @@ A companion app for Magic: The Gathering players. Build and analyze decks, track
 | --- | --- |
 | [![Explore Moxfield decks with what you're missing](docs/screenshots/explore.png)](docs/screenshots/explore.png?raw=true) | [![Deck Forge building a Brawl deck from your collection](docs/screenshots/forge.png)](docs/screenshots/forge.png?raw=true) |
 
-| Commanders (EDHREC) | Cards |
+| Commanders (EDHREC) | Card Search |
 | --- | --- |
 | [![EDHREC commander rankings](docs/screenshots/commanders.png)](docs/screenshots/commanders.png?raw=true) | [![Card search with filters](docs/screenshots/cards.png)](docs/screenshots/cards.png?raw=true) |
 

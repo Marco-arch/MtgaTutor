@@ -16,6 +16,8 @@ export interface ScryfallFilterCriteria {
   cardName?: string;
   craftableOnly?: boolean;
   substitutableOnly?: boolean;
+  /** Decks em que só falta (essencialmente) o comandante. */
+  commanderMissingOnly?: boolean;
   easiestToCraft?: boolean;
   tags?: string[];
   textSearch?: string;

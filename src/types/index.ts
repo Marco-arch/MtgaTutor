@@ -148,6 +148,8 @@ export interface DeckCraftingReport {
     mythic: number;
   };
   canCraft: boolean;
+  /** Comandantes do deck que o jogador não possui (nome). */
+  missingCommanders?: string[];
   missingWildcards: {
     common: number;
     uncommon: number;

@@ -131,6 +131,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
   const [resolvedCards, setResolvedCards] = React.useState<Map<string, Card>>(new Map());
   const [pwCardsById, setPwCardsById] = React.useState<Record<string, Card[]>>({});
   const [loadingCards, setLoadingCards] = React.useState(false);
+  const attemptedNamesRef = React.useRef<Set<string>>(new Set());
 
   React.useEffect(() => {
     if (initialPlaneswalkerId) {
@@ -223,16 +224,20 @@ export const LoreView: React.FC<LoreViewProps> = ({
       });
     }
 
-    const missing = [...names].filter((n) => !resolvedCards.has(normalizeDeckCardKey(n)));
+    // Nomes já tentados não voltam à fila: sem isso, um nome não encontrado refazia a busca a cada atualização.
+    const missing = [...names].filter(
+      (n) => !resolvedCards.has(normalizeDeckCardKey(n)) && !attemptedNamesRef.current.has(n)
+    );
     if (missing.length === 0) return;
 
     let cancelled = false;
     const timer = setTimeout(() => {
       if (cancelled) return;
       setLoadingCards(true);
+      missing.forEach((n) => attemptedNamesRef.current.add(n));
       batchFetchScryfallCards(missing)
         .then((map) => {
-          if (cancelled) return;
+          // Mesmo se o efeito foi refeito, guarda o resultado (os nomes já constam como tentados).
           setResolvedCards((prev) => {
             const next = new Map(prev);
             for (const [k, v] of map.entries()) next.set(k, v);
