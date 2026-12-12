@@ -304,6 +304,7 @@ export function App() {
         colorOperator: filterCriteria.colorOperator || parsed.colorOperator || '<=',
         craftableOnly: filterCriteria.craftableOnly ?? parsed.craftableOnly,
         substitutableOnly: filterCriteria.substitutableOnly,
+        commanderMissingOnly: filterCriteria.commanderMissingOnly,
         easiestToCraft: filterCriteria.easiestToCraft,
         mechanic: filterCriteria.mechanic || parsed.mechanic,
         partnerOnly: filterCriteria.partnerOnly,
@@ -450,7 +451,8 @@ export function App() {
     const prioritizeFast = Boolean(
       effectiveCriteria.craftableOnly ||
         effectiveCriteria.easiestToCraft ||
-        effectiveCriteria.substitutableOnly
+        effectiveCriteria.substitutableOnly ||
+        effectiveCriteria.commanderMissingOnly
     );
 
     const cancel = startBackgroundCraftScan(
@@ -479,6 +481,7 @@ export function App() {
     effectiveCriteria.craftableOnly,
     effectiveCriteria.easiestToCraft,
     effectiveCriteria.substitutableOnly,
+    effectiveCriteria.commanderMissingOnly,
   ]);
 
   const checkedExploreCount = React.useMemo(() => {
@@ -531,8 +534,21 @@ export function App() {
         return ownedRatio >= 0.7 || rep.missingDeckCards <= 12;
       });
     }
+    if (effectiveCriteria.commanderMissingOnly && collection) {
+      // Comandante não possuído; do resto do deck o jogador tem >= 80% (ou faltam <= 10 cartas).
+      const othersMissing = (r: DeckCraftingReport) => r.missingDeckCards - (r.missingCommanders?.length ?? 0);
+      list = list
+        .filter((d) => {
+          const rep = craftReports[d.publicId];
+          if (!rep?.missingCommanders?.length || rep.totalDeckCards === 0) return false;
+          const others = rep.totalDeckCards - rep.missingCommanders.length;
+          const ownedOthers = others > 0 ? (others - othersMissing(rep)) / others : 0;
+          return ownedOthers >= 0.8 || othersMissing(rep) <= 10;
+        })
+        .sort((a, b) => othersMissing(craftReports[a.publicId]) - othersMissing(craftReports[b.publicId]));
+    }
     return list;
-  }, [moxfieldDecks, arenaOnly, moxfieldFallbackNotice, effectiveCriteria.format, effectiveCriteria.craftableOnly, effectiveCriteria.substitutableOnly, effectiveCriteria.easiestToCraft, collection, craftReports]);
+  }, [moxfieldDecks, arenaOnly, moxfieldFallbackNotice, effectiveCriteria.format, effectiveCriteria.craftableOnly, effectiveCriteria.substitutableOnly, effectiveCriteria.commanderMissingOnly, effectiveCriteria.easiestToCraft, collection, craftReports]);
 
   // Filter & sort saved local decks using dedicated MyDecksFilterCriteria
   const filteredLocalDecks = React.useMemo(() => {

@@ -116,6 +116,14 @@ export const MoxfieldDeckCard: React.FC<MoxfieldDeckCardProps> = ({
                 Craftável
               </span>
             )}
+            {craftingReport?.missingCommanders && craftingReport.missingCommanders.length > 0 && (
+              <span
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11px] font-semibold"
+                title="Você não possui o comandante deste deck"
+              >
+                Sem comandante
+              </span>
+            )}
             {craftingReport &&
               (craftingReport.missingWildcards.mythic > 0 ||
                 craftingReport.missingWildcards.rare > 0 ||

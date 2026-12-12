@@ -174,6 +174,7 @@ export const ScryfallFilterBar: React.FC<ScryfallFilterBarProps> = ({
       colorOperator: '=',
       craftableOnly: false,
       substitutableOnly: false,
+      commanderMissingOnly: false,
       easiestToCraft: false,
       mechanic: undefined,
       partnerOnly: false,
@@ -189,6 +190,7 @@ export const ScryfallFilterBar: React.FC<ScryfallFilterBarProps> = ({
     (criteria.colors && criteria.colors.length > 0) ||
     criteria.craftableOnly ||
     criteria.substitutableOnly ||
+    criteria.commanderMissingOnly ||
     criteria.easiestToCraft ||
     criteria.partnerOnly ||
     criteria.companionOnly ||
@@ -204,6 +206,7 @@ export const ScryfallFilterBar: React.FC<ScryfallFilterBarProps> = ({
     (criteria.colors?.length ?? 0) > 0,
     criteria.craftableOnly,
     criteria.substitutableOnly,
+    criteria.commanderMissingOnly,
     criteria.easiestToCraft,
     criteria.partnerOnly,
     criteria.companionOnly,
@@ -637,10 +640,10 @@ export const ScryfallFilterBar: React.FC<ScryfallFilterBarProps> = ({
           <button
             type="button"
             onClick={() =>
-              onChange({ ...criteria, craftableOnly: false, substitutableOnly: false })
+              onChange({ ...criteria, craftableOnly: false, substitutableOnly: false, commanderMissingOnly: false })
             }
             className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
-              !criteria.craftableOnly && !criteria.substitutableOnly
+              !criteria.craftableOnly && !criteria.substitutableOnly && !criteria.commanderMissingOnly
                 ? 'bg-zinc-800 text-white'
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
@@ -654,6 +657,7 @@ export const ScryfallFilterBar: React.FC<ScryfallFilterBarProps> = ({
                 ...criteria,
                 craftableOnly: !criteria.craftableOnly,
                 substitutableOnly: false,
+                commanderMissingOnly: false,
               })
             }
             className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
@@ -672,6 +676,7 @@ export const ScryfallFilterBar: React.FC<ScryfallFilterBarProps> = ({
                 ...criteria,
                 substitutableOnly: !criteria.substitutableOnly,
                 craftableOnly: false,
+                commanderMissingOnly: false,
               })
             }
             className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
@@ -682,6 +687,25 @@ export const ScryfallFilterBar: React.FC<ScryfallFilterBarProps> = ({
             title="Decks onde você já possui 70% ou mais das cartas (fáceis de fechar com substituições)"
           >
             Quase completos (≥70%)
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              onChange({
+                ...criteria,
+                commanderMissingOnly: !criteria.commanderMissingOnly,
+                craftableOnly: false,
+                substitutableOnly: false,
+              })
+            }
+            className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
+              criteria.commanderMissingOnly
+                ? 'bg-amber-500/20 text-amber-300 font-semibold'
+                : 'text-zinc-400 hover:text-zinc-200'
+            }`}
+            title="Decks em que você não tem o comandante, mas já tem quase todo o resto: crafte o comandante e monte"
+          >
+            Falta o comandante
           </button>
         </div>
       </div>
