@@ -24,7 +24,7 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="sticky top-0 z-30 bg-canvas/95 backdrop-blur-md border-b border-white/[0.08] shadow-[0_4px_20px_rgba(0,0,0,0.35)] pt-[env(safe-area-inset-top)]">
       <div className="px-2.5 sm:px-4 py-2.5 flex items-center justify-between gap-1.5 sm:gap-2">
         {/* Brand */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
           {onOpenMobileMenu && (
             <button
               type="button"
@@ -38,9 +38,10 @@ export const Header: React.FC<HeaderProps> = ({
           <img
             src="/app-icon.png"
             alt="MtgaTutor"
-            className="w-7 h-7 rounded-lg border border-white/[0.1] object-cover"
+            className="w-7 h-7 rounded-lg border border-white/[0.1] object-cover shrink-0"
           />
-          <h1 className="text-[15px] font-bold tracking-wide text-white">
+          {/* Em celular estreito o nome cede espaço: os botões da direita nunca podem ser cortados. */}
+          <h1 className="text-[15px] font-bold tracking-wide text-white truncate max-[440px]:hidden">
             Mtga<span className="text-accent-400">Tutor</span>
           </h1>
         </div>
