@@ -8,6 +8,7 @@ import { getDeckMatchStats } from '../services/matchHistoryStorage';
 import { Check, Trophy } from 'lucide-react';
 import { CardImage } from './CardImage';
 import { MtgaRarityIcon } from './MtgaCurrencyIcons';
+import { APP_LOCALE } from '../i18n/lang';
 
 interface DeckCardItemProps {
   deck: Deck;
@@ -157,7 +158,7 @@ export const DeckCardItem: React.FC<DeckCardItemProps> = ({
           )}
           {matchStats.lastPlayedIso && (
             <p className="text-[11px] text-accent-300/80 mt-0.5 truncate">
-              Jogado no Arena: {new Date(matchStats.lastPlayedIso).toLocaleDateString('pt-BR')}
+              Jogado no Arena: {new Date(matchStats.lastPlayedIso).toLocaleDateString(APP_LOCALE)}
               {matchStats.lastEventName ? ` (${matchStats.lastEventName})` : ''}
             </p>
           )}

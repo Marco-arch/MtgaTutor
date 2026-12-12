@@ -8,6 +8,7 @@ import {
 } from '../services/matchHistoryStorage';
 import { ManaIcon } from './ManaSymbols';
 import { Check, Plus, Swords, Trash2, Trophy } from 'lucide-react';
+import { APP_LOCALE } from '../i18n/lang';
 
 interface DeckMatchHistoryPanelProps {
   deck: Deck;
@@ -139,7 +140,7 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
           <div className="mt-1">
             <div className="text-sm font-bold text-zinc-100 truncate">
               {stats.lastPlayedIso
-                ? new Date(stats.lastPlayedIso).toLocaleDateString('pt-BR', {
+                ? new Date(stats.lastPlayedIso).toLocaleDateString(APP_LOCALE, {
                     day: '2-digit',
                     month: 'short',
                     year: 'numeric',
@@ -389,7 +390,7 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
 
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="text-[11px] text-zinc-500">
-                    {new Date(m.timestamp).toLocaleDateString('pt-BR', {
+                    {new Date(m.timestamp).toLocaleDateString(APP_LOCALE, {
                       day: '2-digit',
                       month: '2-digit',
                       hour: '2-digit',

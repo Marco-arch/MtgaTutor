@@ -1,0 +1,395 @@
+826	total cards
+827	Search favorite cards...
+828	Newest
+829	Commanders Only
+830	card
+831	No favorite cards yet
+832	Open any card in the Cards tab or in a deck and tap the heart icon to save it here.
+833	No favorite card matches the selected filters.
+834	Remove from favorites
+835	Can be Commander
+836	ALL
+837	All formats
+838	Historic Brawl / Competitive Brawl (100 cards)
+839	MTGA's unrestricted format
+840	Arena digital and paper sets
+841	Official rotating format
+842	Standard Brawl (60 cards)
+843	Faithful Pioneer without digital cards
+844	Digital format with rebalances
+845	Draft / Sealed (40+ cards)
+846	Open menu
+847	Vault Optimizer
+848	PC Sync / Collection
+849	Import
+850	Failed to import deck from Moxfield.
+851	New MTGA Deck
+852	Failed to process the deck text.
+853	Import or Create Deck
+854	Moxfield Link
+855	MTGA Text / List
+856	Deck Format
+857	Deck Name (Optional)
+858	Moxfield Deck URL
+859	Tip: you can also use the "MTGA Text" tab if you prefer to copy from Moxfield's Export button.
+860	Downloading cards and metadata...
+861	Importing cards from Scryfall...
+862	Import Deck from Moxfield
+863	Paste the MTGA export format or a card list
+864	Processing cards on Scryfall...
+865	Process and Create Deck
+866	You
+867	Life Counter & Counters
+868	Verified against sources
+869	Not verified
+870	Last checked:
+871	Multiverse Chronicles & Characters
+872	Voices, dilemmas, quotes and the living saga of Magic: The Gathering.
+873	Multiverse Lore sections
+874	Chronicles (
+875	Glossary (
+876	Card Lore
+877	Filter chapters or events (e.g. Phyrexia, Eldrazi, War of the Spark)...
+878	Search character by name, plane, dilemma or temperament (e.g. Tam, Jace, Liliana)...
+879	Search a Multiverse plane or faction (e.g. Ravnica, Kamigawa, Dimir)...
+880	Search a glossary term (e.g. Spark, Omenpaths, Sylex, Halo)...
+881	All ({0})
+882	Classic Era
+883	Post-Mending
+884	Multiverse Legend
+885	Multiverse Legends
+886	Active
+887	Sparkless (Legend)
+888	All Colors
+889	White (W)
+890	Blue (U)
+891	Black (B)
+892	Red (R)
+893	Green (G)
+894	All ({0})
+895	Cosmic Concept
+896	Artifact / Substance
+897	Artifacts & Substances
+898	Organization
+899	Organizations
+900	No chapter found for the current filters.
+901	Clear filters
+902	Saga Chapters (
+903	Chapter Chronicle
+904	Key Events in Order (
+905	Impact on the Multiverse:
+906	Protagonists of this Chapter
+907	Other Characters in the Arc
+908	Iconic Cards of the Arc
+909	Previous Chapter
+910	Next Chapter
+911	No character found for the current filters.
+912	Next character
+913	Open Dossier & Cards
+914	Hover the portraits below to preview or click to open the dossier.
+915	View dossier
+916	No plane found for "
+917	Clear search
+918	Active (Omenpaths)
+919	Cosmic Threat
+920	View card: {0}
+921	Factions & Regions
+922	No term found for the current filters.
+923	Related Card
+924	Back to Character Gallery
+925	Timeline Appearances (
+926	Why:
+927	Echoes & Quotes on Cards
+928	All Cards of
+929	=
+930	=
+931	=
+932	=
+933	=
+934	=
+935	=
+936	Colorless (C)
+937	Commanders
+938	Favorites
+939	Life
+940	Main navigation
+941	More
+942	Choose up to
+943	shortcuts. "More" always stays at the end.
+944	Move left
+945	Move right
+946	Remove from bar
+947	Bar full: remove a shortcut to swap
+948	Restore default
+949	Historic
+950	by
+951	Craftable
+952	Gold
+953	Constructed:
+954	Search saved deck, commander or card...
+955	Format: All
+956	Format: Brawl
+957	Format: Standard Brawl
+958	Format: Standard
+959	Format: Timeless
+960	Format: Historic
+961	Format: Pioneer / Explorer
+962	Format: Alchemy
+963	Format: Commander (Paper)
+964	Format: Modern (Paper)
+965	Format: Legacy (Paper)
+966	Format: Pauper (Paper)
+967	Filter saved decks by format
+968	Sort: Recently saved
+969	Sort: Name (A–Z)
+970	Sort: Most complete
+971	Sort my decks
+972	Shows decks you can already build with your cards and wildcards
+973	Craftable Now
+974	Welcome to MtgaTutor
+975	Your MTG Arena assistant: decks, collection, wildcards and lore in one place.
+976	Find Moxfield decks and see how much you're missing to build each one.
+977	Track your collection and each set's progress, just like in Arena.
+978	Learn where to spend wildcards and gold to complete your decks.
+979	Bring your collection from the PC
+980	The app reads your collection straight from the MTG Arena installed on your computer.
+981	In Arena on PC: Options → Account → enable "Detailed Logs (Plugin Support)".
+982	In the pc-sync folder, run Iniciar-Sync.bat. It shows an IP (e.g. 192.168.0.10:4747).
+983	On the phone, on the same Wi-Fi network, go to Sync & Offline and enter that IP.
+984	Collection, wildcards, decks and matches arrive at once. After that just tap Update.
+985	Works offline
+986	Download the card catalog and images once and use the app anywhere.
+987	In Sync & Offline, choose the image quality and download the package.
+988	The app shows the estimated size before starting the download.
+989	Where to start
+990	Everything is in the side menu (on the phone, in the bottom bar and under "More").
+991	Explore: popular decks, filtered by what you already own.
+992	Collection: your cards, advanced filters and progress by set.
+993	You can replay this tour in Tools → App tour.
+994	Step {0} of {1}
+995	Go to step {0}
+996	Open Sync & Offline now
+997	Back
+998	Sync
+999	Next
+1000	You own {0}x in your collection
+1001	Card missing from your collection
+1002	Turn-by-Turn Playtest (Goldfish)
+1003	Turn
+1004	• Lands in deck:
+1005	% • Library:
+1006	Next Turn
+1007	Draw
+1008	Scry 1
+1009	New Game
+1010	Free Mana:
+1011	Available
+1012	Graveyard (
+1013	Exile (
+1014	London Mulligan: tap
+1015	card(s) from your hand to put on the bottom of your library.
+1016	Scry 1:
+1017	Choose whether to keep this card on top or put it on the bottom of your library.
+1018	View
+1019	Keep on Top
+1020	Send to Bottom
+1021	Graveyard
+1022	Exile
+1023	No cards in this zone.
+1024	Hand
+1025	Command Zone
+1026	Battlefield — Permanents (
+1027	Tap a card to tap/untap • Tap "Actions" to move/add counters
+1028	No creature, artifact, enchantment or planeswalker on the battlefield.
+1029	Close actions
+1030	Actions
+1031	Exile
+1032	Lands (
+1033	Tap a land to tap/untap for mana
+1034	No lands on the battlefield yet.
+1035	Send to graveyard (Fetch/Sacrifice)
+1036	Your Hand (
+1037	Put {0} card(s) on the bottom
+1038	Tap a card to put it onto the battlefield / cast it
+1039	Empty hand — click
+1040	or
+1041	As a Land
+1042	Last action:
+1043	Remove commander
+1044	Commander (e.g. Nadu, Rusko, Kinnan)...
+1045	Most liked
+1046	Most viewed
+1047	Fewest wildcards missing
+1048	Sorting
+1049	Deck theme
+1050	Clear Companion / Partner
+1051	Decks you can already build 100% right now with your cards + wildcards
+1052	Decks where you already own 70% or more of the cards (easy to finish with substitutions)
+1053	of {0}+
+1054	Free-Text Search
+1055	Type any word or phrase to search names, titles, types, rules text, sets and keywords.
+1056	word or "exact phrase"
+1057	Finds cards with the term in their name, type or rules text
+1058	=
+1059	Requires both terms to appear on the card
+1060	Returns cards matching either criterion
+1061	Excludes cards with that term or filter
+1062	Layout and Special Cards
+1063	Filter double-faced, transforming, adventure, saga or commander cards using the same commands as Scryfall.
+1064	Cards that transform (e.g. Fable, Dion, Jin-Gitaxias)
+1065	Any double-faced or Modal DFC card (land on the back)
+1066	Legendary creatures, planeswalkers or cards eligible as commander
+1067	Sagas, Adventures or Split Cards
+1068	Commanders with Partner or cards with Companion
+1069	Blue cards that transform (combined examples)
+1070	Type, Rules Text and Keywords
+1071	Search by card type, ability text or a specific keyword.
+1072	Filters by type or subtype (creature, dragon, equipment, etc.)
+1073	Searches the card's official rules text
+1074	=
+1075	Search by keyword (flying, haste, ward, heist, etc.)
+1076	Colors, Identity and Mana Cost
+1077	Combine exact colors, Brawl/Commander identity and mana value.
+1078	Card colors (w, u, b, r, g, c or a guild name like dimir)
+1079	Compatible color identity (ideal for building Brawl)
+1080	Mana value (supports =, <, <=, >, >=)
+1081	Creature Power and Toughness
+1082	Rarity, Set, Format and Quantity
+1083	Filter by rarity, set code, legal format or quantity in your collection.
+1084	Rarity (common, uncommon, rare, mythic)
+1085	Set code (e.g. fin, dsk, blb, mh3)
+1086	Format legality (standard, brawl, historic, timeless, alchemy)
+1087	Number of copies in your collection (e.g. qty>=4 for a playset)
+1088	Smart Search Guide (Scryfall Standard)
+1089	Every card search bar supports both free-text search and smart Scryfall-style operators. Click any example to try it now.
+1090	Official Scryfall Documentation
+1091	Try "{0}" in My Collection
+1092	Try "{0}" in the Cards tab
+1093	Couldn't list sets (no connection?).
+1094	Failed to load the set.
+1095	Set impact on your decks
+1096	Each new card is compared with the weakest ones in each deck.
+1097	Reading the cards of
+1098	has no cards on Arena.
+1099	cards worth testing in
+1100	The other {0} hold steady.
+1101	No suggested changes
+1102	My Library
+1103	Favorite Cards
+1104	Universe & Strategy
+1105	Account Dashboard
+1106	Life Counter
+1107	Search Guide
+1108	App tour
+1109	MTGA Mode (Digital): Arena formats and cards only
+1110	General Mode (Paper + Arena): includes Commander, Modern, Legacy and Pauper
+1111	MTGA Mode (Digital)
+1112	General Mode (Paper)
+1113	Find out which set gives the most Vault % per pack opened
+1114	Collection not synced
+1115	Sync your
+1116	with the PC so we can analyze your 4x copies of commons and uncommons in each set.
+1117	Current Vault Progress
+1118	Each 5th Common copy gives +0.1% and Uncommon gives +0.3% (theoretical max of 1.10% per booster).
+1119	Analyzing sets on Scryfall (
+1120	Vault ready!
+1121	per pack
+1122	To calculate which wildcards unlock the most decks for your account, connect or import your MTG Arena collection.
+1123	Wildcard Planner (Wildcard ROI)
+1124	Cross-checks your
+1125	, favorite cards and Tier 1 Meta lists to point out the highest-return crafts.
+1126	Your Wildcards:
+1127	Mythic Wildcards
+1128	Search card, type or deck...
+1129	All Rarities
+1130	All Categories
+1131	=
+1132	Dual Lands & Mana
+1133	Staples (Ramp / Draw / Removal)
+1134	Commanders & Synergy
+1135	Have Wildcard Now
+1136	Unlocks My Deck
+1137	cards ranked by return per wildcard
+1138	No missing card found with the selected filters.
+1139	Wildcard Available
+1140	No wildcard
+1141	today
+1142	Missing in
+1143	of your decks
+1144	of your decks
+1145	Open {0} ({1}% complete)
+1146	more
+3300	{0}Adapted to your collection ({1} swaps): {2}{3}
+3301	Scryfall Synergy
+3302	No cards for "{0}"
+3303	Multiple planes (invasion)
+3304	Multiple planes (post-invasion)
+3305	Core Set: gathers cards from many planes, no single plane
+3306	Masters set: reprints from many planes
+3307	Humor set (Un-set), outside the official story
+3308	Special draft set, with cards from many planes
+3309	Introductory product, no single plane
+3310	Box set, with cards from many planes
+3311	Reprint set
+3312	Reprint deck
+3313	Collectible item, outside the story
+3314	Promo, no plane of its own
+3315	Commander set, with cards from many planes
+3316	Multiple planes (Multiverse)
+3317	Universes Beyond: crossover from outside Magic, no Multiverse plane
+3318	This set's plane wasn't found in the app or on MTG Wiki
+3319	Translation unavailable
+3320	type
+3321	Board wipe
+3322	Destroy
+3323	Area damage
+3324	Sacrifice
+3325	Bounce to hand
+3326	Opponent's only
+3327	Spot removal
+3328	Artifact/Enchantment
+3329	Damage
+3330	Sacrifice (edict)
+3331	Instant speed
+3332	Counterspell
+3333	Counters any spell
+3334	Ramp / acceleration
+3335	Fetches/puts a land
+3336	Mana rock
+3337	Mana dork
+3338	Cost reduction
+3339	Draw / advantage
+3340	Straight draw
+3341	Exile and play
+3342	Draw and discard
+3343	Look at the top and take
+3344	Any card
+3345	Specific type
+3346	To hand
+3347	Straight to the battlefield
+3348	Protection
+3349	Indestructible
+3350	Protection from
+3351	Phase/Blink
+3352	Protects the team
+3353	Recursion / reanimation
+3354	Recursion
+3355	Reanimate to the battlefield
+3356	Returns to hand
+3357	Creature tokens
+3358	Sacrifice (outlet)
+3359	No mana cost
+3360	Lifegain
+3361	Fixing (2+ colors)
+3362	Utility
+3363	Mono-color/colorless
+3364	=
+3365	=
+3366	=
+3367	=
+3368	=
+3369	Board Wipe
+3370	Counterspell
+3371	Spot Removal
+3372	Ramp / Mana Acceleration
+3373	Card Draw (Card Advantage)

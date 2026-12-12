@@ -1,0 +1,394 @@
+3374	Land / Mana Fixing
+3375	=
+3376	Similar Land
+3377	Graveyard Interaction
+3378	=
+3379	Discard / Disruption
+3380	=
+3381	Token Maker
+3382	=
+3383	You already have {0}×
+3384	Same type
+3385	Common (cheap)
+3386	GitHub error ({0}). Check that the token has the "gist" permission.
+3387	Set up a GitHub Token ("gist" permission) before uploading.
+3388	MtgaTutor Private Sync (Collection and Decks)
+3389	Failed to save to GitHub Gist ({0}).
+3390	Set up a GitHub Token ("gist" permission) before syncing.
+3391	Failed to read GitHub Gist ({0}).
+3392	=
+3393	=
+3394	Failed to save collection to localStorage even after clearing cache:
+3395	Failed to save collection to localStorage:
+3396	Failed to read collection from localStorage:
+3397	Failed to clear collection:
+3398	Invalid response from MtgaTutor PC Sync.
+3399	MTGA Player
+3400	Server responded with error {0}
+3401	Timed out. Check that the PC and phone are on the same Wi-Fi and that the MtgaTutor-Sync script is open.
+3402	Couldn't connect to PC Sync.
+3403	Top Cards
+3404	New Cards
+3405	Rarely played
+3406	Rarely seen
+3407	=
+3408	=
+3409	=
+3410	=
+3411	=
+3412	EDHREC Synergy
+3413	{0}-card deck built with real EDHREC synergies filtered for MTG Arena and balanced to your collection.
+3414	{0}-card deck built from synergies and functional roles valid on MTG Arena.
+3415	60-card deck ({0}) built around {1}, with consistent playsets and a balanced mana base.
+3416	New Deck #{0}
+3417	Created while exploring cards
+3418	set as Commander
+3419	added to the deck
+3420	{0} removed from "{1}"
+3421	Land replaced by a dual/utility land from your collection
+3422	Illegal land replacement
+3423	Land replaced by a compatible basic
+3424	Illegal land replaced
+3425	Equivalent card in the format
+3426	Illegal card swapped ({0})
+3427	**Format:** `{0}` • **Cards:** {1} • **Avg CMC:** {2}{3}
+3428	**Commander:** {0}
+3429	**Spells ({0})**
+3430	**Lands ({0})**
+3431	Plains
+3432	Swamp
+3433	Not legal in Brawl
+3434	Choose a commander first
+3435	Outside color identity
+3436	{0} added to the Forge deck
+3437	Already in the deck (singleton)
+3438	Built in the Deck Forge from your collection
+3439	=
+3440	=
+3441	=
+3442	The backup file doesn't contain a valid deck list.
+3443	draw
+3444	removal
+3445	board wipes
+3446	counterspells
+3447	protection
+3448	recursion
+3449	card not found on Scryfall/Arena (wrong name or not on Arena)
+3450	already {0} {1} (ideal up to {2})
+3451	not part of the plan ({0}) and fills no basic role
+3452	fills no basic role (ramp, draw, removal, protection)
+3453	cost {0} is high for the curve (average {1})
+3454	cost {0} weighs on an already high curve (average {1})
+3455	sacrifice
+3456	lifegain
+3457	recursion
+3458	Among the cards that contribute least to the deck's plan.
+3459	Singleton format: only 1 copy.
+3460	Maximum of 4 copies.
+3461	Lands above ideal ({0} for {1} cards).
+3462	Limit of {0} cards.
+3463	Graveyard / Reanimator
+3464	Deck has no commander set.
+3465	Invalid count: {0} cards (expected {1}).
+3466	Not enough cards: {0} (minimum 60).
+3467	Bloated deck ({0} cards; ideal 60).
+3468	{0}: {1} copies (maximum {2} in this format).
+3469	{0} card(s) outside the commander's color identity.
+3470	{0} card(s) banned or unavailable in the format.
+3471	Unusual land ratio ({0} of {1}).
+3472	Few {0} mana sources ({1} sources for {2} symbols).
+3473	Invalid backup file.
+3474	Davriel's Offers
+3475	On the −2 the game shows 3 random offers out of these 8; you choose 1.
+3476	You draw three cards.
+3477	Conjure a Manor Guardian card into your hand.
+3478	Return two random creature cards from your graveyard to your hand. They perpetually get +1/+1.
+3479	Return a random creature card with the greatest mana value among cards in your graveyard to the battlefield.
+3480	You get an emblem with "Creatures you control get +2/+0."
+3481	You get an emblem with "Spells you cast cost {B} less to cast."
+3482	You get an emblem with "Davriel planeswalkers you control have '+2: Draw a card.'"
+3483	You get an emblem with "Whenever you draw a card, you gain 2 life."
+3484	Davriel's Conditions
+3485	After the offer, the game shows 3 random conditions out of these 8; you accept 1.
+3486	You lose 6 life.
+3487	Exile two cards from your hand. If fewer than two cards were exiled this way, each opponent draws cards equal to the difference.
+3488	Each creature you don't control perpetually gets +1/+1.
+3489	You get an emblem with "Creatures you control get −1/−0."
+3490	You get an emblem with "Spells you cast cost {B} more to cast."
+3491	You get an emblem with "Whenever you draw a card, exile the top two cards of your library."
+3492	You get an emblem with "At the beginning of your upkeep, you lose 1 life for each creature you control."
+3493	Digital mechanic: the change follows the card in any zone (hand, graveyard, exile, library) until the end of the game — it doesn't go away when the card changes zones.
+3494	Seek
+3495	Digital mechanic: puts a RANDOM card from your library that matches the criterion into your hand. It doesn't reveal, doesn't shuffle and isn't your choice. If there's no valid card, nothing happens.
+3496	Digital mechanic: creates a card out of nowhere in the given zone (hand, library, battlefield). It's a real card (not a token) and works like any other, but it isn't part of your collection.
+3497	Spellbook
+3498	Digital mechanic: "draft from the spellbook" shows 3 random cards from the card's fixed list; you choose 1. The full list appears in the Spellbook section below.
+3499	Digital mechanic (Alchemy: Baldur's Gate): pay the cost and discard a card to perpetually turn the creature into a new version based on the discarded card's color (a land counts as its basic type's color). Sorcery speed only, once per creature. There are 5 versions, one per color, each with its own text: they appear in the related cards below.
+3500	Digital mechanic: the card starts with the "starting intensity" value printed on it. "Intensify" perpetually increases that value, in any zone; the card text says whether the increase applies only to it or to other cards too (for example, ones you own with the same name).
+3501	Boon
+3502	Digital mechanic: you get a triggered ability that lives outside the battlefield (in the command zone). With a one-time boon, it triggers once when the condition happens and then goes away. Your opponent can't remove it.
+3503	Digital mechanic: perpetually adds the given mana cost and text to the card (it costs more and gains the ability in any zone).
+3504	Digital mechanic: look at 3 random nonland cards from an opponent's library and exile one face down; you may cast it while it's exiled, spending mana as though it were mana of any type.
+3505	Digital mechanic: when the creature attacks (if it's not a token), conjure a copy of it into your hand; then both lose Double Team.
+3506	Venture into the dungeon
+3507	You choose a dungeon (a card that stays outside your deck) and advance one room at a time; each room has an effect, and at forks you choose the path. Lost Mine of Phandelver has 4 levels, Dungeon of the Mad Mage has 7 and Tomb of Annihilation is the shortest (minimum path of 3 rooms) and most punishing. Leaving the last room completes the dungeon, which some cards reward. The 3 dungeons appear in the related cards below.
+3508	Whoever has the initiative ventures into the Undercity upon taking it and at the beginning of their upkeep. If a player deals combat damage to you, they take the initiative.
+3509	The monarch draws 1 extra card at their end step. Whoever deals combat damage to the monarch becomes the new monarch.
+3510	The Ring tempts you
+3511	Choose a creature as your Ring-bearer; the Ring emblem gains a level each time you're tempted (4 levels): legendary and can't be blocked by greater power → loot when attacking → blocking opponent sacrifices at end of combat → each opponent loses 3 life when it deals damage.
+3512	Day / Night
+3513	If it's day and the active player casts no spells during their turn, it becomes night next turn. If it's night and the active player casts 2+ spells in a turn, it becomes day. Daybound/nightbound cards transform accordingly.
+3514	You get speed 1. Once per turn, when you make an opponent lose life during your turn, your speed goes up by 1 (max 4). "Max speed" abilities only turn on at speed 4, and it never goes down.
+3515	Emblems live in the command zone: they can't be destroyed, removed or copied and last the whole game.
+3516	Singleton format ({0}) allows only 1 copy (found {1}).
+3517	Alchemy rebalanced card (A-) not allowed in {0}.
+3518	Banned in the {0} format.
+3519	Not legal in the {0} format.
+3520	Deck with {0} lands (recommended {1}–{2} for average CMC {3}). Risk of mana screw.
+3521	Deck with {0} lands (above {1} for average CMC {2}). May suffer from flood.
+3522	{0} of {1} lands ({2}%) enter tapped — may delay your curve by 1 turn.
+3523	Color {0}: {1} sources give only {2}% chance for {3} on Turn {4} (ideal: ~{5} sources).
+3524	vs Aggro / Fast Creatures
+3525	Mono Red, Boros, Gruul and low-curve decks
+3526	Little interaction at CMC ≤ 2 or sweepers to hold turns 1–3.
+3527	Few answers against control spells (discard, counterspells or threats with Flash/Ward).
+3528	vs Graveyard / Reanimator
+3529	Self-Mill, Reanimate and Escape decks
+3530	No graveyard exile card detected (e.g. Rest in Peace, Soul-Guide Lantern, Bojuka Bog).
+3531	Value engines, Auras, Shrines and Mana rocks
+3532	Little removal for noncreature permanents (artifacts/enchantments).
+3533	The most dominant Competitive Brawl deck on MTG Arena. Ramp and explosive draws with Shuko, greaves and zero-target spells.
+3534	=
+3535	Pure green power in Arena Brawl. Doubles lands on ETB, generating infinite mana for Ulamog, Craterhoof and Portal to Phyrexia.
+3536	=
+3537	Brutal nonland mana acceleration. Puts gigantic creatures from the library straight onto the battlefield for just 7 mana.
+3538	=
+3539	Makes Midnight Clock on ETB, speeds up draws, drains the opponent's life with 1-cost spells and controls with surgical removal.
+3540	Absurd turn-1 pressure, treasures on every attack and stealing cards off the opponent's top. Wins before control stabilizes.
+3541	Draw 5 to 8 cards when casting the commander. Access to Magic's best 4-color spells and removal.
+3542	The most powerful combo deck in Timeless on MTGA. Puts out Omniscience on turn 2 or 3 with Dark Ritual and Show and Tell.
+3543	The fastest and most efficient deck in Standard on MTG Arena. Slickshot Show-Off and Monstrous Rage close games on turn 3.
+3544	Invalid Moxfield URL. Example: https://www.moxfield.com/decks/x1Y2z3...
+3545	Moxfield temporarily limited searches (429). Wait ~30s and tap Try again.
+3546	Couldn't connect to Moxfield right now.
+3547	Untitled deck
+3548	No lists in Arena formats — showing Commander (EDH) decks from Moxfield.
+3549	No Competitive Brawl lists — showing Casual Brawl decks.
+3550	Commander has no Brawl lists — showing Commander (EDH) decks from Moxfield.
+3551	Moxfield request limit reached (429).
+3552	Failed to load the full decklist from Moxfield.
+3553	Moxfield Deck
+3554	Damage dealt to creatures by this source is dealt in the form of -1/-1 counters.
+3555	Lets you discard the card by paying the cost to search for a Wizard in your deck.
+3556	Look at cards from the top of your library and choose to leave them on top or put them on the bottom.
+3557	Look at cards from the top and choose to keep them on top or put them into the graveyard.
+3558	Discard the card by paying the given cost to draw a new card.
+3559	Lets you cast the spell again straight from the graveyard by paying the Flashback cost.
+3560	Optional additional cost when casting that unlocks a bonus effect.
+3561	Your creatures can be tapped to help pay the spell's mana cost.
+3562	Lets you exile cards from your graveyard to pay generic mana in the spell's cost.
+3563	If discarded, lets you cast it from exile for its Madness cost.
+3564	When cast, exile cards from the top until you hit a cheaper spell to cast for free.
+3565	Reduces the spell's cost for each permanent of the given type you control.
+3566	Gets +1/+1 until end of turn whenever you cast a noncreature spell.
+3567	Requires the opponent to pay an extra cost when targeting this permanent, or the spell is countered.
+3568	Exile cards from the top until you hit a spell with equal or lower cost to cast for free or put into your hand.
+3569	Reveal the top: if it's a land it goes to your hand; otherwise put a +1/+1 counter and you may put it into the graveyard.
+3570	Draw a card and discard one; if you discard a nonland, put a +1/+1 counter.
+3571	Gives the player poison counters in addition to combat damage.
+3572	Exile the card by paying its Plot cost to cast it for free on a later turn.
+3573	Lets you tap creatures (adding up power) to activate the Mount's bonus when attacking.
+3574	Additional cost that creates a 1/1 token copy of the creature when it enters.
+3575	Lets you exile 3 cards from your graveyard or sacrifice a Food to activate effects.
+3576	Enters cheaper with time counters as an enchantment until it becomes a creature.
+3577	Look at the top 2 cards, put one face down as a 2/2 creature and the other into the graveyard.
+3578	Turns on a bonus when there are 4 or more card types in your graveyard.
+3579	Turns on a bonus when there are 7 or more cards in your graveyard.
+3580	Triggers effects based on the number of permanents in your graveyard.
+3581	Scales effects with the number of basic land types you control.
+3582	Turns on bonus effects if a permanent of yours left the battlefield this turn.
+3583	Turns on a bonus if you attacked with a creature this turn.
+3584	Attach the equipment to a creature of yours by paying the cost (sorcery speed).
+3585	Merges the creature with a non-Human on the battlefield, combining all abilities.
+3586	Swap an unblocked attacker for the card in your hand by paying the Ninjutsu cost.
+3587	Lets you cast the creature face down as a 2/2 for {3} and turn it face up later.
+3588	Lets you cast it face down as a 2/2 with Ward {2} for {3} and reveal it later.
+3589	When it dies with no -1/-1 counters, it returns to the battlefield with a -1/-1 counter.
+3590	When it dies with no +1/+1 counters, it returns to the battlefield with a +1/+1 counter.
+3591	Lets you replace a draw by milling cards from the top to get this one back from the graveyard.
+3592	Cast for a lower cost just for the enter effect, sacrificing it right after.
+3593	When casting spells, you may pay {W/B} to drain 1 life from each opponent.
+3594	Whenever a creature of yours attacks alone, it gets +1/+1 until end of turn.
+3595	Copies the spell for each other spell cast before it this turn.
+3596	Can only be blocked by creatures with Flying or Reach.
+3597	Deals combat damage before creatures without First Strike.
+3598	Deals combat damage twice (in the First Strike step and the normal one).
+3599	Any amount of damage dealt to a creature is enough to destroy it.
+3600	Damage dealt by this card also makes you gain that much life.
+3601	Excess damage beyond the blockers' toughness goes through to the defending player.
+3602	Can attack and use tap abilities the same turn it enters the battlefield.
+3603	Can't be the target of spells or abilities your opponents control.
+3604	Can't be destroyed by damage or by effects that say "destroy".
+3605	Can only be blocked by two or more creatures at once.
+3606	Attacks without tapping, staying available to block afterwards.
+3607	Can be cast any time you could cast an instant.
+3608	Lets it block creatures with Flying.
+3609	Creatures with Defender can't attack.
+3610	Lets you tap creatures with total power equal to or greater than the value to turn the Vehicle into a creature.
+3611	Puts +1/+1 counters on the creature if it doesn't have any yet.
+3612	Creates or grows an army token by stacking +1/+1 counters.
+3613	Lets you sacrifice an artifact, enchantment or token when casting to get a bonus.
+3614	Exile materials from the battlefield or graveyard to transform the permanent into its stronger face.
+3615	Lets you cast the transformed card straight from the graveyard.
+3616	Lets you cast it from the graveyard by exiling other cards from your own graveyard.
+3617	Pay {2} to exile it face down from your hand and cast it cheaper on later turns.
+3618	Lets you fetch a Lesson from outside the game or discard to draw a card.
+3619	Lets you cast a giant artifact for a lower cost with reduced stats.
+3620	Additional cost that can be paid multiple times to create token copies of the creature.
+3621	Returns the creature from the graveyard with Haste for one turn before exiling it.
+3622	Puts a card face down as a 2/2 creature with Ward {2}.
+3623	Arena digital mechanic that creates real cards directly in your hand, deck or battlefield.
+3624	Arena digital mechanic that randomly fetches a card from your deck matching the criteria.
+3625	Arena digital mechanic that permanently increases a card's counter during the game.
+3626	Cards that put or interact with +1/+1 counters on creatures.
+3627	Cards that spread or exploit -1/-1 counters to weaken creatures.
+3628	=
+3629	Strategies focused on making lots of creature tokens and go-wide effects.
+3630	Making and sacrificing Treasure tokens for mana and artifact synergy.
+3631	Food tokens for lifegain, sacrifice and ongoing value.
+3632	Investigate and Clue tokens to draw cards and make artifacts.
+3633	Blood tokens to filter your hand (discard/draw) and artifact synergy.
+3634	Sacrifices your own creatures to drain opponents and generate value.
+3635	Exiles and returns permanents to repeat enter-the-battlefield (ETB) effects.
+3636	Triggers powerful abilities every time a land enters the battlefield.
+3637	Focused on casting and copying lots of instants and sorceries.
+3638	Powers up a single creature (usually the Commander) with equipment.
+3639	Enchantments that protect or power up creatures and draw cards on entry.
+3640	Broad synergy with enchantments, constellation and cost reduction.
+3641	Decks built around artifacts, affinity, cost reduction and recursion.
+3642	Uses several Planeswalkers protected by removal and loyalty proliferation.
+3643	Fills the graveyard to reanimate big creatures or play cards from the graveyard.
+3644	Mills cards from libraries (yours or opponents') to win or fuel the graveyard.
+3645	Gains life continuously to trigger payoffs and counters.
+3646	Controls the game by countering key spells and answering threats.
+3647	Focus on spot removal and board wipes.
+3648	Fast direct damage to creatures and players to close the game early.
+3649	Forces opponents to discard or uses your own discard to gain advantage.
+3650	=
+3651	Accelerates mana to cast high-cost bombs ahead of schedule.
+3652	Constant card draw or effects that make everyone discard and draw new hands.
+3653	Tutors specific cards straight from the library for more consistency.
+3654	Takes extra turns in a row to build a decisive advantage.
+3655	Adds extra combat phases in the same turn to multiply damage.
+3656	Multiplies counters (+1/+1, loyalty, poison, energy) already in play.
+3657	Makes and spends the player's Energy counters for special abilities.
+3658	Wins by giving opponents 10 poison counters directly.
+3659	Casts many spells in the same turn to copy effects with Storm.
+3660	Synergy with Vehicles and the creatures that crew them.
+3661	Saga enchantments that advance chapters and manipulate lore counters.
+3662	Rewards casting legendary spells, artifacts and sagas.
+3663	Deals continuous damage or life loss to all opponents.
+3664	Gives resources/draws to the whole table while benefiting most from it.
+3665	Restricts opponents' mana, attacks or spells to slow the game down.
+3666	=
+3667	Makes copies of the best creatures or permanents on the battlefield.
+3668	Uses Snow permanents and mana for exclusive effects.
+3669	Arena digital mechanic that exiles options from the opponent's deck for you to cast.
+3670	=
+3671	Digital cards that let you draft a card from their own spellbook.
+3672	=
+3673	=
+3674	=
+3675	=
+3676	2 to 4 lands with the deck's main colors.
+3677	At least 1 Turn 1 or Turn 2 play to pressure early.
+3678	At least 1 play by Turn 3 so you don't lose tempo.
+3679	Hand with 2 lands + 1 Ramp piece (speeds up the commander/curve).
+3680	1 cheap removal or counterspell if you're behind (On the Draw).
+3681	0–1 land (even with cheap spells, the risk of getting stuck is high).
+3682	5+ lands with no card draw or cheap commander.
+3683	Lands that produce none of the colors of the cards in hand.
+3684	No ramp or action on turns 1–3 (your commander {0} costs {1}).
+3685	=
+3686	IndexedDB unavailable in this environment.
+3687	Failed to open IndexedDB.
+3688	Failed to query Scryfall Bulk Data ({0})
+3689	Bulk Data URL not found.
+3690	Checking catalog version on Scryfall...
+3691	Catalog is already up to date ({0} cards).
+3692	Downloading the Scryfall database to filter MTG Arena cards...
+3693	Downloading the full global Scryfall database...
+3694	Failed to download catalog ({0})
+3695	Decompressing and processing cards...
+3696	Gzip decompression isn't supported in this WebView.
+3697	Saving {0} of {1} cards offline...
+3698	Offline catalog saved ({0} cards).
+3699	{0} is already 100% installed and up to date!
+3700	{0} ready ({1} cards • {2} imgs).
+3701	Preparing download of {0} images ({1})...
+3702	Offline images done ({0} saved).
+3703	Includes Breaking News cards (OTP)
+3704	Includes The Big Score cards (BIG)
+3705	Includes Retro Artifacts (BRR)
+3706	=
+3707	Set {0}
+3708	Game started — Turn 1 (7 cards in hand).
+3709	London Mulligan #{0}: put {1} card(s) on the bottom of your library.
+3710	{0} put on the bottom of the library.
+3711	{0} cards
+3712	Turn {0} — untapped and drew {1}.
+3713	Turn {0} — library empty.
+3714	Played land: {0}.
+3715	Cast spell: {0} → Graveyard.
+3716	Commander {0} cast (tax paid: +{1}).
+3717	Scry 1: {0} kept on the {1}.
+3718	Library shuffled.
+3719	Enter a 6-character code.
+3720	Sync package exceeded the free server's limit. Use Backup (.json) or Gist.
+3721	Failed to send to code {0} (HTTP {1}).
+3722	Couldn't download the sync package.
+3723	Enter the 6-character code generated on the PC.
+3724	Error querying code {0} (HTTP {1}).
+3725	No data found for code {0}. Generate/send it on the PC first.
+3726	No pairing code.
+3727	Couldn't send the request to the PC (HTTP {0}).
+3728	The PC didn't respond. Is it on with automatic sync installed?
+3729	=
+3730	Scryfall: request limit reached, waiting.
+3731	reinforces the deck's theme ({0})
+3732	covers a missing role ({0})
+3733	stronger than the deck's weakest cards
+3734	{0}; test in place of {1}.
+3735	Sacrifice & Death Triggers
+3736	Graveyard & Recursion
+3737	Artifacts & Synergy
+3738	Lifegain & Drain
+3739	Landfall & Land Ramp
+3740	Not part of the main engines and isn't removal/ramp/draw.
+3741	Cards valid on MTG Arena sorted from highest to lowest synergy.
+3742	Cards sorted from highest to lowest synergy with this card.
+3743	Most Played Together
+3744	Cards available on Arena played in the most decks alongside this card.
+3745	Cards in the most decks alongside this card (sorted by synergy).
+3746	Commanders that play this card the most (sorted by synergy).
+3747	Budget / Cheap
+3748	Lands & Fixers
+3749	Creatures & Threats
+3750	Dual Land & Mana Base
+3751	Mana Base
+3752	Commander & Centerpiece
+3753	Archetype Synergy & Threat
+3754	Step 2 • Synergy & Staples
+3755	Key piece of the deck's game plan
+3756	Step 1 • Craft Now
+3757	Step 1 • Commander
+3758	Deck's commander — top priority to play
+3759	=
+3760	Step 3 • Mana Base Refinement
+3761	Dual land used in {0} of your decks (improves color consistency)
+3762	Dual/utility land (you can use a basic while prioritizing spells)
+3763	{0} staple shared with {1} of your decks
+3764	Efficiency in {0} (CMC {1})
+3765	Step 1 • Craft Now (Wildcard Available)
+3766	Centerpiece of the archetype ({0}x copies in the list)
+3767	Direct synergy card with the commander/theme

@@ -17,6 +17,7 @@ import { auditDeckLegality } from '../services/legalityAuditor';
 import { appendDeckChangelog, getDeckNotes, saveDeckNotesText, type DeckNotesRecord } from '../services/deckNotesStorage';
 import { MtgaRarityIcon } from './MtgaCurrencyIcons';
 import { CheckCircle2, AlertCircle, Sparkles, Package, Zap, Loader2, Plus, ShieldCheck, TrendingUp, Droplets, Swords, GitCompare, Cpu, Dice6, StickyNote } from 'lucide-react';
+import { APP_LOCALE } from '../i18n/lang';
 
 interface DeckAnalysisProps {
   deck: Deck;
@@ -305,7 +306,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                   >
                     <span className="text-zinc-200">{c.summary}</span>
                     <span className="text-[11px] text-zinc-500 shrink-0">
-                      {new Date(c.at).toLocaleDateString('pt-BR')}
+                      {new Date(c.at).toLocaleDateString(APP_LOCALE)}
                     </span>
                   </div>
                 ))}

@@ -1,0 +1,225 @@
+L10	Explore Moxfield
+L16	Try again
+L17	Dismiss
+L18	Rares
+L19	Uncommons
+L20	Commons
+L21	MTG Arena Overview
+L22	Overall Winrate
+L28	Economy & Vault
+L30	Synced Collection
+L40	Any Plane
+L42	• 100% Complete
+L43	Lands
+L45	Inter.
+L46	1st High
+L47	Adapted
+L50	Adapt.
+L53	Original Meta
+L54	Theme
+L55	Plane
+L57	Reset
+L59	Match
+L64	Reanimate
+L66	Query:
+L67	· ignored:
+L68	Syntax
+L69	Partner
+L75	Previous
+L76	Front
+L77	Back
+L78	Loyalty:
+L79	MTGA Legality
+L85	Copied
+L87	Forge
+L88	Building Deck
+L96	Mentioned
+L98	EDHREC • MTGA Filtered
+L99	EDHREC • General
+L109	Loyalty {0}
+L110	Linked characters
+L111	Translating...
+L112	Source:
+L113	Main Deck
+L117	Sheet
+L118	Previous Sheet
+L120	Caching EDHREC: {0}...
+L122	Caching Spellbook: {0}...
+L126	Wildcards
+L127	Counting images...
+L128	Images:
+L129	Pause
+L130	Light
+L132	Stop
+L133	Send from this Device
+L134	private GitHub Gist
+L135	Send to Cloud
+L136	Pair
+L138	Collapse
+L141	Resources
+L143	Grid
+L144	Any Double-Faced
+L145	Quantity
+L150	Artifacts
+L151	Enchantments
+L153	Full Commander
+L154	Top Overall
+L156	Shuffle
+L160	General
+L161	+{0} themes
+L162	Build Adapted Deck
+L163	Done
+L166	Engines & Cuts
+L167	Compare Decks
+L168	Notes & Tweaks
+L169	Log
+L170	Main
+L172	Enter Tapped
+L173	Opponents
+L174	Prepared
+L175	Moderate
+L176	Free adjustment
+L177	Needs:
+L178	Balance:
+L179	Wait for wildcard
+L180	Sources
+L181	Rescan Combos
+L182	Detect Combos
+L183	Makes:
+L184	Complete ✓
+L188	Scryfall tag
+L189	Others
+L191	Competitive goals
+L192	Remove {0}
+L193	Images
+L194	{0} — needs crafting
+L195	Battles
+L196	Craft
+L197	Mid:
+L198	Late:
+L200	Common mistakes
+L201	· saves
+L202	rares,
+L203	Beginner
+L206	Calculating costs…
+L208	Loss
+L209	Draw
+L210	Saved!
+L211	Arena Match
+L215	+{0}% syn.
+L216	Improve / Optimize Deck
+L217	Keep
+L218	Unlock
+L219	Out:
+L220	In:
+L230	Duplicate
+L232	Cut to
+L233	Improve Deck
+L235	% syn.
+L237	Collection
+L238	Swap
+L239	Decrease
+L240	Increase
+L241	Replace:
+L243	Download .txt file
+L244	Suggest Deck
+L251	E.g.: Atraxa cBrawl Combo
+L252	Processing deck...
+L253	Opponent
+L254	Restart game
+L255	Defeated
+L257	Poison
+L258	Energy
+L259	Partially verified
+L260	Sentinel & Bolas
+L261	Phyrexian Arc
+L263	Any Spark
+L264	Unsparked
+L265	Deceased / Sacrificed
+L266	Deceased
+L267	Legend
+L268	Unknown
+L269	Event / Era
+L270	Events & Eras
+L272	Scenes & Visual Moments
+L273	Highlight: {0}
+L274	Previous character
+L275	Current Moment:
+L276	bonds •
+L277	Isolated / Sealed
+L278	Linked Characters
+L279	Home Plane:
+L280	Spark: {0}
+L281	Conflict & Current Moment:
+L282	Major Deeds
+L297	Explore
+L298	Recommend
+L299	Guides
+L301	Dashboard
+L302	Search
+L304	Customize bottom bar
+L305	Bottom bar
+L306	Gem
+L307	Battle
+L308	Season #
+L310	Showing
+L312	Skip
+L316	Used
+L317	Battlefield
+L318	Tax +
+L319	Cast
+L320	Tapped
+L321	GY
+L322	Previous:
+L326	term1 term2
+L328	term1 OR term2
+L331	Discover & Meta
+L332	Recommend Decks
+L334	Wildcard Planner
+L335	Tools
+L338	Expand sidebar
+L339	Collapse sidebar
+L341	Connect PC Sync
+L342	Commons 4x:
+L343	Uncommons 4x:
+L344	~{0} packs to 100%
+L345	saved decks
+L346	Rare Wildcards
+L347	Uncommon Wildcards
+L348	Common Wildcards
+L353	Unlocks
+L355	Favorite
+L3332	Tokens
+L3336	Exile
+L3339	Any permanent
+L3340	Fight/Bite
+L3341	Counter
+L3342	Conditional
+L3343	Counters ability
+L3346	Treasure
+L3349	Recurring
+L3354	Makes tokens
+L3355	Treasure/Clue/Food
+L3376	Obscure
+L3387	Deck "{0}" created!
+L3390	Island
+L3391	Mountain
+L3392	Forest
+L3393	Wastes
+L3454	Aristocrats
+L3456	Voltron / Equipment
+L3458	Tokens
+L3463	Sacrifice two permanents.
+L3464	Perpetually
+L3466	Initiative
+L3467	Monarch
+L3469	Emblem
+L3474	vs Control / Slow Ramp
+L3477	vs Artifacts & Enchantments
+L3564	Author: {0}
+L3628	Canceled
+L3630	Downloading offline images: {0} / {1}
+L3662	Drew {0}.
+L3663	Cast permanent: {0}.
+L3729	+1/+1 Counters & Proliferate
+L3731	Enchantments & Auras

@@ -62,6 +62,7 @@ import {
 } from '../services/quickPairSync';
 import { isWatchingPcLog, startPcLogWatcher, stopPcLogWatcher } from '../services/pcLogWatcher';
 import { downloadFullBackupJson, restoreFullBackupFromText } from '../services/fullBackup';
+import { APP_LOCALE } from '../i18n/lang';
 
 interface CollectionModalProps {
   collection: PlayerCollection | null;
@@ -193,7 +194,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
       }
       setStatusMessage({
         type: 'success',
-        text: `Sincronizado da nuvem (${payload.collection?.totalUniqueCards?.toLocaleString('pt-BR') ?? 0} cartas e ${payload.decks?.length ?? 0} decks).`,
+        text: `Sincronizado da nuvem (${payload.collection?.totalUniqueCards?.toLocaleString(APP_LOCALE) ?? 0} cartas e ${payload.decks?.length ?? 0} decks).`,
       });
     } catch (err: any) {
       setStatusMessage({ type: 'error', text: err.message || 'Erro ao puxar da nuvem.' });
@@ -230,7 +231,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
         text:
           novas === 0
             ? `✓ ${label}: já estava tudo baixado.`
-            : `✓ ${label}: ${novas.toLocaleString('pt-BR')} imagens novas baixadas. Total offline: ${st.cardCount.toLocaleString('pt-BR')} cartas.`,
+            : `✓ ${label}: ${novas.toLocaleString(APP_LOCALE)} imagens novas baixadas. Total offline: ${st.cardCount.toLocaleString(APP_LOCALE)} cartas.`,
       });
       return true;
     } catch (err: any) {
@@ -338,7 +339,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
         if (col) onCollectionUpdated(col);
         setStatusMessage({
           type: 'success',
-          text: `✓ Coleção atualizada do PC: ${res.collectionCards.toLocaleString('pt-BR')} cartas, curingas e decks.`,
+          text: `✓ Coleção atualizada do PC: ${res.collectionCards.toLocaleString(APP_LOCALE)} cartas, curingas e decks.`,
         });
       } catch (err: any) {
         setStatusMessage({ type: 'error', text: String(err?.message || 'Falha ao falar com o PC.') });
@@ -361,7 +362,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
       setShowPcAddress(false);
       setStatusMessage({
         type: 'success',
-        text: `✓ Coleção atualizada do PC: ${synced.totalUniqueCards.toLocaleString('pt-BR')} cartas, curingas e decks.`,
+        text: `✓ Coleção atualizada do PC: ${synced.totalUniqueCards.toLocaleString(APP_LOCALE)} cartas, curingas e decks.`,
       });
     } catch (err: any) {
       const msg = String(err?.message || '');
@@ -404,8 +405,8 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
       const added = Math.max(0, merged.totalUniqueCards - before);
       setStatusMessage({
         type: 'success',
-        text: `✓ Coleção atualizada: ${merged.totalUniqueCards.toLocaleString('pt-BR')} cartas${
-          added > 0 ? ` (+${added.toLocaleString('pt-BR')} novas)` : ''
+        text: `✓ Coleção atualizada: ${merged.totalUniqueCards.toLocaleString(APP_LOCALE)} cartas${
+          added > 0 ? ` (+${added.toLocaleString(APP_LOCALE)} novas)` : ''
         }${hasInventory ? ', curingas e saldos' : ''} atualizados.`,
       });
     } catch (err: any) {
@@ -481,7 +482,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
       onCollectionUpdated(getPlayerCollection());
       setStatusMessage({
         type: 'success',
-        text: `✓ Sincronizado via código ${quickCode.trim().toUpperCase()}! ${res.collectionCards.toLocaleString('pt-BR')} cartas e ${res.decksCount} decks atualizados.`,
+        text: `✓ Sincronizado via código ${quickCode.trim().toUpperCase()}! ${res.collectionCards.toLocaleString(APP_LOCALE)} cartas e ${res.decksCount} decks atualizados.`,
       });
     } catch (err: any) {
       setStatusMessage({ type: 'error', text: err?.message || 'Erro ao puxar dados pelo código.' });
@@ -499,7 +500,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
       onCollectionUpdated(getPlayerCollection());
       setStatusMessage({
         type: 'success',
-        text: `✓ Backup restaurado! ${res.collectionCards.toLocaleString('pt-BR')} cartas e ${res.decksCount} decks carregados.`,
+        text: `✓ Backup restaurado! ${res.collectionCards.toLocaleString(APP_LOCALE)} cartas e ${res.decksCount} decks carregados.`,
       });
     } catch (err: any) {
       setStatusMessage({ type: 'error', text: err?.message || 'Erro ao restaurar backup .json.' });
@@ -518,7 +519,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
     if (!iso) return '—';
     const d = new Date(iso);
     if (isNaN(d.getTime())) return '—';
-    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleDateString(APP_LOCALE, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
   };
   const offlineInstalled = offlineStatus.cardCount > 0 && Boolean(offlineStatus.scope);
   const missingImgs = pendingImages?.missing ?? 0;
@@ -528,7 +529,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
     offlineInstalled && qualityChosen && (hasScryfallUpdate || missingImgs > 0 || !offlineStatus.complete);
   const pendingLabel = [
     hasScryfallUpdate ? 'catálogo novo' : '',
-    missingImgs > 0 ? `${missingImgs.toLocaleString('pt-BR')} imagens` : '',
+    missingImgs > 0 ? `${missingImgs.toLocaleString(APP_LOCALE)} imagens` : '',
   ]
     .filter(Boolean)
     .join(' + ');
@@ -589,7 +590,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
               {collection ? (
                 <>
                   <div className="text-lg font-bold text-white leading-tight">
-                    {collection.totalUniqueCards.toLocaleString('pt-BR')} cartas
+                    {collection.totalUniqueCards.toLocaleString(APP_LOCALE)} cartas
                   </div>
                   <div className="text-[11px] text-zinc-400">Atualizada em {fmtDate(collection.lastUpdated)}</div>
                 </>
@@ -619,11 +620,11 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
             <div className="flex items-center gap-3 text-[11px] text-zinc-400">
               <span className="flex items-center gap-1 text-accent-300">
                 <MtgaGoldIcon className="w-3.5 h-3.5" />
-                {inv.gold.toLocaleString('pt-BR')}
+                {inv.gold.toLocaleString(APP_LOCALE)}
               </span>
               <span className="flex items-center gap-1 text-sky-300">
                 <MtgaGemIcon className="w-3.5 h-3.5" />
-                {inv.gems.toLocaleString('pt-BR')}
+                {inv.gems.toLocaleString(APP_LOCALE)}
               </span>
               <span>Cofre {inv.vaultProgress}%</span>
             </div>
@@ -680,7 +681,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
           {offlineInstalled ? (
             <div className="space-y-2">
               <div className="text-lg font-bold text-white leading-tight">
-                {offlineStatus.cardCount.toLocaleString('pt-BR')} cartas baixadas
+                {offlineStatus.cardCount.toLocaleString(APP_LOCALE)} cartas baixadas
               </div>
               <ul className="text-[11px] text-zinc-300 space-y-0.5">
                 <li>
@@ -703,8 +704,8 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                 <div className="space-y-1">
                   <div className="flex justify-between text-[11px] text-zinc-400">
                     <span>
-                      Imagens: {(pendingImages.total - pendingImages.missing).toLocaleString('pt-BR')} de{' '}
-                      {pendingImages.total.toLocaleString('pt-BR')}
+                      Imagens: {(pendingImages.total - pendingImages.missing).toLocaleString(APP_LOCALE)} de{' '}
+                      {pendingImages.total.toLocaleString(APP_LOCALE)}
                     </span>
                     <span>
                       {Math.floor(((pendingImages.total - pendingImages.missing) / pendingImages.total) * 100)}%

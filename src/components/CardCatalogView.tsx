@@ -16,6 +16,7 @@ const SCRYFALL_CACHE = new Map<string, { cards: Card[]; total: number; next: str
 import { Search, Loader2, RotateCcw, Sparkles, Heart, HelpCircle, X, SlidersHorizontal, Plus } from 'lucide-react';
 import { scryfallFetch } from '../services/scryfallClient';
 import { translateNaturalQuery } from '../services/naturalSearch';
+import { APP_LOCALE } from '../i18n/lang';
 
 const SCRYFALL_SEARCH = 'https://api.scryfall.com/cards/search';
 
@@ -647,7 +648,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
           <span>
             {isLoading
               ? 'Buscando cartas...'
-              : `${totalCards.toLocaleString('pt-BR')} ${totalCards === 1 ? 'carta encontrada' : 'cartas encontradas'}`}
+              : `${totalCards.toLocaleString(APP_LOCALE)} ${totalCards === 1 ? 'carta encontrada' : 'cartas encontradas'}`}
           </span>
           {mtgaOnly && (
             <span className="text-emerald-400/90 font-medium">

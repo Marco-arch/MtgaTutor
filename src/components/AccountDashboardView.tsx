@@ -4,6 +4,7 @@ import { computeAccountDashboard } from '../services/accountDashboard';
 import { MtgaGemIcon, MtgaGoldIcon, MtgaRarityIcon } from './MtgaCurrencyIcons';
 import { ManaIcon } from './ManaSymbols';
 import { ArrowUpRight } from 'lucide-react';
+import { APP_LOCALE } from '../i18n/lang';
 
 interface AccountDashboardViewProps {
   collection: PlayerCollection | null;
@@ -101,7 +102,7 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
             </h2>
             <p className="text-xs text-zinc-400">
               {collection
-                ? `Última sincronização: ${new Date(collection.lastUpdated).toLocaleString('pt-BR', {
+                ? `Última sincronização: ${new Date(collection.lastUpdated).toLocaleString(APP_LOCALE, {
                     day: '2-digit',
                     month: 'short',
                     hour: '2-digit',
@@ -247,11 +248,11 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
               <div className="flex items-center gap-3 font-bold tabular-nums text-white">
                 <span className="flex items-center gap-1">
                   <MtgaGoldIcon className="h-3.5 w-3.5" />
-                  {collection.inventory.gold.toLocaleString('pt-BR')}
+                  {collection.inventory.gold.toLocaleString(APP_LOCALE)}
                 </span>
                 <span className="flex items-center gap-1">
                   <MtgaGemIcon className="h-3.5 w-3.5" />
-                  {collection.inventory.gems.toLocaleString('pt-BR')}
+                  {collection.inventory.gems.toLocaleString(APP_LOCALE)}
                 </span>
               </div>
               <div className="flex items-center gap-2 text-[11px] font-semibold tabular-nums text-zinc-300">
@@ -285,12 +286,12 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
           </span>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="text-2xl font-black tabular-nums text-white">
-              {summary.totalUniqueCards.toLocaleString('pt-BR')}
+              {summary.totalUniqueCards.toLocaleString(APP_LOCALE)}
             </span>
             <span className="text-xs text-zinc-400">cartas únicas</span>
           </div>
           <div className="mt-1 flex items-center justify-between text-[11px] text-zinc-400 tabular-nums">
-            <span>{summary.totalCopies.toLocaleString('pt-BR')} cópias totais</span>
+            <span>{summary.totalCopies.toLocaleString(APP_LOCALE)} cópias totais</span>
             <span className="font-semibold text-accent-300">{summary.decksCount} decks</span>
           </div>
         </div>
@@ -305,7 +306,7 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
               Coleção por Cor
             </h3>
             <span className="text-[11px] text-zinc-500 tabular-nums">
-              {summary.analyzedCardsCount.toLocaleString('pt-BR')} cartas catalogadas
+              {summary.analyzedCardsCount.toLocaleString(APP_LOCALE)} cartas catalogadas
             </span>
           </div>
 
@@ -342,7 +343,7 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
                     />
                   </div>
                   <span className="w-20 shrink-0 text-right font-mono text-[11px] tabular-nums text-zinc-300">
-                    {cnt.toLocaleString('pt-BR')} <span className="text-zinc-500">({pct}%)</span>
+                    {cnt.toLocaleString(APP_LOCALE)} <span className="text-zinc-500">({pct}%)</span>
                   </span>
                 </div>
               );
@@ -377,7 +378,7 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
                     />
                   </div>
                   <span className="w-20 shrink-0 text-right font-mono text-[11px] tabular-nums text-zinc-300">
-                    {cnt.toLocaleString('pt-BR')} <span className="text-zinc-500">({pct}%)</span>
+                    {cnt.toLocaleString(APP_LOCALE)} <span className="text-zinc-500">({pct}%)</span>
                   </span>
                 </div>
               );

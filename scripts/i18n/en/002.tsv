@@ -1,0 +1,417 @@
+409	Real EDHREC rankings, archetypes, combos and a cross-check with your collection.
+410	All Commanders
+411	Arena Only: On
+412	Search any commander by name (e.g. Atraxa, Yuriko, Ral, Giada)...
+413	No commander found for "
+414	Trending (Month)
+415	Off-Meta
+416	Explore All
+417	My Collection
+418	My Decks
+419	Rarely played EDHREC commanders you don't own yet (need crafting). Choose how far off-meta you want to go:
+420	{0}{1} cards (EDHREC Salt Score)
+421	{0} of {1} commanders
+422	{0}{1} off-meta commanders
+423	{0}{1} commanders
+424	Shuffle the list order
+425	Saltiest / most hated cards in Commander
+426	Loading EDHREC Salt Score ranking...
+427	Loading full commander catalog...
+428	Searching off-meta commanders...
+429	Loading real EDHREC ranking...
+430	No Salt cards found with these filters
+431	Create deck and add
+432	Loading more Salt cards...
+433	No commander found with these filters
+434	Try clearing the color filter, switching to full Commander or searching by name above.
+435	In Collection
+436	see less
+437	see more
+438	Loading next commanders...
+439	Loading EDHREC stats...
+440	Arena-exclusive (digital) commander. EDHREC only has paper Commander stats, so there's no recommended card list for it.
+441	Build a deck with it
+442	Back to gallery
+443	EDHREC Dossier
+444	You own
+445	Archetype / Theme
+446	Fewer themes
+447	Budget Mode
+448	Updating filter...
+449	View Lists on Moxfield
+450	Deck Average
+451	basics /
+452	non-basics
+453	Average Mana Curve
+454	Cost (CMC)
+455	Your Collection in This Hub
+456	Missing (estimated wildcards):
+457	Already Own
+458	Highest Synergy
+459	Most Played (%)
+460	Lowest Cost (CMC)
+461	Mode
+462	Arena Only
+463	paper-only Commander cards are hidden.
+464	Show full EDHREC list
+465	Popular Combos with
+466	Combo of
+467	View card {0}
+468	View combo on EDHREC
+469	Similar Commanders
+470	No cards found with the selected filters.
+471	View all (
+472	{0} decks on EDHREC
+473	Select...
+474	Select option
+475	Search...
+476	No option found
+477	Choose one or more
+478	Hover or tap (i) to see the description
+479	mana
+480	Overview & Curve
+481	Mana Base (Karsten)
+482	Mulligan Guide
+483	Deck Notes
+484	Write down game plans, cards to test, mulligan tips or matchups...
+485	Change History (Changelog)
+486	E.g.: -1 Duress, +1 Thoughtseize (better vs Midrange)
+487	No changes recorded yet.
+488	Internal Synergy Engines
+489	No dominant theme engine (≥ 4 cards) detected — the deck plays as Midrange/Goodstuff.
+490	cards (
+491	Secondary
+492	Isolated Cards (Cut Candidates)
+493	Excellent cohesion! Every nonland card is part of an engine or is a utility (ramp/removal/draw).
+494	Keepable Hands (Bo1)
+495	Play on T1–T2
+496	2+ lands + CMC ≤ 2
+497	Screw Risk (≤1 Land)
+498	Flood Risk (6+ Lands)
+499	Keep Checklist
+500	When to Mulligan
+501	Save at least 1 more deck to compare side by side.
+502	Compare this deck with:
+503	Cards in Common
+504	Average CMC Delta
+505	Lands Delta
+506	Rares/Mythics Delta
+507	+ In from
+508	- Out of
+509	Average CMC
+510	Active Colors
+511	Mana Base Diagnosis
+512	Hypergeometric Probability by Color (Karsten Math)
+513	pips in deck)
+514	Most demanding:
+515	on Turn
+516	% on T
+517	Dual Lands in Your Collection (Offline Database) to Fix Colors
+518	Alert from your History (Player.log):
+519	You have
+520	winrate against
+521	Vulnerable
+522	Answers in deck:
+523	None specific
+524	Legality Audit: 100% valid for
+525	legality/ban alert(s) in
+526	Compare with your MTGA Collection
+527	Sync your collection to calculate exactly how many wildcards are missing and which cards you already own.
+528	Your MTGA Collection
+529	100% Craftable
+530	Missing Resources
+531	You have enough cards and wildcards to build this deck.
+532	Your inventory is short on wildcards to complete this list.
+533	You already have
+534	% ready).
+535	View Collection
+536	(Missing
+537	Recommended Upgrade Path (Craft Order)
+538	This deck's missing cards sorted by real in-game impact and overlap with your other decks.
+539	missing card
+540	missing cards
+541	Ready to Craft
+542	Recommended Packs to Complete the Deck
+543	This Deck's Main Sets / Packs
+544	By highest R/M density
+545	missing
+546	incl. lands)
+547	Noncreatures
+548	Wildcards Needed (Deck Total)
+549	Rares and Mythics
+550	Mana Curve (No Lands)
+551	spells
+552	Mana Sources vs. Spell Costs
+553	Cost
+554	symbols
+555	Structural Health (
+556	Cohesion
+557	Interaction
+558	Combos & Infinite Synergies (Commander Spellbook)
+559	Detects complete combos in the deck and options missing just 1 card.
+560	No cataloged combo found in this deck for the selected format.
+561	Near-Combos (Just 1 card missing)
+562	Missing:
+563	• You have
+564	• Not owned
+565	now
+566	{0}m ago
+567	{0}h ago
+568	{0}d ago
+569	{0} {1} ago
+570	month
+571	{0}y ago
+572	Deck performance: {0}W - {1}L
+573	Ready
+574	1 card missing
+575	{0} missing
+576	No commander
+577	Played on Arena:
+578	Wildcards missing to complete this deck
+579	Missing:
+580	All types
+581	Creature
+582	Instant
+583	Sorcery
+584	Artifact
+585	Enchantment
+586	Land
+587	Any cost
+588	Cost 0–1
+589	Cost 6 or more
+590	Cost {0}
+591	Most played
+592	EDHREC popularity
+593	Lowest cost
+594	Mana cost ascending
+595	Name
+596	Alphabetical order
+597	Any rarity
+598	Back to top
+599	Preparing the collection…
+600	Reading already known cards…
+601	Searching the offline database…{0}
+602	Downloading card data from Scryfall…{0}
+603	Identifying cards by Arena ID…{0}
+604	Failed to load the collection
+605	Can't add
+606	{0} added; {1} fewer basic(s), redistributed across colors
+607	{0} recommended land(s) removed; basics redistributed
+608	Basics redistributed
+609	{0} land(s) from your collection added to fix mana
+610	{0} card(s) outside the new color identity were removed
+611	No connection to Scryfall to search craftable cards.
+612	No suggestions: goals met or no cards in your collection for them
+613	{0} card(s) added
+614	Recommended lands off: manual adjustment
+615	Save incomplete deck?
+616	The deck has {0} of {1} cards. You can save it like this and finish later.
+617	Save anyway
+618	Start the deck over?
+619	The current draft ({0} cards) will be erased and you'll pick a new commander. This doesn't affect saved decks.
+620	Start over
+621	The Forge builds Brawl decks using only the cards you own. Import or connect your MTG Arena collection.
+622	Sync collection
+623	The first time, the Forge downloads your card data; after that it stays stored on the device.
+624	Choose the commander
+625	legendaries in your collection can lead a Brawl deck. Its color identity defines which cards show up.
+626	Search commander by name, type or text
+627	Needs {0}
+628	+ Outside collection
+629	Searches Scryfall for commanders that aren't in your synced collection (e.g. you just crafted one)
+630	No commander found with this filter.
+631	Outside collection
+632	— most played first
+633	No connection to Scryfall to search commanders.
+634	No new commander with this filter.
+635	Filter by mechanic
+636	of your cards in the identity
+637	Type of
+638	Search by name, type or text (e.g. hexproof)
+639	Card type
+640	Mana cost
+641	Hide cards already in the deck
+642	Include cards I don't own
+643	Also lists cards outside your collection (to craft), following the filters
+644	from your collection
+645	in {0}
+646	See the ones I don't own
+647	None of your cards match these filters.
+648	Cards you don't own
+649	that you don't own
+650	, most played first
+651	Nothing to craft with these filters.
+652	View deck and goals
+653	Suggestions from your collection
+654	Close
+655	Cards you already own to reach the minimum of each goal. Uncheck what you don't want.
+656	card(s)
+657	Deck Forge
+658	Competitive 100-card Brawl built from your collection (
+659	cards identified).
+660	No connection to Scryfall right now; retrying automatically shortly
+661	Classifying by card text (
+662	Scryfall community tags make classification more accurate
+663	Refining mechanics
+664	Mechanics with Scryfall tags
+665	Arena IDs Scryfall didn't recognize (cosmetics or removed cards)
+666	unidentified items
+667	View {0}
+668	by text
+669	In deck
+670	Lands producing each color (sources) compared with the share of mana symbols in your spells.
+671	Land colors
+672	sources · spells
+673	View commander
+674	Deck name
+675	Change commander
+676	Close panel
+677	Export
+678	Start from scratch
+679	Cards
+680	Suggest from collection
+681	Goal: {0}–{1}. Tap to filter by {2}.
+682	Mana curve
+683	average
+684	Recommended lands ({0})
+685	Ideal count based on the curve; basics split by your spells' colors. Now: {0} lands.
+686	Keep land count
+687	Already covered by recommended lands: each land added removes a basic.
+688	When adding a land, the least important one leaves (the basic with the most surplus or the worst nonbasic).
+689	card(s) fetch a basic land (Cultivate...), but the deck has no basics. Add some.
+690	Basic lands (
+691	Redistribute basics
+692	Add {0}
+693	cards — wildcards needed
+694	{0} wildcards missing
+695	You have enough wildcards
+696	Deck view
+697	List
+698	Add cards using the mechanics filter.
+699	Remove {0}
+700	Add cards from collection
+701	Easy
+702	Medium
+703	How it wins:
+704	Early:
+705	Budget:
+706	View current lists on Moxfield
+707	No recent list with "{0}" in the name; showing popular ones for the filter.
+708	Failed to fetch decks from Moxfield.
+709	Adapted to collection: {0}
+710	Failed to adapt the deck.
+711	Adapt to my collection
+712	mythics,
+713	Missing cards:
+714	You can complete it now with your wildcards.
+715	Missing wildcards:
+716	Open
+717	My collection
+718	Deck Guides
+719	Archetypes explained for beginners, popular Moxfield lists, budget versions and adaptation to your collection.
+720	Deck guide sections
+721	Filter color {0}
+722	Name (default: budget)
+723	Archetype name
+724	Clear
+725	Closest popular decks
+726	My incomplete decks ({0})
+727	To find the decks closest to what you own and adapt incomplete lists, connect your MTG Arena collection.
+728	All your saved decks are already complete with your collection.
+729	cards in collection
+730	Calculating cost (
+731	Moxfield rate-limited the requests; some decks have no cost.
+732	Try again
+733	No list within "{0}". Try another range, format or colors.
+734	No deck found with this filter.
+735	Total cost:
+736	Deck Winrate
+737	Going First (On the Play)
+738	Last Activity on Arena
+739	No record
+740	Performance vs Opponent Colors
+741	Log Match (Phone or Manual)
+742	PC matches are captured by
+743	; on the phone you can also log with 1 tap:
+744	+1 Quick Win
+745	+1 Quick Loss
+746	Win
+747	Opp. Colors:
+748	Opponent's Commander or Archetype (optional)
+749	Opponent name (optional)
+750	Turns
+751	Match History (
+752	No individual match logged for
+753	yet. Use the buttons above or play with
+754	open on the PC.
+755	Remove match
+756	 • You have {0}×
+757	Failed to fetch improvements.
+758	Cut deck to {0} cards
+759	Cuts the cards that contribute least and explains each cut. Lock the ones that must stay.
+760	Replacement suggestions that keep synergy and mana curve.
+761	Current total:
+762	After optimization:
+763	Send cuts to the sideboard (to reconsider later)
+764	No card needs to go.
+765	Lock: this card stays, another one is cut instead
+766	Card source:
+767	Only cards I own
+768	Analyzing synergies and searching replacements...
+769	No better replacement found with the current filter. Try switching to "All cards".
+770	Apply and Save (
+771	Save Optimized Deck
+772	Cost 7+
+773	Basic Lands
+774	Edit name
+775	Commander:
+776	100% in your collection
+777	Missing to complete:
+778	Cards (
+779	Analysis
+780	Highest-synergy EDHREC cards valid for this deck on Arena
+781	Suggestions (EDHREC)
+782	Match history and Winrate for this deck
+783	Matches
+784	Save to My Decks
+785	Save Deck
+786	{0} (Copy)
+787	Create an editable copy of this deck
+788	Open this commander's EDHREC dossier
+789	Bo1 Hand Simulator
+790	Cut the cards that contribute least, with the reason for each cut
+791	Improve deck with card replacements
+792	Are you sure you want to delete this deck?
+793	Delete deck
+794	Legal Cards for This Deck (EDHREC + Arena)
+795	Filtered by color identity, format and availability on MTG Arena.
+796	Only ones I own (
+797	High Synergy
+798	Budget / Cheap
+799	Ramp & Mana
+800	Interaction & Draw
+801	Querying EDHREC and checking legality on Arena...
+802	No suggestions found with these filters for this deck.
+803	By Type
+804	By Cost
+805	By Rarity
+806	List View
+807	Visual Grid View
+808	Add Cards
+809	You own {0} in your collection
+810	You own {0}/{1} (Missing {2})
+811	Missing
+812	See suggestions of similar cards
+813	Missing {0}
+814	Replace card with a similar alternative
+815	Similar cards with the same role and color identity (prioritizing your collection)
+816	Analyzing the card's role and searching substitutes on Arena...
+817	We couldn't find automatic substitutes for this card in this format.
+818	Export Deck
+819	Official Magic Arena Standard
+820	Export straight to the Clipboard
+821	100% compatible with the "Import" button inside MTGA.
+822	Copied for MTGA!
+823	Copy for MTGA
+824	Plain Text
+825	Copy displayed text

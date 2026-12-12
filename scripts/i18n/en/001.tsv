@@ -1,0 +1,408 @@
+1	Failed to load decks from Moxfield.
+2	Failed to load the full decklist.
+3	Refresh list
+4	Refresh
+5	See which cards from a new set fit your decks
+6	What's new for my decks
+7	Sync your collection first
+8	To recommend competitive decks built from your cards, sync your MTGA collection.
+9	Sync Collection
+10	Searching decks on Moxfield...
+11	MTGA collection not connected
+12	To filter decks you can already build, connect MtgaTutor PC Sync or import your Player.log.
+13	Sync / Import Collection
+14	Turn off filter
+15	Waiting for Moxfield's temporary rate limit ({0}/{1} analyzed)...
+16	Checking craftability in the background ({0}/{1} analyzed)...
+17	craftable
+18	Loading more decks...
+19	Load more decks
+20	Checking craftable decks against your collection (
+21	No 100% craftable deck in the
+22	With your current cards and wildcards (
+23	C), these decks still need more wildcards.
+24	Show all decks
+25	No decks found with the selected filters.
+26	You haven't imported or saved any deck yet
+27	Explore Moxfield decks to save your favorites or import a list from MTG Arena.
+28	Import Deck
+29	No saved deck matches these filters.
+30	cards in deck
+31	View Deck
+32	Hide bar
+33	White
+34	Blue
+35	Black
+36	Red
+37	Green
+38	Colorless
+39	Mythics
+40	Account Telemetry
+41	Last sync: {0}
+42	Connect your Player.log to load account metrics.
+43	Refresh Sync
+44	Sync Account
+45	No matches
+46	Based on Season Rank
+47	Based on active Events
+48	Play on PC or log W/L on the deck
+49	Season Rank
+50	Not recorded
+51	No data
+52	unique cards
+53	total copies
+54	Collection by Color
+55	cards cataloged
+56	Collection by Rarity
+57	Share of collection
+58	Performance by Deck
+59	Most Recent Decks
+60	Tap to open
+61	No saved decks yet.
+62	Most Common Colors in Your Decks
+63	Aggro (Fast)
+64	Combo / Synergy
+65	Commander
+66	Click to see the substitutions made from your collection
+67	% in collection
+68	• Craftable now
+69	• Missing
+70	Wildcards:
+71	Draw
+72	Substitutions applied (future upgrade order):
+73	3rd Mana
+74	2nd Average
+75	Priority to restore the original card ({0})
+76	Key Cards (
+77	In collection
+78	Missing
+79	Open Deck (
+80	View original Meta list
+81	View collection-adapted version
+82	Copy text for MTGA
+83	Open source on Moxfield
+84	Failed to fetch recommendations for your collection.
+85	Failed to fetch decks for this card.
+86	Couldn't generate the deck.
+87	By Collection
+88	By Card + Match
+89	Replaces missing lands and flex slots with equivalents from your collection
+90	Collection-Adapted
+91	Shows the original meta list without substitutions
+92	Search commander...
+93	Search deck or card...
+94	Format
+95	Deck style
+96	Sort
+97	Best Score
+98	Most Complete (%)
+99	Fewest Wildcards
+100	Highest Cohesion
+101	Name (A–Z)
+102	Sort recommendations
+103	Colors:
+104	Cost:
+105	Commander Cost {0}
+106	All
+107	Craftable
+108	0 Wildcards
+109	Type a card name (e.g. Delney, Sheoldred)...
+110	Search
+111	Match type
+112	Game plan
+113	Commander + In the 99
+114	Commander Only
+115	In the 99
+116	Generate Synergy Deck from Collection
+117	Legal in
+118	Illegal in
+119	Go to
+120	Building & validating real decks that match your collection...
+121	No valid deck found with these filters. Try loosening color, budget or load more.
+122	Load more recommendations
+123	Search a card to find or generate cohesive decks
+124	Type any card, choose the match format and see real lists (or lists auto-adapted to save your wildcards).
+125	Analyzing real decks & adaptations for "
+126	No ready-made deck matches these filters for "
+127	" in
+128	Generate Synergy Deck Now
+129	% already in your collection
+130	Wildcards needed:
+131	Copied for MTGA!
+132	Copy to MTGA
+133	All
+134	Common
+135	Uncommon
+136	Rare
+137	Mythic
+138	Removal
+139	Too many Scryfall searches in a row (429). Wait a few seconds and try again.
+140	Scryfall error ({0})
+141	Failed to search cards (offline with no local database downloaded).
+142	Exact card name or part of it (e.g. Tamiyo)...
+143	Write in plain English or syntax (e.g. green enchantments that draw cards)
+144	Show or hide advanced filters
+145	Filters
+146	Open Search Guide (Scryfall Syntax)
+147	Uses Scryfall's official game:arena filter (100% accurate)
+148	Rarity
+149	Set
+150	Select Set / Pack
+151	Filter by Partner or Companion
+152	Newest
+153	Mana Cost
+154	Sort cards
+155	Types:
+156	Role:
+157	Official Scryfall filter: otag:{0}
+158	Mana Cost {0}
+159	Favorites Only
+160	Reset Filters
+161	Searching cards...
+162	card found
+163	cards found
+164	Active filter: game:arena (100% MTGA)
+165	Loading card catalog...
+166	No cards found with these filters.
+167	Add to "{0}"
+168	Create deck and add card
+169	Loading...
+170	Load more cards
+171	Specialization · {0}
+172	Specialization
+173	Back to
+174	Previous card
+175	Next card
+176	Next
+177	Remove from Favorites
+178	Favorite card / commander
+179	See good substitutes for this card
+180	Substitutes
+181	Tap to enlarge
+182	Flip card (
+183	What the card doesn't show
+184	Collection:
+185	In your collection: {0}x
+186	Missing from collection — You can craft it ({0} {1} wildcard)
+187	Missing from collection — No {0} wildcard available
+188	Add (
+189	Copy
+190	It's the commander of the Forge deck.
+191	Add 1 (
+192	in deck)
+193	Removed 1 from the Forge deck
+194	Remove 1 from the Forge deck
+195	Removed from the Forge deck
+196	In the Forge deck — remove
+197	Add to the Forge deck
+198	+ New Deck
+199	cards)
+200	Add ({0}x)
+201	Create Deck and Add
+202	Remove 1 copy from the deck
+203	Set as this deck's Commander
+204	Export deck to MTGA
+205	Export MTGA
+206	Spellbook, Conjure & Mentioned Cards
+207	Synergies (EDHREC)
+208	Rules (Rulings)
+209	Official Scryfall Rulings
+210	Searching for cards with the highest synergy...
+211	{0} from your collection{1}
+212	 · {0} you don't own hidden
+213	{0} cards · {1} you don't own
+214	Show all
+215	Only from my collection
+216	No cards from this list in your collection. Tap "Show all" to see the ones you don't own.
+217	× owned
+218	Don't own
+219	% synergy
+220	in
+221	% of decks
+222	Digital-only card (Arena/Alchemy): EDHREC only covers paper Commander, so there are no synergy stats for it.
+223	No statistical synergy found for this card.
+224	Searching combos on Commander Spellbook...
+225	No combo cataloged with this card
+226	for MTG Arena
+227	You own {0}×
+228	Not owned
+229	Result:
+230	Loading official rulings from Scryfall...
+231	No additional official rulings recorded for this card.
+232	Character page
+233	Card page
+234	Creature type page (the card has no page of its own)
+235	Set's plane page (the card has no page of its own)
+236	No cards found for "{0}".
+237	Searching the set's plane...
+238	Type any card (e.g. Xenagos, Llanowar Elves) and press Enter...
+239	Search a card to see its lore
+240	Searching card...
+241	Search a card to see its art, flavor text, the set's plane and era, linked characters and the MTG Wiki summary.
+242	· Illustration:
+243	(MTG Wiki infobox)
+244	No single story era
+245	Story era not defined for this set
+246	Lore on MTG Wiki
+247	See translation
+248	See original
+249	Couldn't translate right now; showing the original English text.
+250	Machine translation (MyMemory) into
+251	, your system language.
+252	We didn't find lore for this card on MTG Wiki. Above is only what the card itself shows.
+253	View card on Scryfall
+254	Search Cards (Scryfall)
+255	Type the card name or syntax (e.g. Orcish Bowmasters, c:esper t:instant)...
+256	Add to:
+257	Add
+258	No cards found for "
+259	". Try another term or check the spelling.
+260	Type at least 2 characters to search Scryfall.
+261	Empty
+262	Page
+263	of
+264	Next Sheet
+265	Pairing code applied successfully!
+266	Cloud token saved.
+267	Sent to your private Gist ({0}...).
+268	Failed to upload to the cloud.
+269	No backup found in your GitHub Gist yet.
+270	Synced from the cloud ({0} cards and {1} decks).
+271	Failed to pull from the cloud.
+272	Pairing code copied! Paste it on the other device.
+273	Couldn't copy automatically.
+274	Arena cards
+275	All cards
+276	✓ {0}: everything was already downloaded.
+277	✓ {0}: {1} new images downloaded. Total offline: {2} cards.
+278	Failed to download {0}.
+279	Offline data removed from this device.
+280	No saved deck found to cache synergies and combos.
+281	✓ EDHREC synergies ({0} commanders) and Spellbook combos ({1} cards) saved for 100% offline use!
+282	Failed to cache synergies and combos offline.
+283	✓ Collection updated from PC: {0} cards, wildcards and decks.
+284	Failed to talk to the PC.
+285	Enter the IP shown by MtgaTutor-Sync on your PC.
+286	The PC ({0}) didn't respond. Check that MtgaTutor-Sync is open on the PC and the phone is on the same Wi-Fi.
+287	Failed to connect to the PC.
+288	This Player.log has no collection data. In MTGA, enable Options → Account → Detailed Logs and restart the game.
+289	✓ Collection updated: {0} cards{1}{2} updated.
+290	, wildcards and balances
+291	Failed to process the Player.log file.
+292	✓ Data sent! On the other device, enter code {0} and tap Sync.
+293	Failed to generate/send one-time code.
+294	Enter the 6-character code shown on the PC.
+295	✓ Synced via code {0}! {1} cards and {2} decks updated.
+296	Failed to pull data with the code.
+297	✓ Backup restored! {0} cards and {1} decks loaded.
+298	Failed to restore .json backup.
+299	Account data disconnected from this device.
+300	new catalog
+301	Collection & Offline
+302	Your collection
+303	cards
+304	Updated on
+305	No collection on this device yet.
+306	Vault
+307	Fetching from PC...
+308	Update collection
+309	Asks the PC for the full collection read from MTGA (cards, wildcards and decks). The PC just needs to be on with MTGA open; works on any network.
+310	Pulls the full collection read from MTGA on the PC (cards, wildcards and decks). The PC needs MtgaTutor-Sync open and on the same Wi-Fi.
+311	PC IP, e.g. 192.168.18.10
+312	Save
+313	Cards to use offline
+314	cards downloaded
+315	Which cards:
+316	every Magic card
+317	only cards that exist on Arena
+318	Image quality:
+319	downloading now
+320	none chosen yet
+321	HD (sharper, take more space)
+322	light (smaller, save space)
+323	Card text already works offline. To see images offline, choose a quality below and tap Download.
+324	All downloaded. The app works offline.
+325	Still to download:
+326	finish the download
+327	. Without internet, these cards show without an image.
+328	Last update:
+329	No cards downloaded
+330	Without internet the app shows no cards or images. Choose below what to download.
+331	You can pause: it resumes where it left off.
+332	Download what's missing
+333	Which cards?
+334	Arena only
+335	~13k cards
+336	All of Magic
+337	~36k cards
+338	Image quality?
+339	smaller, takes little space
+340	sharp, ~6x more space
+341	Only downloads what isn't on the device yet. Use Wi-Fi.
+342	Cancel
+343	Change what to download
+344	Delete everything
+345	Other options
+346	· sync without Wi-Fi, backup
+347	Not needed day to day. Used to sync when the phone isn't on the PC's Wi-Fi (code or cloud) and to save or restore a backup.
+348	Import Player.log (partial, without MtgaTutor-Sync)
+349	● Watching Player.log every 15 s
+350	Online Sync PC ↔ Phone (One-Time Code)
+351	Live
+352	Generate Code
+353	Use the same 6-digit code on the PC and on the phone:
+354	updated on the PC, updates online on the phone
+355	automatically (collection, decks and matches).
+356	Pull by Code
+357	Continuous Cloud Sync (PC ↔ Phone)
+358	Auto on open
+359	Uses a
+360	of yours to keep collection and decks in sync even away from home Wi-Fi.
+361	GitHub token (gist) or MTGA-SYNC:...
+362	Pull from Cloud
+363	Copy code to paste on the other device
+364	Remove token
+365	Cache Synergies & Combos (My Decks)
+366	Export Backup (.json)
+367	Remove collection from this device
+368	Progress by Set
+369	View all
+370	Release:
+371	with 4 copies
+372	Loading the set's card list…
+373	Counts like MTGA: unique cards in the set (no basic lands) with at least 1 copy. Multicolor cards count in each color.
+374	Where to Spend Gold (Best Packs for Your Decks)
+375	Tap to filter the collection
+376	Missing
+377	No collection synced
+378	Sync your MTG Arena collection with PC Sync or import your file to see all your cards here.
+379	Unique Cards
+380	copies in total
+381	Wildcards
+382	Common:
+383	Uncommon:
+384	Rare:
+385	Mythic:
+386	Gold
+387	Gems
+388	Updated on
+389	Loading data/images...
+390	Card name (e.g. Circuit Mender)...
+391	General search / text / syntax (e.g. layout:transform, o:draw)...
+392	Binder
+393	Set / Pack
+394	Special / Layout: All
+395	Modal DFC (Land/Spell)
+396	Commander-eligible
+397	Copies: All
+398	Sort: Newest
+399	Resolving card names in your collection...
+400	Loading more cards (
+401	Couldn't find EDHREC data for this commander.
+402	Failed to query EDHREC. Check your connection.
+403	View card details (hidden rules, spellbook, combos)
+404	Lands
+405	Creatures
+406	Instants
+407	Sorceries
+408	Commanders (EDHREC)

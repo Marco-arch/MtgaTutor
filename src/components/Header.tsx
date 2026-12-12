@@ -1,7 +1,9 @@
 import React from 'react';
-import { Plus, Wifi, KeyRound, Menu } from 'lucide-react';
+import { Plus, Wifi, KeyRound, Menu, Languages } from 'lucide-react';
+import { APP_LANG, setAppLang } from '../i18n/lang';
 import type { PlayerCollection } from '../types';
 import { MtgaRarityIcon } from './MtgaCurrencyIcons';
+import { APP_LOCALE } from '../i18n/lang';
 
 interface HeaderProps {
   collection: PlayerCollection | null;
@@ -45,6 +47,19 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Right actions */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Idioma */}
+          <button
+            type="button"
+            onClick={() => setAppLang(APP_LANG === 'pt' ? 'en' : 'pt')}
+            className="px-2 py-1.5 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 border border-white/[0.08] text-[11px] font-bold text-zinc-300 flex items-center gap-1 transition-colors notranslate"
+            translate="no"
+            title={APP_LANG === 'pt' ? 'Switch to English' : 'Mudar para português'}
+            aria-label={APP_LANG === 'pt' ? 'Switch to English' : 'Mudar para português'}
+          >
+            <Languages className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+            {APP_LANG === 'pt' ? 'EN' : 'PT'}
+          </button>
+
           {/* Vault Optimizer Button */}
           <button
             onClick={onOpenVault}
@@ -86,7 +101,7 @@ export const Header: React.FC<HeaderProps> = ({
                   {collection.inventory.wcRare}
                 </span>
                 <span className="text-zinc-400 hidden md:inline">
-                  • {collection.totalUniqueCards.toLocaleString('pt-BR')}
+                  • {collection.totalUniqueCards.toLocaleString(APP_LOCALE)}
                 </span>
               </div>
             ) : (

@@ -1,3 +1,4 @@
+import { APP_LOCALE } from '../i18n/lang';
 import React from 'react';
 import type { Card, Deck, PlayerCollection } from '../types';
 import {
@@ -854,7 +855,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                   {scope === 'salt'
                     ? `${saltCards.length}${hasMoreForCurrentScope ? '+' : ''} cartas (Salt Score EDHREC)`
                     : scope === 'explore'
-                      ? `${showcaseCards.length} de ${exploreTotal.toLocaleString('pt-BR')} comandantes`
+                      ? `${showcaseCards.length} de ${exploreTotal.toLocaleString(APP_LOCALE)} comandantes`
                       : scope === 'gems'
                         ? `${showcaseCards.length}${hasMoreForCurrentScope ? '+' : ''} comandantes fora do meta`
                       : `${showcaseCards.length}${hasMoreForCurrentScope ? '+' : ''} comandantes`}
@@ -1044,7 +1045,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
 
                       {cmd.numDecks > 0 && (
                         <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md text-[11px] font-bold bg-black/75 border border-white/10 text-zinc-100 backdrop-blur-sm">
-                          {cmd.numDecks.toLocaleString('pt-BR')} decks
+                          {cmd.numDecks.toLocaleString(APP_LOCALE)} decks
                         </span>
                       )}
                     </div>
@@ -1196,7 +1197,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                   )}
                   {dossier.numDecks > 0 && (
                     <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/[0.06] border border-white/[0.08] text-zinc-200">
-                      {dossier.numDecks.toLocaleString('pt-BR')} decks
+                      {dossier.numDecks.toLocaleString(APP_LOCALE)} decks
                     </span>
                   )}
                   {dossier.rank && (
@@ -1798,7 +1799,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                               className="inline-flex items-center gap-1 text-zinc-300"
                               title={
                                 item.numDecks
-                                  ? `${item.numDecks.toLocaleString('pt-BR')} decks no EDHREC`
+                                  ? `${item.numDecks.toLocaleString(APP_LOCALE)} decks no EDHREC`
                                   : undefined
                               }
                             >

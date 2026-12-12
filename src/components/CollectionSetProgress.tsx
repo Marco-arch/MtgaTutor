@@ -1,3 +1,4 @@
+import { APP_LOCALE } from '../i18n/lang';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Loader2, Package, Coins } from 'lucide-react';
 import type { LocalCardEntry } from '../services/scryfallCardFilter';
@@ -298,7 +299,7 @@ export const CollectionSetProgress: React.FC<CollectionSetProgressProps> = ({
               {activeRow.releasedAt && (
                 <p className="text-[11px] text-zinc-400 mt-0.5">
                   Lançamento:{' '}
-                  {new Date(`${activeRow.releasedAt}T12:00:00Z`).toLocaleDateString('pt-BR', {
+                  {new Date(`${activeRow.releasedAt}T12:00:00Z`).toLocaleDateString(APP_LOCALE, {
                     day: '2-digit',
                     month: 'long',
                     year: 'numeric',

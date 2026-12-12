@@ -26,6 +26,7 @@ import { matchesScryfallCardQuery, type LocalCardEntry } from '../services/scryf
 import { fetchScryfallSets, type ScryfallSetInfo } from '../services/scryfallSets';
 import { CollectionBinderView } from './CollectionBinderView';
 import { CollectionSetProgress } from './CollectionSetProgress';
+import { APP_LOCALE } from '../i18n/lang';
 
 interface CollectionViewProps {
   collection: PlayerCollection | null;
@@ -443,10 +444,10 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
         <div className="bg-zinc-900/80 border border-white/[0.08] rounded-xl p-3">
           <div className="text-[11px] text-zinc-400 font-medium">Cartas Únicas</div>
           <div className="text-lg font-bold text-white mt-0.5">
-            {(collection.totalUniqueCards ?? 0).toLocaleString('pt-BR')}
+            {(collection.totalUniqueCards ?? 0).toLocaleString(APP_LOCALE)}
           </div>
           <div className="text-[11px] text-zinc-500">
-            {(totalCopies ?? 0).toLocaleString('pt-BR')} cópias no total
+            {(totalCopies ?? 0).toLocaleString(APP_LOCALE)} cópias no total
           </div>
         </div>
 
@@ -477,11 +478,11 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
           <div className="text-sm font-bold text-white mt-2 flex items-center gap-4">
             <span className="flex items-center gap-1.5 text-accent-300" title="Ouro (Gold)">
               <MtgaGoldIcon className="w-6 h-6" />
-              {(collection.inventory?.gold ?? 0).toLocaleString('pt-BR')}
+              {(collection.inventory?.gold ?? 0).toLocaleString(APP_LOCALE)}
             </span>
             <span className="flex items-center gap-1.5 text-sky-300" title="Gemas (Gems)">
               <MtgaGemIcon className="w-6 h-6" />
-              {(collection.inventory?.gems ?? 0).toLocaleString('pt-BR')}
+              {(collection.inventory?.gems ?? 0).toLocaleString(APP_LOCALE)}
             </span>
           </div>
         </div>
@@ -490,7 +491,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
           <div>
             <div className="text-[11px] text-zinc-400 font-medium">Atualizado em</div>
             <div className="text-xs font-semibold text-zinc-200 mt-0.5">
-              {new Date(collection.lastUpdated).toLocaleDateString('pt-BR')}
+              {new Date(collection.lastUpdated).toLocaleDateString(APP_LOCALE)}
             </div>
             {isHydrating && (
               <div className="text-[11px] text-accent-300 mt-0.5">

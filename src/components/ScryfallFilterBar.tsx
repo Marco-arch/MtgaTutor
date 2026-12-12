@@ -11,6 +11,7 @@ import { ColorIdentityDots, ManaIcon } from './ManaSymbols';
 import { CardImage } from './CardImage';
 import { CustomSelect, type SelectOption } from './CustomSelect';
 import { MTG_MECHANICS, fetchAllMtgMechanics } from '../services/mtgMechanics';
+import { APP_LOCALE } from '../i18n/lang';
 
 interface ScryfallFilterBarProps {
   criteria: ScryfallFilterCriteria;
@@ -691,7 +692,7 @@ export const ScryfallFilterBar: React.FC<ScryfallFilterBarProps> = ({
         <span>
           Mostrando <strong className="text-zinc-300">{resultCount}</strong>
           {totalAvailable && totalAvailable > resultCount
-            ? ` de ${totalAvailable.toLocaleString('pt-BR')}+`
+            ? ` de ${totalAvailable.toLocaleString(APP_LOCALE)}+`
             : ''}{' '}
           deck{resultCount === 1 ? '' : 's'}
         </span>

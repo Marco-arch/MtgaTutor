@@ -2,6 +2,7 @@ import type { Card, Deck, PlayerCollection } from '../types';
 import { getCachedCardImage, isNonGameCardObject, normalizeCardImageKey } from './scryfallImageCache';
 import { scryfallFetch } from './scryfallClient';
 import { isScryfallApiImageUrl, resolveCdnImageUrl } from './scryfallImageResolver';
+import { APP_LOCALE } from '../i18n/lang';
 
 export type OfflineCatalogScope = 'arena' | 'global';
 
@@ -382,7 +383,7 @@ async function syncScryfallBulkCatalogInternal(
           : existingCards;
       onProgress?.({
         phase: 'done',
-        message: `Catálogo já está na versão mais recente (${cardsForScope.length.toLocaleString('pt-BR')} cartas).`,
+        message: `Catálogo já está na versão mais recente (${cardsForScope.length.toLocaleString(APP_LOCALE)} cartas).`,
         current: 100,
         total: 100,
       });
@@ -479,7 +480,7 @@ async function syncScryfallBulkCatalogInternal(
     const pct = 55 + Math.round(((i + slice.length) / Math.max(1, compacted.length)) * 45);
     onProgress?.({
       phase: 'saving',
-      message: `Salvando ${Math.min(i + slice.length, compacted.length).toLocaleString('pt-BR')} de ${compacted.length.toLocaleString('pt-BR')} cartas offline...`,
+      message: `Salvando ${Math.min(i + slice.length, compacted.length).toLocaleString(APP_LOCALE)} de ${compacted.length.toLocaleString(APP_LOCALE)} cartas offline...`,
       current: pct,
       total: 100,
     });
@@ -505,7 +506,7 @@ async function syncScryfallBulkCatalogInternal(
   const finalStatus = await getOfflineStatus();
   onProgress?.({
     phase: 'done',
-    message: `Catálogo offline salvo (${finalStatus.cardCount.toLocaleString('pt-BR')} cartas).`,
+    message: `Catálogo offline salvo (${finalStatus.cardCount.toLocaleString(APP_LOCALE)} cartas).`,
     current: 100,
     total: 100,
   });
@@ -698,7 +699,7 @@ export async function downloadFullOfflinePackage(
 
   onProgress?.({
     phase: 'downloading',
-    message: `${label}: baixando ${totalMissing.toLocaleString('pt-BR')} imagens novas/faltantes...`,
+    message: `${label}: baixando ${totalMissing.toLocaleString(APP_LOCALE)} imagens novas/faltantes...`,
     current: 30,
     total: 100,
   });
@@ -713,7 +714,7 @@ export async function downloadFullOfflinePackage(
       const leftMin = rate > 0 ? Math.ceil((totalMissing - done) / rate / 60) : 0;
       onProgress?.({
         phase: 'downloading',
-        message: `${label}: ${done.toLocaleString('pt-BR')} / ${totalMissing.toLocaleString('pt-BR')} imagens${
+        message: `${label}: ${done.toLocaleString(APP_LOCALE)} / ${totalMissing.toLocaleString(APP_LOCALE)} imagens${
           done > 30 ? ` · ~${leftMin} min` : ''
         }`,
         current: pct,
@@ -741,7 +742,7 @@ export async function downloadFullOfflinePackage(
   const finalStatus = await getOfflineStatus();
   onProgress?.({
     phase: 'done',
-    message: `${label} pronta (${finalStatus.cardCount.toLocaleString('pt-BR')} cartas • ${finalStatus.imageCount.toLocaleString('pt-BR')} imgs).`,
+    message: `${label} pronta (${finalStatus.cardCount.toLocaleString(APP_LOCALE)} cartas • ${finalStatus.imageCount.toLocaleString(APP_LOCALE)} imgs).`,
     current: 100,
     total: 100,
   });
@@ -874,7 +875,7 @@ export async function downloadCollectionImagesOffline(
 
   onProgress?.({
     phase: 'downloading',
-    message: `Preparando download de ${total.toLocaleString('pt-BR')} imagens (${version})...`,
+    message: `Preparando download de ${total.toLocaleString(APP_LOCALE)} imagens (${version})...`,
     current: 0,
     total: Math.max(1, total),
   });
@@ -887,7 +888,7 @@ export async function downloadCollectionImagesOffline(
     done += batch.length;
     onProgress?.({
       phase: 'downloading',
-      message: `Baixando imagens offline: ${done.toLocaleString('pt-BR')} / ${total.toLocaleString('pt-BR')}`,
+      message: `Baixando imagens offline: ${done.toLocaleString(APP_LOCALE)} / ${total.toLocaleString(APP_LOCALE)}`,
       current: done,
       total: Math.max(1, total),
     });
@@ -897,7 +898,7 @@ export async function downloadCollectionImagesOffline(
   const status = await getOfflineStatus();
   onProgress?.({
     phase: 'done',
-    message: `Imagens offline concluídas (${status.imageCount.toLocaleString('pt-BR')} salvas).`,
+    message: `Imagens offline concluídas (${status.imageCount.toLocaleString(APP_LOCALE)} salvas).`,
     current: Math.max(1, total),
     total: Math.max(1, total),
   });
