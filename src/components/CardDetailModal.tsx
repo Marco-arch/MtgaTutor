@@ -184,14 +184,18 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
     setHistory([]);
     setFaceIdx(0);
     if (!initialCard) return;
-    const needsEnrich = !initialCard.oracle_text || !initialCard.legalities || !initialCard.type_line;
+    // Dupla face sem imagem por face (ex.: vindo da coleção/Moxfield) não consegue virar: busca a versão completa.
+    const missingFaces = (c: Card | null) =>
+      Boolean(c && c.name.includes(' // ') && !(c.card_faces?.[0]?.image_uris && c.card_faces?.[1]?.image_uris));
+    const needsEnrich =
+      !initialCard.oracle_text || !initialCard.legalities || !initialCard.type_line || missingFaces(initialCard);
     if (!needsEnrich) return;
     let cancelled = false;
     (async () => {
       const offline =
         (initialCard.arena_id ? await getOfflineCardByArenaId(Number(initialCard.arena_id)) : null) ||
         (await getOfflineCardByName(initialCard.name));
-      if (!cancelled && offline) {
+      if (!cancelled && offline && !missingFaces(offline)) {
         setCurrentCard((prev) => (prev ? { ...offline, arena_id: prev.arena_id ?? offline.arena_id } : offline));
         return;
       }
@@ -482,7 +486,8 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
               title="Toque para ampliar"
             >
               <CardImage
-                card={currentCard}
+                // No verso não passa o card: o CardImage priorizaria o cache da frente (arena_id/nome) sobre o src.
+                card={hasTwoFaces && faceIdx === 1 ? undefined : currentCard}
                 src={displayImg}
                 alt={displayName}
                 cardName={displayName}
@@ -1277,8 +1282,10 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
         >
           <div className="w-full max-w-sm aspect-[5/7] rounded-2xl overflow-hidden shadow-2xl border border-white/10">
             <CardImage
-              card={currentCard}
-              alt={currentCard.name}
+              card={hasTwoFaces && faceIdx === 1 ? undefined : currentCard}
+              src={displayImg}
+              alt={displayName}
+              cardName={displayName}
               version="large"
               className="w-full h-full object-contain"
             />
