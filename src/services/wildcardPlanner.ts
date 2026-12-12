@@ -89,7 +89,7 @@ function classifyCardWildcardCategory(
   if (roles.length > 0) {
     return {
       category: 'staple_role',
-      categoryLabel: `Staple (${roles[0].label})`,
+      categoryLabel: `Staple: ${roles[0].label}`,
       roleLabels,
     };
   }

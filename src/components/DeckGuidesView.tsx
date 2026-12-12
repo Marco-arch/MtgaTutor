@@ -432,7 +432,7 @@ export const DeckGuidesView: React.FC<DeckGuidesViewProps> = ({
           <div
             role="tablist"
             aria-label="Seções de guias de decks"
-            className="flex items-center gap-1 bg-zinc-950/80 border border-white/[0.08] p-1 rounded-xl self-start lg:self-auto overflow-x-auto max-w-full no-scrollbar"
+            className="flex items-center gap-1 bg-zinc-950/80 border border-white/[0.08] p-1 rounded-xl self-start lg:self-auto overflow-x-auto sm:overflow-visible sm:flex-wrap max-w-full no-scrollbar"
           >
             {tabs.map(({ id, label, Icon }) => (
               <button

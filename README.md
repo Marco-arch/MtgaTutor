@@ -6,15 +6,15 @@ A companion app for Magic: The Gathering players. Build and analyze decks, track
 
 | Explore Moxfield | Deck Forge |
 | --- | --- |
-| ![Explore Moxfield decks with what you're missing](docs/screenshots/explore.png) | ![Deck Forge building a Brawl deck from your collection](docs/screenshots/forge.png) |
+| [![Explore Moxfield decks with what you're missing](docs/screenshots/explore.png)](docs/screenshots/explore.png?raw=true) | [![Deck Forge building a Brawl deck from your collection](docs/screenshots/forge.png)](docs/screenshots/forge.png?raw=true) |
 
 | Commanders (EDHREC) | Cards |
 | --- | --- |
-| ![EDHREC commander rankings](docs/screenshots/commanders.png) | ![Card search with filters](docs/screenshots/cards.png) |
+| [![EDHREC commander rankings](docs/screenshots/commanders.png)](docs/screenshots/commanders.png?raw=true) | [![Card search with filters](docs/screenshots/cards.png)](docs/screenshots/cards.png?raw=true) |
 
 | Deck Guides | Lore & Planeswalkers |
 | --- | --- |
-| ![Deck Guides](docs/screenshots/guides.png) | ![Multiverse Chronicles](docs/screenshots/lore.png) |
+| [![Deck Guides](docs/screenshots/guides.png)](docs/screenshots/guides.png?raw=true) | [![Multiverse Chronicles](docs/screenshots/lore.png)](docs/screenshots/lore.png?raw=true) |
 
 ## Download
 

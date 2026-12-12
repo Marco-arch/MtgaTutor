@@ -346,8 +346,8 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
       {/* Filter Panel */}
       <div className="bg-surface border border-white/[0.08] rounded-2xl p-3.5 space-y-2.5">
         {/* Row 1: Card Name Search + General/Syntax Search + Syntax Guide + MTGA Toggle */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
-          <div className="relative lg:col-span-4">
+        <div className="flex flex-col lg:flex-row lg:items-start gap-2">
+          <div className="relative min-w-0 lg:flex-[4]">
             <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -367,7 +367,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
             )}
           </div>
 
-          <div className="relative lg:col-span-5">
+          <div className="relative min-w-0 lg:flex-[5]">
             <Search className="w-4 h-4 text-sky-400/70 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -395,11 +395,11 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
             )}
           </div>
 
-          <div className="lg:col-span-3 flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setShowFilters(prev => !prev)}
-              className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-colors ${
+              className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 border whitespace-nowrap transition-colors ${
                 showFilters || activeFilterCount > 0
                   ? 'bg-accent-500/15 border-accent-500/40 text-accent-200'
                   : 'bg-zinc-900 border-white/[0.08] text-zinc-300 hover:text-white'
@@ -414,7 +414,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenSyntaxGuide}
-                className="px-3 py-2 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 text-sky-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                className="px-3 py-2 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 text-sky-300 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors"
                 title="Abrir Guia de Pesquisa (Scryfall Syntax)"
               >
                 <HelpCircle className="w-3.5 h-3.5" />
@@ -425,7 +425,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
             <button
               type="button"
               onClick={() => setMtgaOnly(prev => !prev)}
-              className={`flex-1 px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-colors ${
+              className={`flex-1 lg:flex-none px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border whitespace-nowrap transition-colors ${
                 mtgaOnly
                   ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
                   : 'bg-zinc-900 border-white/[0.08] text-zinc-400 hover:text-zinc-200'

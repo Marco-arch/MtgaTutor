@@ -453,23 +453,18 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
 
         <div className="bg-zinc-900/80 border border-white/[0.08] rounded-xl p-3">
           <div className="text-[11px] text-zinc-400 font-medium mb-1.5">Coringas (Wildcards)</div>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs font-bold">
-            <span className="flex items-center gap-1.5 text-zinc-200">
-              <MtgaRarityIcon rarity="common" className="w-3.5 h-4.5" />
-              <span>Comum: {collection.inventory.wcCommon}</span>
-            </span>
-            <span className="flex items-center gap-1.5 text-sky-200">
-              <MtgaRarityIcon rarity="uncommon" className="w-3.5 h-4.5" />
-              <span>Incomum: {collection.inventory.wcUncommon}</span>
-            </span>
-            <span className="flex items-center gap-1.5 text-accent-300">
-              <MtgaRarityIcon rarity="rare" className="w-3.5 h-4.5" />
-              <span>Rara: {collection.inventory.wcRare}</span>
-            </span>
-            <span className="flex items-center gap-1.5 text-orange-400">
-              <MtgaRarityIcon rarity="mythic" className="w-3.5 h-4.5" />
-              <span>Mítica: {collection.inventory.wcMythic}</span>
-            </span>
+          <div className="grid grid-cols-4 gap-2 text-sm font-bold tabular-nums">
+            {([
+              ['common', 'Comum', collection.inventory.wcCommon, 'text-zinc-200'],
+              ['uncommon', 'Incomum', collection.inventory.wcUncommon, 'text-sky-200'],
+              ['rare', 'Rara', collection.inventory.wcRare, 'text-accent-300'],
+              ['mythic', 'Mítica', collection.inventory.wcMythic, 'text-orange-400'],
+            ] as const).map(([rarity, label, n, tone]) => (
+              <span key={rarity} className={`flex items-center gap-1 ${tone}`} title={label}>
+                <MtgaRarityIcon rarity={rarity} className="w-3.5 h-4.5 shrink-0" />
+                <span>{n}</span>
+              </span>
+            ))}
           </div>
         </div>
 
