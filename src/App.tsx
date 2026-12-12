@@ -57,6 +57,7 @@ import { CommanderHubView } from './components/CommanderHubView';
 import { LoreView } from './components/LoreView';
 import { SidebarNav, type AppTabId } from './components/SidebarNav';
 import { DeckForgeView } from './components/deckForge/DeckForgeView';
+import { loadCollectionPool } from './services/collectionCardPool';
 import { MobileTabBar } from './components/MobileTabBar';
 import { CardHoverPreviewOverlay } from './components/CardHoverPreview';
 import { useDeckBuilder, BUILDER_EVENTS } from './services/deckBuilderStore';
@@ -277,6 +278,15 @@ export function App() {
     return () => {
       cancelled = true;
     };
+  }, [collection]);
+
+  // Forja: monta o pool da coleção em segundo plano para a primeira entrada já abrir pronta.
+  React.useEffect(() => {
+    if (!collection) return;
+    const t = window.setTimeout(() => {
+      loadCollectionPool(collection).catch(() => {});
+    }, 4000);
+    return () => window.clearTimeout(t);
   }, [collection]);
 
   const [myDecksFilter, setMyDecksFilter] = React.useState<MyDecksFilterCriteria>({

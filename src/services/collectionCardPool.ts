@@ -58,6 +58,28 @@ interface PoolCache {
   idToKey: Record<string, string>;
   /** arenaId → quando o Scryfall respondeu 404; tenta de novo após DEAD_ID_TTL_MS. */
   deadIds: Record<string, number>;
+  /** nome do MTGA → chave da carta resolvida, quando diferem (ex.: "a-x" → "x"). */
+  aliases?: Record<string, string>;
+  /** nome do MTGA sem carta no Scryfall → quando falhou; tenta de novo após DEAD_ID_TTL_MS. */
+  deadNames?: Record<string, number>;
+}
+
+/**
+ * Nomes → quantidade vindos do banco de cartas do próprio MTGA (sync do PC). Quando cobrem a
+ * coleção, são a fonte de verdade da posse: não dependem do mapa arenaId→carta, que pode ficar
+ * incompleto (milhares de consultas uma a uma) ou desatualizado (carta que o jogador não tem).
+ */
+function authoritativeNames(collection: PlayerCollection, idCount: number): Map<string, number> | null {
+  const entries = Object.entries(collection.cardNames || {});
+  if (!entries.length) return null;
+  if (idCount > 0 && !collection.complete && entries.length < idCount * 0.8) return null;
+  const out = new Map<string, number>();
+  for (const [name, qty] of entries) {
+    const k = poolKey(name);
+    const n = Number(qty) || 0;
+    if (k && n > 0) out.set(k, Math.max(out.get(k) || 0, n));
+  }
+  return out.size ? out : null;
 }
 
 export function poolKey(name: string): string {
@@ -92,7 +114,12 @@ function slim(card: LegalCard): LegalCard {
 }
 
 let memo: { signature: string; result: PoolResult } | null = null;
-let inFlight: { signature: string; promise: Promise<PoolResult> } | null = null;
+let inFlight: {
+  signature: string;
+  promise: Promise<PoolResult>;
+  listeners: Set<(p: PoolProgress) => void>;
+  last?: PoolProgress;
+} | null = null;
 
 function signatureOf(collection: PlayerCollection): string {
   return `${collection.lastUpdated}|${collection.totalUniqueCards}|${Object.keys(collection.cards || {}).length}|${Object.keys(collection.cardNames || {}).length}`;
@@ -108,8 +135,21 @@ export function loadCollectionPool(
 ): Promise<PoolResult> {
   const signature = signatureOf(collection);
   if (memo?.signature === signature) return Promise.resolve(memo.result);
-  if (inFlight?.signature === signature) return inFlight.promise;
-  const promise = buildPool(collection, onProgress)
+  if (inFlight?.signature === signature) {
+    // Carga já em andamento (ex.: pré-aquecimento ao abrir o app): a tela passa a ver o progresso.
+    if (onProgress) {
+      inFlight.listeners.add(onProgress);
+      if (inFlight.last) onProgress(inFlight.last);
+    }
+    return inFlight.promise;
+  }
+  const listeners = new Set<(p: PoolProgress) => void>();
+  if (onProgress) listeners.add(onProgress);
+  const relay = (p: PoolProgress) => {
+    if (inFlight?.listeners === listeners) inFlight.last = p;
+    listeners.forEach((fn) => fn(p));
+  };
+  const promise = buildPool(collection, relay)
     .then((result) => {
       memo = { signature, result };
       return result;
@@ -117,7 +157,7 @@ export function loadCollectionPool(
     .finally(() => {
       if (inFlight?.promise === promise) inFlight = null;
     });
-  inFlight = { signature, promise };
+  inFlight = { signature, promise, listeners };
   return promise;
 }
 
@@ -163,121 +203,180 @@ async function buildPool(
     .filter(([id, qty]) => id > 0 && qty > 0);
   const total = ids.length;
 
-  // 1. cache da Forja
-  onProgress?.({ phase: 'cache', done: 0, total });
-  let pending: (readonly [number, number])[] = [];
-  for (const entry of ids) {
-    const k = cache.idToKey[entry[0]];
-    if (k && cache.byKey[k]) addOwned(k, entry[1]);
-    else if (!dead.has(entry[0])) pending.push(entry);
-  }
-
-  // 2. base offline por arenaId
-  if (pending.length) {
-    onProgress?.({ phase: 'offline', done: total - pending.length, total });
-    const offline = await getOfflineCardsByArenaIds(pending.map(([id]) => id)).catch(() => new Map());
-    const rest: typeof pending = [];
-    for (const entry of pending) {
-      const card = offline.get(entry[0]) as LegalCard | undefined;
-      if (card) addOwned(remember(card, entry[0]), entry[1]);
-      else rest.push(entry);
+  /** Posse pelos nomes do MTGA; a carta vem do cache, da base offline ou do Scryfall (só o que falta). */
+  const resolveByNames = async (names: Map<string, number>): Promise<number> => {
+    const aliases = (cache.aliases ||= {});
+    const deadNames = cache.deadNames || {};
+    const nameTotal = names.size;
+    onProgress?.({ phase: 'cache', done: 0, total: nameTotal });
+    const need: string[] = [];
+    for (const [k, qty] of names) {
+      const rk = aliases[k] || k;
+      if (cache.byKey[rk]) addOwned(rk, qty);
+      else if (!(deadNames[k] && now - deadNames[k] < DEAD_ID_TTL_MS)) need.push(k);
     }
-    pending = rest;
-  }
-
-  // 3. por nome (mapa arenaId→nome; e cardNames quando a coleção só tem nomes)
-  const nameMap = getArenaIdNameMap();
-  const byName = new Map<string, { qty: number; ids: number[] }>();
-  const stillPending: typeof pending = [];
-  for (const entry of pending) {
-    const name = nameMap[String(entry[0])];
-    if (!name) {
-      stillPending.push(entry);
-      continue;
-    }
-    const k = poolKey(name);
-    const cur = byName.get(k) || { qty: 0, ids: [] };
-    cur.qty += entry[1];
-    cur.ids.push(entry[0]);
-    byName.set(k, cur);
-  }
-  pending = stillPending;
-  if (ids.length === 0 && collection.cardNames) {
-    for (const [name, qty] of Object.entries(collection.cardNames)) {
-      if (name.includes(' // ')) continue; // a chave da face da frente também existe
-      const k = poolKey(name);
-      if (cache.byKey[k]) addOwned(k, qty);
-      else byName.set(k, { qty, ids: [] });
-    }
-  }
-  if (byName.size) {
-    onProgress?.({ phase: 'names', done: total - pending.length - byName.size, total });
-    const names = Array.from(byName.keys());
-    const offline = await getOfflineCardsBatch(names).catch(() => new Map());
-    const needNet: string[] = [];
-    for (const k of names) {
-      const card = (offline.get(k) as LegalCard | undefined) || undefined;
-      if (card) {
-        const info = byName.get(k)!;
-        const rk = remember(card, info.ids[0]);
-        info.ids.slice(1).forEach((id) => (cache.idToKey[id] = rk));
-        addOwned(rk, info.qty);
-      } else needNet.push(k);
-    }
-    if (needNet.length && navigator.onLine !== false) {
-      // Em blocos para mostrar progresso (5 mil cartas levam ~1 min na primeira vez).
-      const fetched = new Map<string, LegalCard>();
-      const base = total - pending.length - needNet.length;
-      for (let i = 0; i < needNet.length; i += 300) {
-        onProgress?.({ phase: 'names', done: base + i, total });
-        const part = await batchFetchScryfallCards(needNet.slice(i, i + 300)).catch(() => new Map<string, LegalCard>());
+    let missing = 0;
+    if (!need.length) return missing;
+    const fetched = new Map<string, LegalCard>();
+    if (navigator.onLine !== false) {
+      for (let i = 0; i < need.length; i += 300) {
+        onProgress?.({ phase: 'names', done: nameTotal - need.length + i, total: nameTotal });
+        const part = await batchFetchScryfallCards(need.slice(i, i + 300)).catch(() => new Map<string, LegalCard>());
         for (const [k, v] of part) fetched.set(k, v);
       }
-      for (const k of needNet) {
-        const card = fetched.get(k) || fetched.get(k.replace(/^a-/, ''));
-        const info = byName.get(k)!;
-        if (!card) {
-          info.ids.forEach((id) => pending.push([id, 0]));
-          continue;
-        }
-        const rk = remember(card, info.ids[0]);
-        info.ids.slice(1).forEach((id) => (cache.idToKey[id] = rk));
-        addOwned(rk, info.qty);
-      }
-      // ids cujo nome falhou: tentar por /cards/arena com a quantidade original
-      pending = pending.map(([id]) => [id, collection.cards[id] || 0] as const).filter(([, q]) => q > 0);
     } else {
-      for (const k of needNet) byName.get(k)!.ids.forEach((id) => pending.push([id, collection.cards[id] || 0]));
+      const offline = await getOfflineCardsBatch(need).catch(() => new Map());
+      for (const [k, v] of offline) fetched.set(k, v as LegalCard);
     }
-  }
-
-  // 4. /cards/arena/:id
-  let unresolved = 0;
-  if (pending.length && navigator.onLine !== false) {
-    const batch = pending.slice(0, MAX_ARENA_LOOKUPS);
-    unresolved += pending.length - batch.length;
-    const learned: Record<string, string> = {};
-    let done = total - pending.length;
-    for (const [id, qty] of batch) {
-      try {
-        const res = await scryfallFetch(`https://api.scryfall.com/cards/arena/${id}`);
-        if (res.status === 404) {
-          dead.add(id);
-          cacheDirty = true;
-          unresolved++;
-        } else if (res.ok) {
-          const card = normalizeScryfallRaw(await res.json());
-          learned[String(id)] = card.name;
-          addOwned(remember(card, id), qty);
-        } else unresolved++;
-      } catch {
-        unresolved++;
+    const nextDead: Record<string, number> = Object.fromEntries(
+      Object.entries(deadNames).filter(([, at]) => now - at < DEAD_ID_TTL_MS)
+    );
+    for (const k of need) {
+      const card = fetched.get(k) || fetched.get(k.replace(/^a-/, ''));
+      const rk = card ? remember(card) : '';
+      if (!rk) {
+        missing++;
+        // Só marca como inexistente quando houve rede (offline, tenta de novo na próxima).
+        if (navigator.onLine !== false) nextDead[k] = now;
+        continue;
       }
-      done++;
-      if (done % 20 === 0) onProgress?.({ phase: 'arena', done, total });
+      if (rk !== k) aliases[k] = rk;
+      addOwned(rk, names.get(k) || 0);
     }
-    rememberArenaIdNames(learned);
-  } else unresolved += pending.length;
+    cache.deadNames = nextDead;
+    cacheDirty = true;
+    return missing;
+  };
+
+  let unresolved = 0;
+  const names = authoritativeNames(collection, ids.length);
+  if (names) {
+    unresolved = await resolveByNames(names);
+  } else {
+    // 1. cache da Forja
+    onProgress?.({ phase: 'cache', done: 0, total });
+    let pending: (readonly [number, number])[] = [];
+    for (const entry of ids) {
+      const k = cache.idToKey[entry[0]];
+      if (k && cache.byKey[k]) addOwned(k, entry[1]);
+      else if (!dead.has(entry[0])) pending.push(entry);
+    }
+
+    // 2. base offline por arenaId
+    if (pending.length) {
+      onProgress?.({ phase: 'offline', done: total - pending.length, total });
+      const offline = await getOfflineCardsByArenaIds(pending.map(([id]) => id)).catch(() => new Map());
+      const rest: typeof pending = [];
+      for (const entry of pending) {
+        const card = offline.get(entry[0]) as LegalCard | undefined;
+        if (card) addOwned(remember(card, entry[0]), entry[1]);
+        else rest.push(entry);
+      }
+      pending = rest;
+    }
+
+    // 3. por nome (mapa arenaId→nome; e cardNames quando a coleção só tem nomes)
+    const nameMap = getArenaIdNameMap();
+    const byName = new Map<string, { qty: number; ids: number[] }>();
+    const stillPending: typeof pending = [];
+    for (const entry of pending) {
+      const name = nameMap[String(entry[0])];
+      if (!name) {
+        stillPending.push(entry);
+        continue;
+      }
+      const k = poolKey(name);
+      const cur = byName.get(k) || { qty: 0, ids: [] };
+      cur.qty += entry[1];
+      cur.ids.push(entry[0]);
+      byName.set(k, cur);
+    }
+    pending = stillPending;
+    if (ids.length === 0 && collection.cardNames) {
+      for (const [name, qty] of Object.entries(collection.cardNames)) {
+        if (name.includes(' // ')) continue; // a chave da face da frente também existe
+        const k = poolKey(name);
+        if (cache.byKey[k]) addOwned(k, qty);
+        else byName.set(k, { qty, ids: [] });
+      }
+    }
+    if (byName.size) {
+      onProgress?.({ phase: 'names', done: total - pending.length - byName.size, total });
+      const names = Array.from(byName.keys());
+      const offline = await getOfflineCardsBatch(names).catch(() => new Map());
+      const needNet: string[] = [];
+      for (const k of names) {
+        const card = (offline.get(k) as LegalCard | undefined) || undefined;
+        if (card) {
+          const info = byName.get(k)!;
+          const rk = remember(card, info.ids[0]);
+          info.ids.slice(1).forEach((id) => (cache.idToKey[id] = rk));
+          addOwned(rk, info.qty);
+        } else needNet.push(k);
+      }
+      if (needNet.length && navigator.onLine !== false) {
+        // Em blocos para mostrar progresso (5 mil cartas levam ~1 min na primeira vez).
+        const fetched = new Map<string, LegalCard>();
+        const base = total - pending.length - needNet.length;
+        for (let i = 0; i < needNet.length; i += 300) {
+          onProgress?.({ phase: 'names', done: base + i, total });
+          const part = await batchFetchScryfallCards(needNet.slice(i, i + 300)).catch(() => new Map<string, LegalCard>());
+          for (const [k, v] of part) fetched.set(k, v);
+        }
+        for (const k of needNet) {
+          const card = fetched.get(k) || fetched.get(k.replace(/^a-/, ''));
+          const info = byName.get(k)!;
+          if (!card) {
+            info.ids.forEach((id) => pending.push([id, 0]));
+            continue;
+          }
+          const rk = remember(card, info.ids[0]);
+          info.ids.slice(1).forEach((id) => (cache.idToKey[id] = rk));
+          addOwned(rk, info.qty);
+        }
+        // ids cujo nome falhou: tentar por /cards/arena com a quantidade original
+        pending = pending.map(([id]) => [id, collection.cards[id] || 0] as const).filter(([, q]) => q > 0);
+      } else {
+        for (const k of needNet) byName.get(k)!.ids.forEach((id) => pending.push([id, collection.cards[id] || 0]));
+      }
+    }
+
+    // 4. /cards/arena/:id
+    if (pending.length && navigator.onLine !== false) {
+      const batch = pending.slice(0, MAX_ARENA_LOOKUPS);
+      unresolved += pending.length - batch.length;
+      const learned: Record<string, string> = {};
+      let done = total - pending.length;
+      for (const [id, qty] of batch) {
+        try {
+          const res = await scryfallFetch(`https://api.scryfall.com/cards/arena/${id}`);
+          if (res.status === 404) {
+            dead.add(id);
+            cacheDirty = true;
+            unresolved++;
+          } else if (res.ok) {
+            const card = normalizeScryfallRaw(await res.json());
+            const k = remember(card, id);
+            if (!k) {
+              // Objeto que não é carta de jogo (cosmético, Art Series): não consultar de novo a cada carga.
+              dead.add(id);
+              cacheDirty = true;
+              unresolved++;
+            } else {
+              learned[String(id)] = card.name;
+              addOwned(k, qty);
+            }
+          } else unresolved++;
+        } catch {
+          unresolved++;
+        }
+        done++;
+        if (done % 20 === 0) onProgress?.({ phase: 'arena', done, total });
+      }
+      rememberArenaIdNames(learned);
+    } else unresolved += pending.length;
+
+  }
 
   if (cacheDirty) {
     const prev = cache.deadIds || {};

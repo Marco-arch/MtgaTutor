@@ -165,7 +165,8 @@ export function applyPcSyncData(data: any): PlayerCollection {
         if (info?.n) idNames[gid] = info.n;
       }
       if (Object.keys(idNames).length > 0) {
-        localStorage.setItem(ARENA_NAME_MAP_KEY, JSON.stringify(idNames));
+        // Atualiza também o cache em memória: senão o mapa antigo sobrescreveria este na próxima gravação.
+        saveArenaNameMap({ ...loadArenaNameMap(), ...idNames });
       }
       seedArenaMetaBatch(data.arenaMeta);
     } catch {
