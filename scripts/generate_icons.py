@@ -1,7 +1,7 @@
 import os
 from PIL import Image, ImageDraw
 
-ROOT = r"D:\Antigravity IDE\Projetos\MtgaTutor"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC_PATH = os.path.join(ROOT, "src", "assets", "app-icon-source.jpg")
 
 

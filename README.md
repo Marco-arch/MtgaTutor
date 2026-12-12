@@ -35,9 +35,30 @@ Android: grab the latest `MtgaTutor-vX.apk` from the [Releases page](https://git
 
 ## Sync with MTG Arena (optional)
 
-The app can read your Arena data from a log file on your PC. A helper script in `pc-sync/` sends it to a private GitHub Gist so the web and Android versions can read it too.
+**You don't need to install anything to use MtgaTutor.** Explore, Commanders, Deck Guides, Cards, Lore and deck import all work on their own. Syncing only adds your own collection and wildcards, so the app can tell you what you can build.
 
-To enable cloud sync you need a GitHub personal access token that can use the Gists API. The app stores the token in your browser’s local storage and uses it to read and write one private Gist in your account. Never share it.
+There are two ways to bring your collection in. Start with the first one.
+
+**1. Import your log file (no install, recommended)**
+
+1. In MTG Arena, go to Options → Account and turn on **Detailed Logs (Plugin Support)**, then restart the game.
+2. In MtgaTutor, open **Sync & Offline** and choose **Import Player.log**.
+3. Pick the file at `%USERPROFILE%\AppData\LocalLow\Wizards Of The Coast\MTGA\Player.log`.
+
+The file is read inside the app and is not uploaded anywhere. The log doesn't always list every card you own, so the collection may be partial.
+
+**2. PC companion script (advanced, optional)**
+
+For a complete collection that updates on its own, `pc-sync/` has an open-source PowerShell script. Only use it if you're comfortable running scripts on your PC, and read it first: it's plain text.
+
+What it does:
+- Reads `Player.log` and, while MTG Arena is open, reads the game's memory (read-only) to get your full collection. It never changes the game or its files.
+- Sends the result to the app through your pairing code (a short-lived message on [ntfy.sh](https://ntfy.sh)). Anyone who knows the code can read that snapshot, so don't share it.
+- Optionally saves a backup to a private GitHub Gist in your own account, if you give it a GitHub token with the Gist scope.
+
+What it doesn't do: it needs no admin rights and installs nothing unless you choose automatic sync, which you can remove with `Instalar-SyncAutomatico.ps1 -Remover`.
+
+Reading game memory is a gray area in Wizards' terms of service. Use the script at your own risk.
 
 ## Data sources and credits
 
@@ -111,9 +132,30 @@ Android: baixe o `MtgaTutor-vX.apk` mais recente na [página de Releases](https:
 
 ### Sincronizar com o MTG Arena (opcional)
 
-O app pode ler os dados do Arena a partir de um arquivo de log no seu PC. Um script em `pc-sync/` envia esses dados para um Gist privado do GitHub, para que as versões web e Android também possam lê-los.
+**Você não precisa instalar nada para usar o MtgaTutor.** Explorar, Comandantes, Guias de Decks, Cartas, Lore e importação de decks funcionam sozinhos. A sincronização só adiciona a sua coleção e seus curingas, para o app dizer o que você consegue montar.
 
-Para ativar a sincronização na nuvem, você precisa de um token de acesso pessoal do GitHub com permissão para a API de Gists. O app guarda o token no armazenamento local do navegador e o usa para ler e gravar um Gist privado na sua conta. Nunca compartilhe esse token.
+Há duas formas de trazer a coleção. Comece pela primeira.
+
+**1. Importar o arquivo de log (sem instalar nada, recomendado)**
+
+1. No MTG Arena, vá em Opções → Conta, ative **Detailed Logs (Plugin Support)** e reinicie o jogo.
+2. No MtgaTutor, abra **Sync & Offline** e escolha **Importar Player.log**.
+3. Selecione o arquivo em `%USERPROFILE%\AppData\LocalLow\Wizards Of The Coast\MTGA\Player.log`.
+
+O arquivo é lido dentro do app e não é enviado para lugar nenhum. O log nem sempre lista todas as cartas que você tem, então a coleção pode ficar parcial.
+
+**2. Script de apoio no PC (avançado, opcional)**
+
+Para ter a coleção completa e atualizada sozinha, a pasta `pc-sync/` tem um script PowerShell de código aberto. Só use se você se sente à vontade rodando scripts no seu PC, e leia antes: é texto puro.
+
+O que ele faz:
+- Lê o `Player.log` e, com o MTG Arena aberto, lê a memória do jogo (só leitura) para pegar a coleção completa. Nunca altera o jogo nem seus arquivos.
+- Envia o resultado para o app pelo seu código de pareamento (uma mensagem temporária no [ntfy.sh](https://ntfy.sh)). Quem souber o código consegue ler esse retrato, então não compartilhe.
+- Opcionalmente salva um backup num Gist privado da sua conta do GitHub, se você der a ele um token do GitHub com permissão de Gist.
+
+O que ele não faz: não pede permissão de administrador e não instala nada, a menos que você escolha o sync automático, que pode ser removido com `Instalar-SyncAutomatico.ps1 -Remover`.
+
+Ler a memória do jogo é uma área cinzenta nos termos de uso da Wizards. Use o script por sua conta e risco.
 
 ### Fontes de dados e créditos
 

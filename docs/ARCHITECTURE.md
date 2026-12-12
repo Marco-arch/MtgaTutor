@@ -78,8 +78,8 @@ Data lives in [loreData.ts](../src/data/loreData.ts) and related files in `src/d
 ## 6. PC sync (`pc-sync/`) and scripts (`scripts/`)
 
 - **`pc-sync/`**: PowerShell scripts that read MTG Arena on the PC and send the collection and matches to the phone or browser.
-  - **Automatic sync (recommended):** `Instalar-SyncAutomatico.ps1 -Code <code>` creates a hidden logon task running `MtgaTutor-Sync.ps1 -Agent`. While MTGA is open it reads the full collection from memory every 5 minutes and, when it changes, publishes it on the pairing channel (ntfy.sh, `kind: "pc-agent"`). The app applies it automatically. Log: `%LOCALAPPDATA%\MtgaTutor\agent.log`. Remove with `-Remover`.
-  - The **Update collection** button (Sync & Offline) sends a request the agent checks every 10 s; it reads MTGA right away and replies on the main channel.
+  - **Automatic sync (recommended):** `Instalar-SyncAutomatico.ps1 -Code <code>` creates a hidden logon task that runs the sync script in the background. While MTGA is open it reads the full collection from memory every 5 minutes and, when it changes, publishes it on the pairing channel (ntfy.sh). The app applies it automatically. It writes a log under `%LOCALAPPDATA%\MtgaTutor\`. Remove with `-Remover`.
+  - The **Update collection** button (Sync & Offline) sends a request the background sync checks every 10 s; it reads MTGA right away and replies on the main channel.
 - **`scripts/`**:
   - [qa-homologator.mjs](../scripts/qa-homologator.mjs): Playwright suite that starts `vite preview`, runs the main flows on mobile and desktop and audits horizontal overflow, `NaN`/`undefined` leaks, broken images and console errors.
   - [i18n-extract.mjs](../scripts/i18n-extract.mjs) and [i18n-build.mjs](../scripts/i18n-build.mjs): extract untranslated strings and rebuild the English dictionary.

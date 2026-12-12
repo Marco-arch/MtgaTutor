@@ -31,9 +31,3 @@ qa-artifacts/
 
 # Dados pessoais gerados pelo pc-sync
 pc-sync/match-history.json
-
-# Grafo local do code-review-graph
-.code-review-graph/
-
-# Local agent rules
-.agent/
