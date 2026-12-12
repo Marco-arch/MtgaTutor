@@ -2,6 +2,8 @@
 
 A companion app for Magic: The Gathering players. Build and analyze decks, track your collection, plan wildcards, explore the lore, and sync your Arena data from your PC.
 
+**English** · [Português](#português)
+
 ## Screenshots
 
 | Explore Moxfield | Deck Forge |
@@ -76,6 +78,73 @@ The APK is written to `android/app/build/outputs/apk/debug/`.
 - `scripts/i18n*`: tools that extract strings and build the English dictionary
 - `pc-sync/`: PC helper that reads the Arena log and syncs it
 
+More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## License
 
 This project is released under the [MIT License](LICENSE). The license covers the code only; card data, images and other Wizards of the Coast content are not covered by it.
+
+---
+
+## Português
+
+Um app de apoio para jogadores de Magic: The Gathering. Monte e analise decks, acompanhe sua coleção, planeje seus curingas, explore a lore e sincronize os dados do Arena a partir do PC.
+
+[English](#mtgatutor) · **Português**
+
+Os prints estão [no início da página](#screenshots).
+
+### Download
+
+Android: baixe o `MtgaTutor-vX.apk` mais recente na [página de Releases](https://github.com/Marco-arch/MtgaTutor/releases). Quando o Android pedir, permita a instalação de fontes desconhecidas.
+
+### Funcionalidades
+
+- **Análise de decks**: curva, base de mana, funções das cartas e legalidade, além de um enxugador de deck e a Forja de Deck.
+- **Coleção**: veja o que você tem, o que dá para montar agora e quanto falta para completar cada set.
+- **Planejador de Curingas**: decida em quais cartas e decks gastar seus curingas.
+- **Explorar e recomendar**: listas populares do Moxfield, comandantes do EDHREC e recomendações de decks para a sua coleção.
+- **Busca de cartas em linguagem natural**: escreva "criaturas baratas" ou "remoção" em vez da sintaxe do Scryfall.
+- **Guias de Decks** e **Crônicas do Multiverso**: arquétipos explicados e a lore do multiverso de Magic.
+- **Inglês e português**: escolha o idioma na tela de boas-vindas ou no menu de idioma (ícone de globo) no topo.
+- **App Android**: o mesmo app empacotado com Capacitor.
+
+### Sincronizar com o MTG Arena (opcional)
+
+O app pode ler os dados do Arena a partir de um arquivo de log no seu PC. Um script em `pc-sync/` envia esses dados para um Gist privado do GitHub, para que as versões web e Android também possam lê-los.
+
+Para ativar a sincronização na nuvem, você precisa de um token de acesso pessoal do GitHub com permissão para a API de Gists. O app guarda o token no armazenamento local do navegador e o usa para ler e gravar um Gist privado na sua conta. Nunca compartilhe esse token.
+
+### Fontes de dados e créditos
+
+- Dados e imagens das cartas: [Scryfall](https://scryfall.com), usado conforme as regras de uso da API.
+- Decks populares: [Moxfield](https://www.moxfield.com). O Moxfield pode limitar requisições (HTTP 429); nesse caso o app pede para tentar de novo em cerca de 30 segundos e guarda os resultados por 5 minutos.
+- Dados de comandantes: [EDHREC](https://edhrec.com), a partir dos dados JSON públicos.
+
+O MtgaTutor não tem vínculo com a Wizards of the Coast, o Scryfall, o Moxfield ou o EDHREC, nem é endossado, patrocinado ou aprovado por eles. Magic: The Gathering, os nomes das cartas, ilustrações, símbolos de mana e a lore são marcas e propriedade da Wizards of the Coast LLC. Este é um conteúdo de fã não oficial, feito sob a Fan Content Policy da Wizards, e não é produzido nem endossado pela Wizards of the Coast.
+
+### Como rodar
+
+Requisitos: Node.js 20.19 ou mais recente (ou 22.12 ou mais recente), exigido pelo Vite 8.
+
+```bash
+npm install
+npm run dev        # servidor de desenvolvimento em http://localhost:5173
+npm run build      # checa tipos e gera o build de produção
+npm run lint
+```
+
+Build Android:
+
+```bash
+npm run build
+npx cap sync android
+cd android
+./gradlew assembleDebug
+```
+
+O APK fica em `android/app/build/outputs/apk/debug/`. Detalhes da arquitetura (em inglês) em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+### Licença
+
+Projeto sob a [Licença MIT](LICENSE). A licença cobre apenas o código; dados de cartas, imagens e demais conteúdos da Wizards of the Coast não estão incluídos.
