@@ -19,8 +19,13 @@ import {
   GraduationCap,
   Hammer,
   SlidersHorizontal,
+  Search,
+  CircleHelp,
+  ChevronDown,
 } from 'lucide-react';
 import { EDIT_TABBAR_EVENT } from './MobileTabBar';
+
+const MORE_OPEN_KEY = 'mtgatutor_sidebar_more_open';
 
 export type AppTabId =
   | 'explore'
@@ -66,169 +71,83 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
   onCloseMobile,
 }) => {
   useModalScrollLock(mobileOpen);
-  const navGroups: {
-    groupLabel: string;
-    items: {
-      id: AppTabId;
-      label: string;
-      badge?: string | number;
-      Icon: React.FC<{ className?: string }>;
-      accent: string;
-      activeBg: string;
-      indicator: string;
-    }[];
-  }[] = [
+  type NavItem = { id: AppTabId; label: string; badge?: string | number; Icon: React.FC<{ className?: string }> };
+  // Três grupos por intenção (achar decks / o que é meu / extras) + "Mais" recolhido com o que é pouco usado.
+  const navGroups: { groupLabel: string; items: NavItem[] }[] = [
     {
-      groupLabel: 'Descobrir & Meta',
+      groupLabel: 'Descobrir',
       items: [
-        {
-          id: 'explore',
-          label: 'Explorar Moxfield',
-          Icon: Globe,
-          accent: 'text-zinc-400',
-          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
-          indicator: 'bg-accent-400',
-        },
-        {
-          id: 'commanders_hub',
-          label: 'Comandantes (EDHREC)',
-          Icon: Compass,
-          accent: 'text-zinc-400',
-          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
-          indicator: 'bg-accent-400',
-        },
-        {
-          id: 'recommend',
-          label: 'Recomendar Decks',
-          Icon: Crown,
-          accent: 'text-zinc-400',
-          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
-          indicator: 'bg-accent-400',
-        },
-        {
-          id: 'deck_guides',
-          label: 'Guias de Decks',
-          Icon: GraduationCap,
-          accent: 'text-zinc-400',
-          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
-          indicator: 'bg-accent-400',
-        },
-        {
-          id: 'cards',
-          label: 'Cartas',
-          Icon: Layers,
-          accent: 'text-zinc-400',
-          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
-          indicator: 'bg-accent-400',
-        },
+        { id: 'explore', label: 'Explorar decks', Icon: Globe },
+        { id: 'recommend', label: 'Recomendados', Icon: Crown },
+        { id: 'commanders_hub', label: 'Comandantes', Icon: Compass },
+        { id: 'deck_guides', label: 'Guias de decks', Icon: GraduationCap },
+        { id: 'cards', label: 'Buscar cartas', Icon: Layers },
       ],
     },
     {
-      groupLabel: 'Minha Biblioteca',
+      groupLabel: 'Meu acervo',
       items: [
-        {
-          id: 'my_decks',
-          label: 'Meus Decks',
-          badge: decksCount,
-          Icon: Folder,
-          accent: 'text-zinc-400',
-          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
-          indicator: 'bg-accent-400',
-        },
-        {
-          id: 'deck_forge',
-          label: 'Forja de Deck',
-          Icon: Hammer,
-          accent: 'text-zinc-400',
-          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
-          indicator: 'bg-accent-400',
-        },
-        {
-          id: 'collection',
-          label: 'Minha Coleção',
-          badge: collectionCount,
-          Icon: Library,
-          accent: 'text-zinc-400',
-          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
-          indicator: 'bg-accent-400',
-        },
-        {
-          id: 'favorites',
-          label: 'Cartas Favoritas',
-          Icon: Heart,
-          accent: 'text-zinc-400',
-          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
-          indicator: 'bg-accent-400',
-        },
+        { id: 'my_decks', label: 'Meus decks', badge: decksCount || undefined, Icon: Folder },
+        { id: 'deck_forge', label: 'Forja de deck', Icon: Hammer },
+        { id: 'collection', label: 'Coleção', badge: collectionCount || undefined, Icon: Library },
+        { id: 'favorites', label: 'Favoritas', Icon: Heart },
+        { id: 'wildcard_planner', label: 'Curingas', Icon: TrendingUp },
+        { id: 'account_dashboard', label: 'Painel da conta', Icon: BarChart3 },
       ],
     },
     {
-      groupLabel: 'Universo & Estratégia',
+      groupLabel: 'Extras',
       items: [
-        {
-          id: 'lore',
-          label: 'Lore & Planeswalkers',
-          Icon: BookOpen,
-          accent: 'text-zinc-400',
-          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
-          indicator: 'bg-accent-400',
-        },
-        {
-          id: 'wildcard_planner',
-          label: 'Planejador Curingas',
-          Icon: TrendingUp,
-          accent: 'text-zinc-400',
-          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
-          indicator: 'bg-accent-400',
-        },
-        {
-          id: 'account_dashboard',
-          label: 'Painel da Conta',
-          Icon: BarChart3,
-          accent: 'text-zinc-400',
-          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
-          indicator: 'bg-accent-400',
-        },
-      ],
-    },
-    {
-      groupLabel: 'Ferramentas',
-      items: [
-        {
-          id: 'life_counter',
-          label: 'Contador de Vida',
-          Icon: HeartPulse,
-          accent: 'text-zinc-400',
-          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
-          indicator: 'bg-accent-400',
-        },
-        {
-          id: 'syntax',
-          label: 'Guia de Pesquisa',
-          Icon: BookOpen,
-          accent: 'text-zinc-400',
-          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
-          indicator: 'bg-accent-400',
-        },
-        {
-          id: 'sync_offline',
-          label: 'Sync & Offline',
-          Icon: Cloud,
-          accent: 'text-zinc-400',
-          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
-          indicator: 'bg-accent-400',
-        },
-        {
-          id: 'tour',
-          label: 'Tour do app',
-          Icon: Compass,
-          accent: 'text-zinc-400',
-          activeBg: 'bg-accent-400/10 border-accent-400/30 text-accent-50',
-          indicator: 'bg-accent-400',
-        },
+        { id: 'lore', label: 'Lore', Icon: BookOpen },
+        { id: 'life_counter', label: 'Contador de vida', Icon: HeartPulse },
       ],
     },
   ];
+  const moreItems: NavItem[] = [
+    { id: 'sync_offline', label: 'Sync & offline', Icon: Cloud },
+    { id: 'syntax', label: 'Guia de pesquisa', Icon: Search },
+    { id: 'tour', label: 'Tour do app', Icon: CircleHelp },
+  ];
+  const [moreOpen, setMoreOpen] = React.useState(() => localStorage.getItem(MORE_OPEN_KEY) === '1');
+  const showMore = moreOpen || moreItems.some((i) => i.id === activeTab);
+  const toggleMore = () =>
+    setMoreOpen((v) => {
+      localStorage.setItem(MORE_OPEN_KEY, v ? '0' : '1');
+      return !v;
+    });
+
+  const renderItem = ({ id, label, badge, Icon }: NavItem, isMobile: boolean) => {
+    const isActive = activeTab === id;
+    const iconOnly = collapsed && !isMobile;
+    return (
+      <button
+        key={id}
+        type="button"
+        onClick={() => {
+          onSelectTab(id);
+          if (isMobile) onCloseMobile();
+        }}
+        title={iconOnly ? label : undefined}
+        aria-current={isActive ? 'page' : undefined}
+        className={`relative w-full rounded-lg font-medium flex items-center gap-2.5 transition-colors ${
+          isMobile ? 'px-3 py-2.5 text-sm' : 'px-2.5 py-1.5 text-[13px]'
+        } ${
+          isActive ? 'bg-accent-400/10 text-accent-50' : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]'
+        } ${iconOnly ? 'justify-center px-2' : 'justify-between'}`}
+      >
+        {isActive && !iconOnly && (
+          <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-accent-400" />
+        )}
+        <span className="flex items-center gap-2.5 min-w-0">
+          <Icon className={`${isMobile ? 'w-4 h-4' : 'w-4 h-4'} shrink-0 ${isActive ? 'text-accent-300' : 'text-zinc-500'}`} />
+          {!iconOnly && <span className="truncate">{label}</span>}
+        </span>
+        {!iconOnly && badge !== undefined && (
+          <span className="text-[11px] font-semibold text-zinc-500 tabular-nums shrink-0">{badge}</span>
+        )}
+      </button>
+    );
+  };
 
   const renderNavContent = (isMobile: boolean) => (
     <div
@@ -268,57 +187,34 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         )}
 
         {navGroups.map((group) => (
-          <div key={group.groupLabel} className="space-y-1 pt-3 first:pt-0">
+          <div key={group.groupLabel} className="space-y-0.5 pt-3 first:pt-0">
             {(!collapsed || isMobile) && (
-              <div className="px-2.5 pb-1 flex items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-500 whitespace-nowrap">
-                  {group.groupLabel}
-                </span>
-                <span className="h-px flex-1 bg-white/[0.06]" />
+              <div className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-zinc-500">
+                {group.groupLabel}
               </div>
             )}
-            {group.items.map(({ id, label, badge, Icon, accent, activeBg, indicator }) => {
-              const isActive = activeTab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => {
-                    onSelectTab(id);
-                    if (isMobile) onCloseMobile();
-                  }}
-                  title={collapsed && !isMobile ? label : undefined}
-                  className={`relative w-full rounded-xl font-semibold flex items-center gap-2.5 border transition-all ${
-                    isMobile ? 'px-3.5 py-2.5 text-sm' : 'px-2.5 py-2 text-xs'
-                  } ${
-                    isActive
-                      ? activeBg
-                      : 'border-transparent text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]'
-                  } ${collapsed && !isMobile ? 'justify-center px-2' : 'justify-between'}`}
-                >
-                  {isActive && !collapsed && (
-                    <span className={`absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full ${indicator}`} />
-                  )}
-                  <span className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                        isActive ? 'bg-white/[0.08]' : 'bg-white/[0.03]'
-                      }`}
-                    >
-                      <Icon className={`${isMobile ? 'w-4 h-4' : 'w-3.5 h-3.5'} ${isActive ? 'text-accent-300' : accent}`} />
-                    </span>
-                    {(!collapsed || isMobile) && <span className="truncate">{label}</span>}
-                  </span>
-                  {(!collapsed || isMobile) && badge !== undefined && (
-                    <span className="px-1.5 py-0.5 rounded-md bg-black/50 border border-white/[0.06] text-[11px] font-bold text-zinc-300 tabular-nums shrink-0">
-                      {badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+            {group.items.map((item) => renderItem(item, isMobile))}
           </div>
         ))}
+
+        <div className="space-y-0.5 pt-3">
+          {collapsed && !isMobile ? (
+            moreItems.map((item) => renderItem(item, isMobile))
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={toggleMore}
+                aria-expanded={showMore}
+                className="w-full px-2.5 pb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.1em] text-zinc-500 hover:text-zinc-300"
+              >
+                <span>Mais</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showMore ? 'rotate-180' : ''}`} />
+              </button>
+              {showMore && moreItems.map((item) => renderItem(item, isMobile))}
+            </>
+          )}
+        </div>
       </div>
 
       {/* Global Mode Toggle */}
