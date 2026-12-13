@@ -28,8 +28,7 @@ Nothing to configure in Stripe, Patreon or Cloudflare besides one variable:
 ## Attribution
 
 - Interactions always carry the app id.
-- Stripe payments go to the app mapped to their Payment Link; unmapped links (today, the one link used by
-  every app) go to `shared`.
+- Stripe payments go to the app mapped to their Payment Link (each app has its own link); unmapped links go to `shared`.
 - Patreon has one creator page for every app, so its payments always go to `shared`.
 - Manual Pix entries take an optional `app`; without it they go to `shared`.
 

@@ -9,7 +9,7 @@
 
 export const SUPPORT_LINKS = {
   patreon: 'https://www.patreon.com/YomuDoom',
-  stripe: 'https://donate.stripe.com/9B6eVc41KdyJ3Qg4yN0Fi00',
+  stripe: 'https://buy.stripe.com/dRm9ASfKs52d3Qgfdr0Fi01',
   pixKey: '46da2cde-87ae-4a33-bc58-be969767dfa9',
 } as const;
 
