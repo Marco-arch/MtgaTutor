@@ -134,13 +134,15 @@ export async function searchMoxfieldCommanders(
     );
   };
 
-  const arenaFiltered = arenaOnly ? nameAndTypeMatches.filter(isInArena) : nameAndTypeMatches;
-  // If Arena-only filter yields 0 results (e.g. Universes Beyond / Paper-only commanders like Spock),
-  // fall back to all matching commanders so the user can still find Commander (EDH) decks.
-  const effectiveList = arenaFiltered.length > 0 ? arenaFiltered : nameAndTypeMatches;
-
-  const results = effectiveList
+  // Never hide paper-only commanders (e.g. Grand Arbiter Augustin IV, Spock): selecting one switches
+  // the search to Commander (EDH). In Arena mode, Arena commanders are just listed first.
+  const results = nameAndTypeMatches
     .sort((a: any, b: any) => {
+      if (arenaOnly) {
+        const aArena = isInArena(a) ? 0 : 1;
+        const bArena = isInArena(b) ? 0 : 1;
+        if (aArena !== bArena) return aArena - bArena;
+      }
       const aStarts = (a.name || '').toLowerCase().startsWith(nameLower) ? 0 : 1;
       const bStarts = (b.name || '').toLowerCase().startsWith(nameLower) ? 0 : 1;
       if (aStarts !== bStarts) return aStarts - bStarts;
