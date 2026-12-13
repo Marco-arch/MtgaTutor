@@ -105,7 +105,7 @@ The APK is written to `android/app/build/outputs/apk/debug/`. Published releases
 - `src/i18n/`: English translation dictionary and language switch
 - `scripts/i18n*`: tools that extract strings and build the English dictionary
 - `pc-sync/`: PC helper that reads the Arena log and syncs it
-- `support-worker/`: Cloudflare Worker for anonymous support metrics and donation webhooks
+- `support-worker/`: `donation-metrics`, a Cloudflare Worker shared by several apps for anonymous support metrics and donation webhooks
 
 More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

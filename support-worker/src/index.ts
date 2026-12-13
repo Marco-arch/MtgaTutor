@@ -1,12 +1,14 @@
 /**
- * MtgaTutor support metrics — Cloudflare Worker + D1.
+ * donation-metrics — one Cloudflare Worker + D1 shared by all apps that offer voluntary support.
  *
- *   POST /event               anonymous interaction counter sent by the app (Layer A)
+ *   POST /event               anonymous interaction counter sent by an app: { app, event, unique } (Layer A)
  *   POST /webhooks/stripe     checkout.session.completed, verified by Stripe-Signature (Layer B)
  *   POST /webhooks/patreon    members:pledge:create / members:create, verified by X-Patreon-Signature (Layer B)
- *   GET  /admin/summary       consolidated numbers, Bearer ADMIN_TOKEN (Layer C)
+ *   GET  /admin/summary       consolidated numbers per app and overall, Bearer ADMIN_TOKEN (Layer C)
  *   POST /admin/pix           manual Pix reconciliation, Bearer ADMIN_TOKEN
  *
+ * Payments are attributed to an app only when Stripe's payment link is mapped in STRIPE_PAYMENT_LINKS;
+ * everything else (Patreon, unmapped links, Pix without app) is recorded under the app `shared`.
  * Only aggregated counters are stored: no IPs, names, emails, card data or member ids.
  */
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
@@ -30,10 +32,15 @@ export interface Env {
   STRIPE_WEBHOOK_SECRET?: string;
   PATREON_WEBHOOK_SECRET?: string;
   ADMIN_TOKEN?: string;
-  STRIPE_PAYMENT_LINK_ID?: string;
+  /** Comma-separated app ids accepted on /event, e.g. "mtgatutor,yomudoom". */
+  ALLOWED_APPS?: string;
+  /** JSON object mapping Stripe payment link ids to app ids, e.g. {"plink_123":"mtgatutor"}. */
+  STRIPE_PAYMENT_LINKS?: string;
   PATREON_CURRENCY?: string;
 }
 
+const SHARED = 'shared';
+const METHODS = ['patreon', 'stripe', 'pix'] as const;
 const EVENT_METHOD: Record<string, string> = {
   support_view: 'none',
   donate_click_patreon: 'patreon',
@@ -44,6 +51,7 @@ const STRIPE_TOLERANCE_S = 300;
 const MAX_EVENT_BODY = 512;
 const MAX_WEBHOOK_BODY = 256 * 1024;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const APP_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -60,10 +68,30 @@ const json = (data: unknown, status = 200, headers: Record<string, string> = {})
 
 const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
+function allowedApps(env: Env): Set<string> {
+  return new Set(
+    (env.ALLOWED_APPS || '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter((s) => APP_RE.test(s) && s !== SHARED)
+  );
+}
+
+function stripeLinkApp(env: Env, link: string | null | undefined): string {
+  if (!link || !env.STRIPE_PAYMENT_LINKS) return SHARED;
+  try {
+    const map = JSON.parse(env.STRIPE_PAYMENT_LINKS) as Record<string, unknown>;
+    const app = typeof map[link] === 'string' ? (map[link] as string).toLowerCase() : '';
+    return APP_RE.test(app) ? app : SHARED;
+  } catch {
+    return SHARED;
+  }
+}
+
 function safeEqual(a: string, b: string): boolean {
   const ha = createHash('sha256').update(a).digest();
   const hb = createHash('sha256').update(b).digest();
-  return timingSafeEqual(ha, hb) && a.length === b.length;
+  return timingSafeEqual(ha, hb);
 }
 
 async function readBody(req: Request, limit: number): Promise<string | null> {
@@ -104,24 +132,26 @@ export function verifyPatreonSignature(header: string | null, raw: string, secre
 
 // ---------------------------------------------------------------- storage
 
-const paymentStmt = (env: Env, day: string, method: string, source: string, currency: string, count: number, amountMinor: number) =>
+type Payment = { day: string; app: string; method: string; source: string; currency: string; count: number; amountMinor: number };
+
+const paymentStmt = (env: Env, p: Payment) =>
   env.DB.prepare(
-    `INSERT INTO support_payments (day, method, source, currency, count, amount_minor) VALUES (?, ?, ?, ?, ?, ?)
-     ON CONFLICT (day, method, source, currency) DO UPDATE SET
+    `INSERT INTO support_payments (day, app, method, source, currency, count, amount_minor) VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (day, app, method, source, currency) DO UPDATE SET
        count = count + excluded.count, amount_minor = amount_minor + excluded.amount_minor`
-  ).bind(day, method, source, currency, count, amountMinor);
+  ).bind(p.day, p.app, p.method, p.source, p.currency, p.count, p.amountMinor);
 
 /**
  * Records a webhook payment exactly once: the idempotency row and the counter go in one
  * transaction, and a repeated id violates the primary key and rolls both back.
  */
-async function recordWebhookPayment(env: Env, eventKey: string, day: string, method: string, currency: string, amountMinor: number): Promise<boolean> {
+async function recordWebhookPayment(env: Env, eventKey: string, p: Payment): Promise<boolean> {
   const seen = await env.DB.prepare('SELECT 1 AS hit FROM processed_events WHERE id = ?').bind(eventKey).all();
   if (seen.results.length) return false;
   try {
     await env.DB.batch([
       env.DB.prepare('INSERT INTO processed_events (id, received_at) VALUES (?, ?)').bind(eventKey, Date.now()),
-      paymentStmt(env, day, method, 'webhook', currency, 1, amountMinor),
+      paymentStmt(env, p),
     ]);
     return true;
   } catch (err) {
@@ -135,20 +165,21 @@ async function recordWebhookPayment(env: Env, eventKey: string, day: string, met
 async function handleEvent(req: Request, env: Env): Promise<Response> {
   const raw = await readBody(req, MAX_EVENT_BODY);
   if (raw === null) return new Response(null, { status: 413, headers: CORS });
-  let body: { event?: unknown; unique?: unknown };
+  let body: { app?: unknown; event?: unknown; unique?: unknown };
   try {
     body = JSON.parse(raw);
   } catch {
     return new Response(null, { status: 400, headers: CORS });
   }
+  const app = typeof body.app === 'string' ? body.app.toLowerCase() : '';
   const event = typeof body.event === 'string' ? body.event : '';
   const method = EVENT_METHOD[event];
-  if (!method) return new Response(null, { status: 400, headers: CORS });
+  if (!method || !allowedApps(env).has(app)) return new Response(null, { status: 400, headers: CORS });
   await env.DB.prepare(
-    `INSERT INTO support_events (day, event, method, total, uniques) VALUES (?, ?, ?, 1, ?)
-     ON CONFLICT (day, event) DO UPDATE SET total = total + 1, uniques = uniques + excluded.uniques`
+    `INSERT INTO support_events (day, app, event, method, total, uniques) VALUES (?, ?, ?, ?, 1, ?)
+     ON CONFLICT (day, app, event) DO UPDATE SET total = total + 1, uniques = uniques + excluded.uniques`
   )
-    .bind(dayOf(Date.now()), event, method, body.unique === true ? 1 : 0)
+    .bind(dayOf(Date.now()), app, event, method, body.unique === true ? 1 : 0)
     .run();
   return new Response(null, { status: 204, headers: CORS });
 }
@@ -169,13 +200,19 @@ async function handleStripe(req: Request, env: Env): Promise<Response> {
   if (evt.type !== 'checkout.session.completed') return json({ ignored: evt.type ?? null });
   const s = evt.data?.object ?? {};
   if (s.payment_status !== 'paid') return json({ ignored: 'unpaid' });
-  if (env.STRIPE_PAYMENT_LINK_ID && s.payment_link !== env.STRIPE_PAYMENT_LINK_ID) return json({ ignored: 'other payment link' });
   if (!evt.id) return json({ error: 'missing event id' }, 400);
 
-  const day = dayOf(evt.created ? evt.created * 1000 : Date.now());
-  const amount = Number.isFinite(s.amount_total) ? Math.max(0, Math.round(s.amount_total as number)) : 0;
-  const recorded = await recordWebhookPayment(env, `stripe:${evt.id}`, day, 'stripe', String(s.currency || 'unk').toUpperCase(), amount);
-  return json(recorded ? { recorded: true } : { duplicate: true });
+  const app = stripeLinkApp(env, s.payment_link);
+  const recorded = await recordWebhookPayment(env, `stripe:${evt.id}`, {
+    day: dayOf(evt.created ? evt.created * 1000 : Date.now()),
+    app,
+    method: 'stripe',
+    source: 'webhook',
+    currency: String(s.currency || 'unk').toUpperCase(),
+    count: 1,
+    amountMinor: Number.isFinite(s.amount_total) ? Math.max(0, Math.round(s.amount_total as number)) : 0,
+  });
+  return json(recorded ? { recorded: true, app } : { duplicate: true });
 }
 
 async function handlePatreon(req: Request, env: Env): Promise<Response> {
@@ -202,9 +239,15 @@ async function handlePatreon(req: Request, env: Env): Promise<Response> {
   const now = Date.now();
   const memberKey = createHmac('sha256', secret).update(`${body.data?.id ?? raw}:${dayOf(now).slice(0, 7)}`).digest('hex');
   const cents = attrs.currently_entitled_amount_cents || attrs.will_pay_amount_cents || 0;
-  const recorded = await recordWebhookPayment(
-    env, `patreon:${memberKey}`, dayOf(now), 'patreon', (env.PATREON_CURRENCY || 'USD').toUpperCase(), Math.max(0, Math.round(cents))
-  );
+  const recorded = await recordWebhookPayment(env, `patreon:${memberKey}`, {
+    day: dayOf(now),
+    app: SHARED,
+    method: 'patreon',
+    source: 'webhook',
+    currency: (env.PATREON_CURRENCY || 'USD').toUpperCase(),
+    count: 1,
+    amountMinor: Math.max(0, Math.round(cents)),
+  });
   return json(recorded ? { recorded: true } : { duplicate: true });
 }
 
@@ -217,21 +260,48 @@ function isAdmin(req: Request, env: Env): boolean {
 async function handlePixManual(req: Request, env: Env): Promise<Response> {
   const raw = await readBody(req, MAX_EVENT_BODY);
   if (raw === null) return json({ error: 'too large' }, 413);
-  let body: { day?: unknown; count?: unknown; amount_minor?: unknown; currency?: unknown };
+  let body: { day?: unknown; app?: unknown; count?: unknown; amount_minor?: unknown; currency?: unknown };
   try {
     body = JSON.parse(raw);
   } catch {
     return json({ error: 'invalid json' }, 400);
   }
   const day = typeof body.day === 'string' ? body.day : dayOf(Date.now());
+  const app = typeof body.app === 'string' ? body.app.toLowerCase() : SHARED;
   const count = Number(body.count ?? 1);
   const amount = Number(body.amount_minor ?? 0);
   const currency = typeof body.currency === 'string' ? body.currency.toUpperCase() : 'BRL';
-  if (!DAY_RE.test(day) || !Number.isInteger(count) || count < 1 || count > 10000 || !Number.isInteger(amount) || amount < 0 || !/^[A-Z]{3}$/.test(currency)) {
-    return json({ error: 'expected { day?: YYYY-MM-DD, count: int>=1, amount_minor: int>=0, currency?: BRL }' }, 400);
+  const appOk = app === SHARED || allowedApps(env).has(app);
+  if (!DAY_RE.test(day) || !appOk || !Number.isInteger(count) || count < 1 || count > 10000 || !Number.isInteger(amount) || amount < 0 || !/^[A-Z]{3}$/.test(currency)) {
+    return json({ error: 'expected { day?: YYYY-MM-DD, app?: allowed app | shared, count: int>=1, amount_minor: int>=0, currency?: BRL }' }, 400);
   }
-  await paymentStmt(env, day, 'pix', 'manual', currency, count, amount).run();
+  await paymentStmt(env, { day, app, method: 'pix', source: 'manual', currency, count, amountMinor: amount }).run();
   return json({ recorded: true });
+}
+
+type EventRow = { app: string; event: string; method: string; total: number; uniques: number };
+type PaymentRow = { app: string; method: string; currency: string; count: number; amount_minor: number };
+
+function buildBlock(events: EventRow[], payments: PaymentRow[]) {
+  const view = events.filter((r) => r.event === 'support_view');
+  const sum = (rows: { [k: string]: unknown }[], key: string) => rows.reduce((s, r) => s + Number(r[key] ?? 0), 0);
+  const methods: Record<string, unknown> = {};
+  for (const m of METHODS) {
+    const ev = events.filter((r) => r.method === m);
+    const pays = payments.filter((p) => p.method === m);
+    const uniques = sum(ev, 'uniques');
+    const confirmed = sum(pays, 'count');
+    const amounts: Record<string, number> = {};
+    for (const p of pays) amounts[p.currency] = (amounts[p.currency] || 0) + Number(p.amount_minor);
+    methods[m] = {
+      interactions: sum(ev, 'total'),
+      unique_interactions: uniques,
+      confirmed_payments: confirmed,
+      amounts_minor: amounts,
+      conversion_rate: uniques > 0 ? Math.round((confirmed / uniques) * 10000) / 10000 : null,
+    };
+  }
+  return { support_view: { total: sum(view, 'total'), unique_installs: sum(view, 'uniques') }, methods };
 }
 
 async function handleSummary(url: URL, env: Env): Promise<Response> {
@@ -239,47 +309,35 @@ async function handleSummary(url: URL, env: Env): Promise<Response> {
   const to = url.searchParams.get('to') || '9999-12-31';
   if (!DAY_RE.test(from) || !DAY_RE.test(to)) return json({ error: 'from/to must be YYYY-MM-DD' }, 400);
 
-  const events = await env.DB.prepare(
-    'SELECT event, method, SUM(total) AS total, SUM(uniques) AS uniques FROM support_events WHERE day BETWEEN ? AND ? GROUP BY event, method'
-  )
-    .bind(from, to)
-    .all<{ event: string; method: string; total: number; uniques: number }>();
-  const payments = await env.DB.prepare(
-    'SELECT method, source, currency, SUM(count) AS count, SUM(amount_minor) AS amount_minor FROM support_payments WHERE day BETWEEN ? AND ? GROUP BY method, source, currency'
-  )
-    .bind(from, to)
-    .all<{ method: string; source: string; currency: string; count: number; amount_minor: number }>();
+  const events = (
+    await env.DB.prepare(
+      'SELECT app, event, method, SUM(total) AS total, SUM(uniques) AS uniques FROM support_events WHERE day BETWEEN ? AND ? GROUP BY app, event, method'
+    )
+      .bind(from, to)
+      .all<EventRow>()
+  ).results;
+  const payments = (
+    await env.DB.prepare(
+      'SELECT app, method, currency, SUM(count) AS count, SUM(amount_minor) AS amount_minor FROM support_payments WHERE day BETWEEN ? AND ? GROUP BY app, method, currency'
+    )
+      .bind(from, to)
+      .all<PaymentRow>()
+  ).results;
 
-  const view = events.results.find((r) => r.event === 'support_view');
-  const methods: Record<string, {
-    interactions: number;
-    unique_interactions: number;
-    confirmed_payments: number;
-    amounts_minor: Record<string, number>;
-    conversion_rate: number | null;
-    note?: string;
-  }> = {};
-  for (const m of ['patreon', 'stripe', 'pix']) {
-    const ev = events.results.find((r) => r.method === m);
-    const pays = payments.results.filter((p) => p.method === m);
-    const confirmed = pays.reduce((s, p) => s + Number(p.count), 0);
-    const amounts: Record<string, number> = {};
-    for (const p of pays) amounts[p.currency] = (amounts[p.currency] || 0) + Number(p.amount_minor);
-    const uniques = Number(ev?.uniques ?? 0);
-    methods[m] = {
-      interactions: Number(ev?.total ?? 0),
-      unique_interactions: uniques,
-      confirmed_payments: confirmed,
-      amounts_minor: amounts,
-      conversion_rate: uniques > 0 ? Math.round((confirmed / uniques) * 10000) / 10000 : null,
-    };
+  const appIds = new Set([...events.map((e) => e.app), ...payments.map((p) => p.app)]);
+  const apps: Record<string, unknown> = {};
+  for (const app of [...appIds].sort()) {
+    apps[app] = buildBlock(events.filter((e) => e.app === app), payments.filter((p) => p.app === app));
   }
-  methods.pix.note = 'Static Pix key: no automatic callback. confirmed_payments only counts manual reconciliation (POST /admin/pix).';
 
   return json({
     range: { from, to },
-    support_view: { total: Number(view?.total ?? 0), unique_installs: Number(view?.uniques ?? 0) },
-    methods,
+    notes: [
+      `"${SHARED}" holds payments that cannot be tied to one app: Patreon, Stripe links not mapped in STRIPE_PAYMENT_LINKS, and Pix recorded without an app.`,
+      'Static Pix key: no automatic callback. Pix confirmed_payments only counts manual reconciliation (POST /admin/pix).',
+    ],
+    all: buildBlock(events, payments),
+    apps,
   });
 }
 

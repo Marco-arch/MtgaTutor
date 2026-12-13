@@ -1,26 +1,28 @@
--- Aggregated, anonymous counters. No identifiers, IPs or personal data are stored.
+-- donation-metrics: aggregated, anonymous counters shared by several apps. No identifiers, IPs or personal data are stored.
 
 -- Layer A: button/screen interactions sent by the app, one row per day and event.
 -- total   = every occurrence
 -- uniques = occurrences flagged by the app as the first time this install generated the event
 CREATE TABLE IF NOT EXISTS support_events (
   day     TEXT    NOT NULL,             -- YYYY-MM-DD (UTC)
+  app     TEXT    NOT NULL,             -- app id sent by the app (must be in ALLOWED_APPS)
   event   TEXT    NOT NULL,             -- support_view | donate_click_patreon | donate_click_stripe | donate_copy_pix
   method  TEXT    NOT NULL,             -- none | patreon | stripe | pix
   total   INTEGER NOT NULL DEFAULT 0,
   uniques INTEGER NOT NULL DEFAULT 0,
-  PRIMARY KEY (day, event)
+  PRIMARY KEY (day, app, event)
 );
 
 -- Layer B: confirmed payments (webhooks) and manual Pix reconciliation, aggregated per day.
 CREATE TABLE IF NOT EXISTS support_payments (
   day          TEXT    NOT NULL,        -- YYYY-MM-DD (UTC)
+  app          TEXT    NOT NULL,        -- app id, or 'shared' when the payment can't be tied to one app
   method       TEXT    NOT NULL,        -- stripe | patreon | pix
   source       TEXT    NOT NULL,        -- webhook | manual
   currency     TEXT    NOT NULL,        -- ISO 4217, upper case
   count        INTEGER NOT NULL DEFAULT 0,
   amount_minor INTEGER NOT NULL DEFAULT 0, -- sum in minor units (cents)
-  PRIMARY KEY (day, method, source, currency)
+  PRIMARY KEY (day, app, method, source, currency)
 );
 
 -- Webhook idempotency: Stripe event ids and keyed hashes (never raw ids) for Patreon.

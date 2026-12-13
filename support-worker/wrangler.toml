@@ -1,17 +1,21 @@
-name = "mtgatutor-support"
+name = "donation-metrics"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 
 [vars]
-# Optional: only count Stripe checkouts from this Payment Link (plink_...). Empty = count all.
-STRIPE_PAYMENT_LINK_ID = ""
+# Apps allowed to send interaction events (comma-separated ids).
+ALLOWED_APPS = "mtgatutor,yomudoom"
+# Optional JSON mapping Stripe payment links to apps, e.g. {"plink_abc":"mtgatutor"}.
+# Payments from unmapped links are counted under "shared".
+STRIPE_PAYMENT_LINKS = "{}"
 # Patreon member payloads carry no currency; this is the campaign currency.
 PATREON_CURRENCY = "USD"
 
-# Secrets (never commit): wrangler secret put STRIPE_WEBHOOK_SECRET / PATREON_WEBHOOK_SECRET / ADMIN_TOKEN
+# Secrets (never commit): ADMIN_TOKEN, STRIPE_WEBHOOK_SECRET, PATREON_WEBHOOK_SECRET.
+# Load them all at once from your local file: npx wrangler secret bulk ~/.donation-metrics.env
 
 [[d1_databases]]
 binding = "DB"
-database_name = "mtgatutor-support"
-database_id = "dc676b77-aebe-4acf-817c-d7dc8a52998f"
+database_name = "donation-metrics"
+database_id = "b2cfe43e-c730-4045-8a68-fc69174c8eb7"
