@@ -58,6 +58,9 @@ export const SupportView: React.FC = () => {
         <p className="text-xs text-zinc-400">
           Se o app te ajuda a montar decks e economizar curingas, você pode contribuir com a continuidade do desenvolvimento.
         </p>
+        <p className="text-xs text-zinc-400">
+          Patreon, Stripe e Pix são só formas diferentes de doar para a mesma pessoa: Marco Almeida, o desenvolvedor do MtgaTutor, que também mantém outros apps gratuitos (como o YomuDoom). Por isso as páginas de pagamento mostram o nome dele.
+        </p>
       </div>
 
       <div className="bg-surface border border-white/[0.06] rounded-2xl p-4 space-y-2">

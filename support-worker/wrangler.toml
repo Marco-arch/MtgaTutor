@@ -8,7 +8,7 @@ compatibility_flags = ["nodejs_compat"]
 ALLOWED_APPS = "mtgatutor,yomudoom"
 # Optional JSON mapping Stripe payment links to apps, e.g. {"plink_abc":"mtgatutor"}.
 # Payments from unmapped links are counted under "shared".
-STRIPE_PAYMENT_LINKS = "{}"
+STRIPE_PAYMENT_LINKS = "{\"plink_1Um0y4BY0Bg9z7pEW9Fnc7Vu\":\"mtgatutor\",\"plink_1U5AVZBY0Bg9z7pE12nPmdzB\":\"yomudoom\"}"
 # Patreon member payloads carry no currency; this is the campaign currency.
 PATREON_CURRENCY = "USD"
 
