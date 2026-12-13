@@ -15,6 +15,9 @@ export const SUPPORT_LINKS = {
 
 export type SupportEvent = 'support_view' | 'donate_click_patreon' | 'donate_click_stripe' | 'donate_copy_pix';
 
+/** Id deste app no servidor compartilhado de doações (donation-metrics). */
+export const SUPPORT_APP_ID = 'mtgatutor';
+
 const SEEN_KEY = 'mtgatutor_support_seen_v1';
 const FIRST_USE_KEY = 'mtgatutor_first_use_at';
 const NUDGE_DONE_KEY = 'mtgatutor_support_nudge_done';
@@ -50,7 +53,7 @@ export function trackSupportEvent(event: SupportEvent): void {
     const send = fetch(`${METRICS_URL}/event`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ event, unique }),
+      body: JSON.stringify({ app: SUPPORT_APP_ID, event, unique }),
       keepalive: true,
     });
     const timeout = new Promise((resolve) => setTimeout(resolve, SEND_TIMEOUT_MS));

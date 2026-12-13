@@ -1,5 +1,11 @@
 # Changelog
 
+## 9.34 — 2026-12-12
+
+### Changed
+- Support metrics moved to `donation-metrics`, one shared Worker for all apps: events now carry the app id
+  (`mtgatutor`), payments are split per app when a Stripe Payment Link is mapped, otherwise counted as `shared`.
+
 ## 9.33 — 2026-12-12
 
 ### Changed

@@ -45,7 +45,7 @@ Navigation lives in [App.tsx](../src/App.tsx) and [SidebarNav.tsx](../src/compon
 - **Account Dashboard** (`account_dashboard`, [AccountDashboardView.tsx](../src/components/AccountDashboardView.tsx)): gold, gems, wildcards, vault and match metrics.
 
 ### Tools
-- **Support the app** (`support`, [SupportView.tsx](../src/components/SupportView.tsx), [support.ts](../src/services/support.ts)): voluntary Patreon / Stripe / Pix support, a one-time note 180 days after first use, and anonymous counters sent to [`support-worker/`](../support-worker/README.md) when `VITE_SUPPORT_METRICS_URL` is set at build time.
+- **Support the app** (`support`, [SupportView.tsx](../src/components/SupportView.tsx), [support.ts](../src/services/support.ts)): voluntary Patreon / Stripe / Pix support, a one-time note 180 days after first use, and anonymous counters (with app id `mtgatutor`) sent to the shared `donation-metrics` worker in [`support-worker/`](../support-worker/README.md) when `VITE_SUPPORT_METRICS_URL` is set at build time.
 - **Life Counter** ([LifeCounterModal.tsx](../src/components/LifeCounterModal.tsx)), **Search Guide** ([SearchSyntaxGuideView.tsx](../src/components/SearchSyntaxGuideView.tsx)), **Sync & Offline** ([CollectionModal.tsx](../src/components/CollectionModal.tsx)) and the **App tour** ([OnboardingModal.tsx](../src/components/OnboardingModal.tsx)).
 
 ### Shared modals and components
