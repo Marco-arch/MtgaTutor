@@ -1,5 +1,12 @@
 # Changelog
 
+## 9.35 — 2026-12-12
+
+### Changed
+- Patreon link moved to https://www.patreon.com/MarcoAlmeidaArch (the old page address no longer exists).
+- MtgaTutor's Stripe button uses its own Payment Link, so Stripe donations are attributed to MtgaTutor.
+- The support screen states that Patreon, Stripe and Pix all go to the same person, the developer.
+
 ## 9.34 — 2026-12-12
 
 ### Changed
