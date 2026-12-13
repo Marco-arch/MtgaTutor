@@ -1,5 +1,10 @@
 # Changelog
 
+## 9.33 — 2026-12-12
+
+### Changed
+- Support worker deployed; release builds now send the anonymous support counters.
+
 ## 9.32 — 2026-12-12
 
 ### Added
