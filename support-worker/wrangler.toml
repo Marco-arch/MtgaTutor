@@ -14,4 +14,4 @@ PATREON_CURRENCY = "USD"
 [[d1_databases]]
 binding = "DB"
 database_name = "mtgatutor-support"
-database_id = "REPLACE_AFTER_CREATION"
+database_id = "dc676b77-aebe-4acf-817c-d7dc8a52998f"
