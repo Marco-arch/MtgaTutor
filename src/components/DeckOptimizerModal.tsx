@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { Card, Deck, DeckCard, PlayerCollection } from '../types';
-import { planDeckTrim, applyTrimCuts, loadDeckLocks, saveDeckLocks, cardKey, deckCommander } from '../services/deckTrimmer';
+import { planDeckTrim, applyTrimCuts, loadDeckLocks, saveDeckLocks, cardKey, deckCommander, ROLE_LABEL } from '../services/deckTrimmer';
 import { findSimilarCardSubstitutions, type CardSubstitutionSuggestion } from '../services/cardSubstitutions';
 import { fetchCommanderCardStats, fetchDeckEdhrecSuggestions, type DeckEdhrecSuggestion, type EdhCardStat } from '../services/synergyService';
 import type { RecommenderFormat } from '../services/deckLegality';
@@ -8,7 +8,8 @@ import { getOwnedCount } from '../services/collectionStorage';
 import { CardImage } from './CardImage';
 import { useModalScrollLock } from '../hooks/useModalScrollLock';
 import { getTagIndexVersion, loadAllTags, subscribeTagIndex } from '../services/mechanicTagIndex';
-import { X, Scissors, Sparkles, Check, Loader2, ArrowRight, Save, Lock, Unlock } from 'lucide-react';
+import { benchRoleAvg, fetchCommanderBenchmark, pickAlternatives, readDeck, type CommanderBenchmark } from '../services/deckBenchmark';
+import { X, Scissors, Sparkles, Check, Loader2, ArrowRight, Save, Lock, Unlock, Plus, Repeat, BarChart3 } from 'lucide-react';
 
 interface DeckOptimizerModalProps {
   deck: Deck;
@@ -64,11 +65,64 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
       cancelled = true;
     };
   }, [mode, commanderName]);
+  // Deck médio do comandante: metas de função/terrenos, leitura do deck e substitutas.
+  const [bench, setBench] = useState<CommanderBenchmark | null>(null);
+  const [benchLoading, setBenchLoading] = useState(false);
+  useEffect(() => {
+    if (mode !== 'trim_brawl' || !commanderName) return;
+    let cancelled = false;
+    setBenchLoading(true);
+    fetchCommanderBenchmark(deck)
+      .then((b) => {
+        if (!cancelled) setBench(b);
+      })
+      .finally(() => {
+        if (!cancelled) setBenchLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, commanderName, deck.format]);
+
+  // Cartas que o jogador decidiu colocar (o corte tira outra no lugar).
+  const [adds, setAdds] = useState<Card[]>([]);
+  const addKeys = useMemo(() => new Set(adds.map(cardKey)), [adds]);
+  const workDeck = useMemo<Deck>(
+    () => (adds.length ? { ...deck, cards: [...deck.cards, ...adds.map((card) => ({ card, count: 1, section: 'main' as const }))] } : deck),
+    [deck, adds]
+  );
+  const roleAvg = useMemo(
+    () => (bench && bench.avgCards.length ? benchRoleAvg(bench) : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [bench, tagVersion]
+  );
   const brawlTrim = useMemo(() => {
     if (mode !== 'trim_brawl') return null;
-    return planDeckTrim(deck, locks, undefined, edhStats);
+    const locked = addKeys.size ? new Set([...locks, ...addKeys]) : locks;
+    return planDeckTrim(workDeck, locked, undefined, {
+      stats: edhStats ?? bench?.stats,
+      roleAvg,
+      landAvg: bench?.landAvg,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deck, mode, locks, tagVersion, edhStats]);
+  }, [workDeck, mode, locks, addKeys, tagVersion, edhStats, bench, roleAvg]);
+  const reading = useMemo(
+    () => (bench && mode === 'trim_brawl' ? readDeck(workDeck, bench, roleAvg ?? new Map(), collection) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [bench, roleAvg, workDeck, mode, collection, tagVersion]
+  );
+  const alternatives = useMemo(() => {
+    if (!bench || !brawlTrim) return null;
+    const cutCards = brawlTrim.cuts
+      .filter((c) => !c.forced)
+      .map((c) => workDeck.cards.find((dc) => cardKey(dc.card) === c.key)?.card)
+      .filter((c): c is Card => Boolean(c));
+    return pickAlternatives(workDeck, cutCards, bench, reading, collection);
+  }, [bench, brawlTrim, workDeck, reading, collection]);
+  const addCard = (card: Card) => setAdds((prev) => (prev.some((c) => cardKey(c) === cardKey(card)) ? prev : [...prev, card]));
+  const removeAdd = (key: string) => setAdds((prev) => prev.filter((c) => cardKey(c) !== key));
+  const cmdShort = (commanderName || '').split(',')[0];
 
   const toggleLock = (key: string) => {
     setLocks((prev) => {
@@ -230,11 +284,11 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
 
   const handleApplyBrawlTrim = () => {
     if (!brawlTrim) return;
-    let cards = applyTrimCuts(deck, brawlTrim.cuts);
+    let cards = applyTrimCuts(workDeck, brawlTrim.cuts);
     if (toSideboard) {
       for (const cut of brawlTrim.cuts) {
         if (cut.forced) continue;
-        const src = deck.cards.find((dc) => dc.section === 'main' && cardKey(dc.card) === cut.key);
+        const src = workDeck.cards.find((dc) => dc.section === 'main' && cardKey(dc.card) === cut.key);
         if (!src) continue;
         const sb = cards.find((dc) => dc.section === 'sideboard' && cardKey(dc.card) === cut.key);
         if (sb) sb.count += cut.qty;
@@ -334,6 +388,90 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
                 Mandar os cortes para o sideboard (para reconsiderar depois)
               </label>
 
+              {benchLoading && !reading && (
+                <div className="flex items-center gap-2 text-[11px] text-zinc-400">
+                  <Loader2 className="w-3 h-3 animate-spin" /> Comparando com o deck médio de {cmdShort} no EDHREC...
+                </div>
+              )}
+              {reading && (
+                <div className="bg-zinc-900/60 border border-white/[0.08] rounded-xl p-3 space-y-3">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
+                    <BarChart3 className="w-4 h-4 text-accent-400" /> Leitura do deck
+                  </div>
+                  <ul className="space-y-1 text-[11px] text-zinc-300 list-disc pl-4">
+                    {reading.summary.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                  <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 gap-y-1 text-[11px]">
+                    <span className="text-zinc-500">Função</span>
+                    <span className="text-zinc-500 text-right">Seu deck</span>
+                    <span className="text-zinc-500 text-right">Média</span>
+                    {reading.rows.map((r) => (
+                      <React.Fragment key={r.id}>
+                        <span className="text-zinc-300">{r.label}</span>
+                        <span
+                          className={`text-right font-semibold ${
+                            r.status === 'low' ? 'text-rose-400' : r.status === 'high' ? 'text-amber-300' : 'text-emerald-400'
+                          }`}
+                        >
+                          {r.mine}
+                        </span>
+                        <span className="text-right text-zinc-400">{r.avg}</span>
+                      </React.Fragment>
+                    ))}
+                  </div>
+                  {reading.missing.length > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] font-semibold text-zinc-300">
+                        Populares com {cmdShort} que faltam no deck:
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {reading.missing.map((m) => {
+                          const owned = Boolean(collection && getOwnedCount(m.card, collection) > 0);
+                          return (
+                            <div key={m.card.id} className="flex flex-col items-center gap-1 text-center">
+                              <CardImage card={m.card} cardName={m.card.name} alt={m.card.name} className="w-full max-w-[96px] aspect-[63/88] rounded-md object-cover" />
+                              <span className="text-[10px] text-zinc-300 leading-tight break-words">{m.card.name}</span>
+                              <span className="text-[10px] text-zinc-500">
+                                {m.inclusionPct}% dos decks{owned ? ' • você tem' : ''}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => addCard(m.card)}
+                                className="flex items-center gap-1 px-2 py-0.5 rounded-md border border-white/[0.08] text-[10px] text-zinc-300 hover:text-white hover:bg-zinc-800"
+                              >
+                                <Plus className="w-3 h-3" /> Colocar
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <p className="text-[10px] text-zinc-500">Ao colocar uma carta, o corte tira outra no lugar.</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {adds.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-xs font-semibold text-zinc-300">Entrando no deck ({adds.length}):</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {adds.map((c) => (
+                      <button
+                        key={cardKey(c)}
+                        type="button"
+                        onClick={() => removeAdd(cardKey(c))}
+                        className="flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-200 hover:bg-emerald-500/20"
+                        title="Desfazer"
+                      >
+                        <Plus className="w-3 h-3" /> {c.name} <X className="w-3 h-3" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-xs font-semibold text-zinc-300">
@@ -351,12 +489,14 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
                 ) : (
                   <div className="space-y-1.5">
                     {brawlTrim.cuts.map((item) => {
-                      const cutCard = deck.cards.find((dc) => cardKey(dc.card) === item.key)?.card;
+                      const cutCard = workDeck.cards.find((dc) => cardKey(dc.card) === item.key)?.card;
+                      const alt = alternatives?.get(item.key);
                       return (
                       <div
                         key={item.key}
-                        className="flex items-center justify-between gap-3 px-3 py-2 bg-zinc-900/60 border border-white/[0.06] rounded-xl text-xs"
+                        className="px-3 py-2 bg-zinc-900/60 border border-white/[0.06] rounded-xl text-xs"
                       >
+                      <div className="flex items-center justify-between gap-3">
                         <CardImage
                           card={cutCard}
                           cardName={item.name}
@@ -380,6 +520,31 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
                             <Lock className="w-3 h-3" /> <span className="hidden sm:inline">Manter</span>
                           </button>
                         )}
+                      </div>
+                          {alt && (
+                            <div className="mt-2 pt-2 border-t border-white/[0.06] flex items-center gap-2 text-[11px]">
+                              <CardImage
+                                card={alt.pool.card}
+                                cardName={alt.pool.card.name}
+                                alt={alt.pool.card.name}
+                                className="w-9 h-[50px] rounded object-cover shrink-0"
+                              />
+                              <div className="min-w-0 flex-1 text-zinc-400">
+                                No lugar: <span className="text-zinc-200">{alt.pool.card.name}</span>
+                                {' '}({alt.role ? `${ROLE_LABEL[alt.role] || alt.role}, ` : ''}{alt.pool.inclusionPct}% dos decks de {cmdShort}
+                                {alt.owned ? ', você tem' : ''})
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => addCard(alt.pool.card)}
+                                className="shrink-0 flex items-center gap-1 px-2 py-1 rounded-lg border border-white/[0.08] text-[11px] text-zinc-300 hover:text-white hover:bg-zinc-800"
+                                title="Colocar esta carta no deck (o corte tira outra no lugar)"
+                                aria-label={`Colocar ${alt.pool.card.name}`}
+                              >
+                                <Repeat className="w-3 h-3" /> <span className="hidden sm:inline">Trocar</span>
+                              </button>
+                            </div>
+                          )}
                       </div>
                       );
                     })}
