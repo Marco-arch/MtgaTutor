@@ -7,6 +7,8 @@
   clones and page views, shown per app in `/admin/summary`. Clones and views need the optional `GITHUB_TOKEN`.
 - `donation-metrics`: read-only `READ_TOKEN` for `GET /admin/*` routes and `GET /admin/github/series` for daily
   GitHub traffic, download deltas and per-release totals.
+- `donation-metrics`: FCM v1 push notifications on confirmed Stripe, Patreon, and manual Pix donations
+  (`POST/DELETE /admin/push/register`, `FCM_SERVICE_ACCOUNT`).
 
 ## 9.35 — 2026-12-12
 
