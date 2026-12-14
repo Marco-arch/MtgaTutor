@@ -26,9 +26,10 @@ A companion app for Magic: The Gathering players. Build and analyze decks, track
 | --- | --- |
 | [![Wildcard Planner ranking crafts by return](docs/screenshots/wildcards.png)](docs/screenshots/wildcards.png?raw=true) | [![MTG Arena account dashboard](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png?raw=true) |
 
-## Download
+## Download & Web App
 
-Android: grab the latest `MtgaTutor-vX.apk` from the [Releases page](https://github.com/Marco-arch/MtgaTutor/releases). Allow installation from unknown sources when Android asks.
+- **Web**: open [marco-arch.github.io/MtgaTutor](https://marco-arch.github.io/MtgaTutor/) directly in your browser.
+- **Android**: grab the latest `MtgaTutor-vX.apk` from the [Releases page](https://github.com/Marco-arch/MtgaTutor/releases). Allow installation from unknown sources when Android asks.
 
 ## Features
 
@@ -136,9 +137,10 @@ Um app de apoio para jogadores de Magic: The Gathering. Monte e analise decks, a
 
 Os prints estão [no início da página](#screenshots).
 
-### Download
+### Download e Web App
 
-Android: baixe o `MtgaTutor-vX.apk` mais recente na [página de Releases](https://github.com/Marco-arch/MtgaTutor/releases). Quando o Android pedir, permita a instalação de fontes desconhecidas.
+- **Web**: acesse [marco-arch.github.io/MtgaTutor](https://marco-arch.github.io/MtgaTutor/) direto no navegador.
+- **Android**: baixe o `MtgaTutor-vX.apk` mais recente na [página de Releases](https://github.com/Marco-arch/MtgaTutor/releases). Quando o Android pedir, permita a instalação de fontes desconhecidas.
 
 ### Funcionalidades
 
