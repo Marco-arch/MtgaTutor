@@ -89,7 +89,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
   const [showExport, setShowExport] = React.useState(false);
   const [optimizerMode, setOptimizerMode] = React.useState<'trim_brawl' | 'improve_deck' | null>(null);
   // Decks do Arena vêm sem texto de regras: análise e corte usam as cartas completas.
-  const fullDeck = useFullDeckCards(deck);
+  const { deck: fullDeck, ready: fullCardsReady } = useFullDeckCards(deck);
   const [showSearch, setShowSearch] = React.useState(false);
   const [subTarget, setSubTarget] = React.useState<DeckCard | null>(null);
   const [subSuggestions, setSubSuggestions] = React.useState<CardSubstitutionSuggestion[]>([]);
@@ -636,6 +636,10 @@ export const DeckView: React.FC<DeckViewProps> = ({
       {/* Main Tab Body */}
       {activeTab === 'matches' ? (
         <DeckMatchHistoryPanel deck={deck} />
+      ) : activeTab === 'analysis' && !fullCardsReady ? (
+        <div className="flex items-center justify-center gap-2 py-10 text-xs text-zinc-400">
+          <Loader2 className="w-4 h-4 animate-spin" /> Carregando os dados das cartas...
+        </div>
       ) : activeTab === 'analysis' ? (
         <DeckAnalysis
           deck={fullDeck}
@@ -1026,7 +1030,14 @@ export const DeckView: React.FC<DeckViewProps> = ({
       )}
 
       {/* Deck Optimizer Modal */}
-      {optimizerMode && (
+      {optimizerMode && !fullCardsReady && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs">
+          <div className="flex items-center gap-2 rounded-xl bg-surface border border-white/[0.1] px-4 py-3 text-xs text-zinc-300">
+            <Loader2 className="w-4 h-4 animate-spin" /> Carregando os dados das cartas...
+          </div>
+        </div>
+      )}
+      {optimizerMode && fullCardsReady && (
         <DeckOptimizerModal
           deck={fullDeck}
           collection={collection}
