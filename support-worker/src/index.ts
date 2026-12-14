@@ -894,11 +894,30 @@ export default {
         if (path === '/admin/github/series' && req.method === 'GET') return await handleGithubSeries(url, env);
         if (path === '/admin/pix' && req.method === 'POST') return await handlePixManual(req, env, ctx);
         if (path === '/admin/push/test' && req.method === 'POST') {
-          const result = await sendFcmToDevices(env, {
-            title: 'Teste · RepoPulse',
-            body: 'Notificações de doação ativas neste aparelho.',
-            data: { type: 'test' },
-          });
+          let payload = {
+            title: 'Nova doação · Stripe',
+            body: formatDonationBody(env, 'mtgatutor', 'BRL', 2000),
+            data: { type: 'test', app: 'mtgatutor', method: 'stripe', currency: 'BRL', amount_minor: '2000' },
+          };
+          const raw = await readBody(req, MAX_EVENT_BODY);
+          if (raw) {
+            try {
+              const b = JSON.parse(raw) as { app?: string; method?: string; currency?: string; amount_minor?: number };
+              const method = b.method === 'patreon' || b.method === 'pix' ? b.method : 'stripe';
+              const app = typeof b.app === 'string' && b.app ? b.app.toLowerCase() : method === 'patreon' ? SHARED : 'mtgatutor';
+              const currency = typeof b.currency === 'string' && /^[A-Z]{3}$/i.test(b.currency) ? b.currency.toUpperCase() : method === 'patreon' ? 'USD' : 'BRL';
+              const amountMinor = Number.isFinite(b.amount_minor) ? Math.max(0, Math.round(b.amount_minor as number)) : 2000;
+              const methodLabel = method === 'stripe' ? 'Stripe' : method === 'patreon' ? 'Patreon' : 'Pix';
+              payload = {
+                title: `Nova doação · ${methodLabel}`,
+                body: formatDonationBody(env, app, currency, amountMinor),
+                data: { type: 'test', app, method, currency, amount_minor: String(amountMinor) },
+              };
+            } catch {
+              // Use default sample payload
+            }
+          }
+          const result = await sendFcmToDevices(env, payload);
           return json(result, result.error ? 502 : 200);
         }
         if (path === '/admin/github/collect' && req.method === 'POST') return json({ results: await collectGithub(env) });
