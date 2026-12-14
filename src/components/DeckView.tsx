@@ -8,6 +8,7 @@ import { getDeckMatchStats, loadMatchHistoryStore } from '../services/matchHisto
 import { PlaytestModal } from './PlaytestModal';
 import { ExportModal } from './ExportModal';
 import { DeckOptimizerModal } from './DeckOptimizerModal';
+import { useFullDeckCards } from '../hooks/useFullDeckCards';
 import { deckTargetSize, mainCount } from '../services/deckTrimmer';
 import { CardSearchModal } from './CardSearchModal';
 import { CardDetailModal } from './CardDetailModal';
@@ -87,6 +88,8 @@ export const DeckView: React.FC<DeckViewProps> = ({
   const [showPlaytest, setShowPlaytest] = React.useState(false);
   const [showExport, setShowExport] = React.useState(false);
   const [optimizerMode, setOptimizerMode] = React.useState<'trim_brawl' | 'improve_deck' | null>(null);
+  // Decks do Arena vêm sem texto de regras: análise e corte usam as cartas completas.
+  const fullDeck = useFullDeckCards(deck);
   const [showSearch, setShowSearch] = React.useState(false);
   const [subTarget, setSubTarget] = React.useState<DeckCard | null>(null);
   const [subSuggestions, setSubSuggestions] = React.useState<CardSubstitutionSuggestion[]>([]);
@@ -635,7 +638,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
         <DeckMatchHistoryPanel deck={deck} />
       ) : activeTab === 'analysis' ? (
         <DeckAnalysis
-          deck={deck}
+          deck={fullDeck}
           collection={collection}
           isSaved={isSaved}
           onOpenCollection={onOpenCollection}
@@ -1025,7 +1028,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
       {/* Deck Optimizer Modal */}
       {optimizerMode && (
         <DeckOptimizerModal
-          deck={deck}
+          deck={fullDeck}
           collection={collection}
           mode={optimizerMode}
           onClose={() => setOptimizerMode(null)}
