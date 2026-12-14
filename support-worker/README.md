@@ -13,6 +13,7 @@ Live at `https://donation-metrics.marcoalmeida1223.workers.dev`.
 | B — confirmed payments | `POST /webhooks/patreon` | `members:pledge:create`, and `members:create` for active patrons, verified with `X-Patreon-Signature` (HMAC-MD5) |
 | B — Pix (manual) | `POST /admin/pix` | Pix payments reconciled by hand from the bank statement |
 | C — report | `GET /admin/summary?from=YYYY-MM-DD&to=YYYY-MM-DD` | Per app and overall: interactions, unique installs, confirmed payments, amounts, conversion, GitHub numbers |
+| C — series | `GET /admin/github/series?from=YYYY-MM-DD&to=YYYY-MM-DD` | Daily GitHub traffic, daily download cumulative/deltas, monitored `repos`, and latest release totals (max 366 days; defaults to last 30 days) |
 | D — GitHub | cron `17 3 * * *` (UTC), or `POST /admin/github/collect` | Per app repo in `GITHUB_REPOS`: release downloads (checksums/signatures excluded), daily clones and page views |
 
 ## Adding a new app
@@ -42,7 +43,8 @@ Nothing to configure in Stripe, Patreon or Cloudflare besides one variable:
 All secrets live in `~/.donation-metrics.env` on the developer machine, outside every repository:
 
 ```
-ADMIN_TOKEN=...              # random, at least 24 chars; protects /admin/*
+ADMIN_TOKEN=...              # random, at least 24 chars; full access to /admin/*
+READ_TOKEN=...               # random, at least 24 chars; read-only access to GET /admin/*
 STRIPE_WEBHOOK_SECRET=whsec_...
 PATREON_WEBHOOK_SECRET=...
 GITHUB_TOKEN=github_pat_...  # optional, for clones/views
@@ -53,7 +55,8 @@ does this with a short Node one-liner that writes a temp JSON file and deletes i
 
 | Variable | Kind | Purpose |
 | :--- | :--- | :--- |
-| `ADMIN_TOKEN` | secret | Bearer token for `/admin/*` |
+| `ADMIN_TOKEN` | secret | Bearer token for all `/admin/*` routes (read + write) |
+| `READ_TOKEN` | secret | Read-only bearer token (`>= 24` chars) accepted on `GET /admin/*` routes |
 | `STRIPE_WEBHOOK_SECRET` | secret | Signing secret of the Stripe webhook destination |
 | `PATREON_WEBHOOK_SECRET` | secret | Secret of the Patreon webhook |
 | `GITHUB_TOKEN` | secret | Optional. Fine-grained token, repository permission **Administration: read-only** on the repos in `GITHUB_REPOS`. Without it only downloads are collected |

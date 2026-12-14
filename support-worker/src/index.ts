@@ -4,7 +4,8 @@
  *   POST /event               anonymous interaction counter sent by an app: { app, event, unique } (Layer A)
  *   POST /webhooks/stripe     checkout.session.completed, verified by Stripe-Signature (Layer B)
  *   POST /webhooks/patreon    members:pledge:create / members:create, verified by X-Patreon-Signature (Layer B)
- *   GET  /admin/summary       consolidated numbers per app and overall, Bearer ADMIN_TOKEN (Layer C)
+ *   GET  /admin/summary       consolidated numbers per app and overall, Bearer ADMIN_TOKEN or READ_TOKEN (Layer C)
+ *   GET  /admin/github/series daily traffic, download deltas and release totals, Bearer ADMIN_TOKEN or READ_TOKEN
  *   POST /admin/pix           manual Pix reconciliation, Bearer ADMIN_TOKEN
  *   POST /admin/github/collect runs the GitHub collection now, Bearer ADMIN_TOKEN
  *   cron (daily)              GitHub release downloads, clones and views per app (Layer D)
@@ -34,6 +35,8 @@ export interface Env {
   STRIPE_WEBHOOK_SECRET?: string;
   PATREON_WEBHOOK_SECRET?: string;
   ADMIN_TOKEN?: string;
+  /** Read-only bearer token (>= 24 chars) accepted on GET /admin/* routes. */
+  READ_TOKEN?: string;
   /** Comma-separated app ids accepted on /event, e.g. "mtgatutor,yomudoom". */
   ALLOWED_APPS?: string;
   /** JSON object mapping Stripe payment link ids to app ids, e.g. {"plink_123":"mtgatutor"}. */
@@ -58,6 +61,7 @@ const MAX_EVENT_BODY = 512;
 const MAX_WEBHOOK_BODY = 256 * 1024;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const APP_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
+const MAX_SERIES_DAYS = 366;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -257,10 +261,18 @@ async function handlePatreon(req: Request, env: Env): Promise<Response> {
   return json(recorded ? { recorded: true } : { duplicate: true });
 }
 
-function isAdmin(req: Request, env: Env): boolean {
-  const token = env.ADMIN_TOKEN || '';
+function hasBearerToken(req: Request, expected: string | undefined): boolean {
+  const token = expected || '';
   const auth = req.headers.get('Authorization') || '';
   return token.length >= 24 && auth.startsWith('Bearer ') && safeEqual(auth.slice(7).trim(), token);
+}
+
+function isAdmin(req: Request, env: Env): boolean {
+  return hasBearerToken(req, env.ADMIN_TOKEN);
+}
+
+function isReader(req: Request, env: Env): boolean {
+  return isAdmin(req, env) || hasBearerToken(req, env.READ_TOKEN);
 }
 
 async function handlePixManual(req: Request, env: Env): Promise<Response> {
@@ -498,6 +510,107 @@ async function handleSummary(url: URL, env: Env): Promise<Response> {
   });
 }
 
+function parseDayMs(s: string): number {
+  if (!DAY_RE.test(s)) return NaN;
+  const ms = Date.parse(`${s}T00:00:00Z`);
+  return Number.isFinite(ms) && dayOf(ms) === s ? ms : NaN;
+}
+
+async function handleGithubSeries(url: URL, env: Env): Promise<Response> {
+  const today = dayOf(Date.now());
+  const to = url.searchParams.get('to') || today;
+  const toMs = parseDayMs(to);
+  if (!Number.isFinite(toMs)) return json({ error: 'from/to must be YYYY-MM-DD' }, 400);
+
+  const from = url.searchParams.get('from') || dayOf(toMs - 29 * 86400000);
+  const fromMs = parseDayMs(from);
+  if (!Number.isFinite(fromMs) || fromMs > toMs) {
+    return json({ error: 'from/to must be valid YYYY-MM-DD with from <= to' }, 400);
+  }
+
+  const spanDays = Math.floor((toMs - fromMs) / 86400000) + 1;
+  if (spanDays > MAX_SERIES_DAYS) return json({ error: `range cannot exceed ${MAX_SERIES_DAYS} days` }, 400);
+
+  const firstSnapshot =
+    (await env.DB.prepare('SELECT MIN(day) AS day FROM github_downloads').all<{ day: string | null }>()).results[0]?.day ?? null;
+
+  const traffic = (
+    await env.DB.prepare(
+      'SELECT day, app, kind, count, uniques FROM github_traffic WHERE day BETWEEN ? AND ? ORDER BY day ASC, app ASC, kind ASC'
+    )
+      .bind(from, to)
+      .all<{ day: string; app: string; kind: string; count: number; uniques: number }>()
+  ).results.map((r) => ({
+    day: r.day,
+    app: r.app,
+    kind: r.kind,
+    count: Number(r.count),
+    uniques: Number(r.uniques),
+  }));
+
+  const dlRows = (
+    await env.DB.prepare(
+      'SELECT day, app, tag, cumulative FROM github_downloads WHERE day <= ? ORDER BY app ASC, day ASC, tag ASC'
+    )
+      .bind(to)
+      .all<{ day: string; app: string; tag: string; cumulative: number }>()
+  ).results;
+
+  const downloads: { day: string; app: string; cumulative: number; delta: number }[] = [];
+  const releases: { app: string; tag: string; cumulative: number }[] = [];
+
+  let curApp = '';
+  let curDay = '';
+  let latestByTag = new Map<string, number>();
+  let prevCum: number | null = null;
+
+  const flushDay = () => {
+    if (!curApp || !curDay) return;
+    let total = 0;
+    for (const v of latestByTag.values()) total += v;
+    const delta = prevCum === null ? 0 : total - prevCum;
+    prevCum = total;
+    if (curDay >= from && curDay <= to) {
+      downloads.push({ day: curDay, app: curApp, cumulative: total, delta });
+    }
+  };
+
+  const flushApp = () => {
+    flushDay();
+    if (!curApp) return;
+    for (const [tag, cumulative] of latestByTag) {
+      releases.push({ app: curApp, tag, cumulative });
+    }
+  };
+
+  for (const row of dlRows) {
+    if (row.app !== curApp) {
+      flushApp();
+      curApp = row.app;
+      curDay = row.day;
+      latestByTag = new Map();
+      prevCum = null;
+    } else if (row.day !== curDay) {
+      flushDay();
+      curDay = row.day;
+    }
+    latestByTag.set(row.tag, Number(row.cumulative));
+  }
+  flushApp();
+
+  downloads.sort((a, b) => a.day.localeCompare(b.day) || a.app.localeCompare(b.app));
+  releases.sort((a, b) => a.app.localeCompare(b.app) || b.cumulative - a.cumulative || a.tag.localeCompare(b.tag));
+
+  return json({
+    range: { from, to },
+    first_snapshot: firstSnapshot,
+    repos: Object.fromEntries(githubRepos(env)),
+    traffic,
+    downloads,
+    releases,
+  });
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
@@ -510,8 +623,10 @@ export default {
       if (path === '/webhooks/stripe' && req.method === 'POST') return await handleStripe(req, env);
       if (path === '/webhooks/patreon' && req.method === 'POST') return await handlePatreon(req, env);
       if (path.startsWith('/admin/')) {
-        if (!isAdmin(req, env)) return json({ error: 'unauthorized' }, 401);
+        const authorized = req.method === 'GET' ? isReader(req, env) : isAdmin(req, env);
+        if (!authorized) return json({ error: 'unauthorized' }, 401);
         if (path === '/admin/summary' && req.method === 'GET') return await handleSummary(url, env);
+        if (path === '/admin/github/series' && req.method === 'GET') return await handleGithubSeries(url, env);
         if (path === '/admin/pix' && req.method === 'POST') return await handlePixManual(req, env);
         if (path === '/admin/github/collect' && req.method === 'POST') return json({ results: await collectGithub(env) });
       }

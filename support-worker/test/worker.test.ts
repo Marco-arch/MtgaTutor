@@ -42,6 +42,7 @@ const env: Env = {
   STRIPE_WEBHOOK_SECRET: 'whsec_test',
   PATREON_WEBHOOK_SECRET: 'patreon_test',
   ADMIN_TOKEN: 'admin-token-0123456789-abcdef',
+  READ_TOKEN: 'read-token-0123456789-abcdef',
   PATREON_CURRENCY: 'USD',
   ALLOWED_APPS: 'mtgatutor,yomudoom',
   STRIPE_PAYMENT_LINKS: '{"plink_mtga":"mtgatutor"}',
@@ -167,6 +168,49 @@ check('github summary traffic', g.clones === 0 && g.views === 0); // traffic day
 const ghAll = await (await call('/admin/summary?from=2026-12-01', { headers: auth })).json();
 check('github summary full range', ghAll.apps.mtgatutor.github.clones === 5 && ghAll.apps.mtgatutor.github.views_daily_uniques === 9 && ghAll.all.github.downloads_total === 15);
 check('github collect needs admin', (await call('/admin/github/collect', { method: 'POST' })).status === 401);
+
+// READ_TOKEN and /admin/github/series
+const readAuth = { Authorization: `Bearer ${env.READ_TOKEN}` };
+const callGh = (path: string, init: RequestInit = {}) => worker.fetch(new Request(`https://w.test${path}`, init), ghEnv);
+check('read token reads summary', (await callGh('/admin/summary', { headers: readAuth })).status === 200);
+check('read token reads github series', (await callGh('/admin/github/series', { headers: readAuth })).status === 200);
+check('read token blocked on post pix', (await callGh('/admin/pix', { method: 'POST', body: JSON.stringify({ count: 1 }), headers: { 'Content-Type': 'application/json', ...readAuth } })).status === 401);
+check('read token blocked on post collect', (await callGh('/admin/github/collect', { method: 'POST', headers: readAuth })).status === 401);
+
+const seriesFull = await (await callGh('/admin/github/series?from=2026-12-01&to=2026-12-31', { headers: readAuth })).json();
+check('series repos from env', seriesFull.repos.mtgatutor === 'o/mtga' && seriesFull.repos.yomudoom === 'o/missing');
+check('series first_snapshot', seriesFull.first_snapshot === '2026-12-11');
+check(
+  'series downloads deltas',
+  seriesFull.downloads.length === 2 &&
+    seriesFull.downloads[0].day === '2026-12-11' &&
+    seriesFull.downloads[0].cumulative === 12 &&
+    seriesFull.downloads[0].delta === 0 &&
+    seriesFull.downloads[1].day === '2026-12-12' &&
+    seriesFull.downloads[1].cumulative === 15 &&
+    seriesFull.downloads[1].delta === 3
+);
+check('series traffic rows', seriesFull.traffic.length === 3 && seriesFull.traffic[0].kind === 'clones');
+check(
+  'series releases latest',
+  seriesFull.releases.some((r: { app: string; tag: string; cumulative: number }) => r.app === 'mtgatutor' && r.tag === 'v2' && r.cumulative === 10) &&
+    seriesFull.releases.some((r: { app: string; tag: string; cumulative: number }) => r.app === 'mtgatutor' && r.tag === 'v1' && r.cumulative === 5)
+);
+
+const seriesSlice = await (await callGh('/admin/github/series?from=2026-12-12&to=2026-12-31', { headers: readAuth })).json();
+check(
+  'series slice keeps delta from prior snapshot',
+  seriesSlice.downloads.length === 1 && seriesSlice.downloads[0].day === '2026-12-12' && seriesSlice.downloads[0].delta === 3
+);
+
+const seriesDefault = await (await callGh('/admin/github/series', { headers: readAuth })).json();
+const defSpan = Math.round((Date.parse(`${seriesDefault.range.to}T00:00:00Z`) - Date.parse(`${seriesDefault.range.from}T00:00:00Z`)) / 86400000) + 1;
+check('series default 30 days', defSpan === 30);
+
+check('series invalid from', (await callGh('/admin/github/series?from=bad', { headers: readAuth })).status === 400);
+check('series impossible calendar day', (await callGh('/admin/github/series?from=2026-02-30&to=2026-03-01', { headers: readAuth })).status === 400);
+check('series from after to', (await callGh('/admin/github/series?from=2026-12-15&to=2026-12-10', { headers: readAuth })).status === 400);
+check('series exceeds 366 days', (await callGh('/admin/github/series?from=2025-01-01&to=2026-12-31', { headers: readAuth })).status === 400);
 
 // Privacy: nothing personal reaches the database
 const dump = JSON.stringify([
