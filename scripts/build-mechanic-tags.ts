@@ -1,8 +1,9 @@
 // Gera src/data/mechanicTags.json: para cada tag do Scryfall Tagger usada na classificação de
 // mecânicas, as cartas legais em Brawl no Arena. O app parte desta cópia embutida no primeiro uso
 // (corte e análise prontos na hora) e atualiza pela rede em segundo plano.
-// Uso: npm run build:tags
-import { writeFileSync } from 'node:fs';
+// Uso: npm run build:tags (sempre gera) ou npm run prerelease (só se a cópia tiver mais de 14 dias;
+// a skill apk-telegram roda o prerelease antes de cada APK).
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ALL_MECHANIC_OTAGS, mechanicNameKey } from '../src/services/cardMechanics';
 import { parseScryfallCsvNames } from '../src/services/mechanicTagIndex';
@@ -11,6 +12,18 @@ const OUT = fileURLToPath(new URL('../src/data/mechanicTags.json', import.meta.u
 const PAGE_SIZE = 175;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const HEADERS = { 'User-Agent': 'MtgaTutor-build/1.0', Accept: 'text/csv' };
+// Mesmo prazo do app (TTL do índice de tags): depois disso o app já iria buscar na rede.
+const MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+
+if (process.argv.includes('--if-stale') && existsSync(OUT)) {
+  const generatedAt = Date.parse(JSON.parse(readFileSync(OUT, 'utf8')).generatedAt) || 0;
+  const days = Math.floor((Date.now() - generatedAt) / 86_400_000);
+  if (Date.now() - generatedAt < MAX_AGE_MS) {
+    console.log(`mechanicTags.json tem ${days} dia(s): ainda dentro do prazo, nada a fazer.`);
+    process.exit(0);
+  }
+  console.log(`mechanicTags.json tem ${days} dia(s): atualizando...`);
+}
 
 async function fetchTag(otag: string): Promise<string[]> {
   const names: string[] = [];

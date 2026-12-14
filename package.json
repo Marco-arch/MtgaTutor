@@ -12,6 +12,7 @@
     "devdata:collection": "powershell -NoProfile -ExecutionPolicy Bypass -File pc-sync/MtgaTutor-Sync.ps1 -ExportTo .devdata/collection.json",
     "build:rosters": "node scripts/build-set-rosters.mjs",
     "build:tags": "tsx scripts/build-mechanic-tags.ts",
+    "prerelease": "tsx scripts/build-mechanic-tags.ts --if-stale",
     "test:support-worker": "tsc -p support-worker && tsx support-worker/test/worker.test.ts"
   },
   "dependencies": {
