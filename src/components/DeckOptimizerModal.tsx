@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import type { Card, Deck, DeckCard, PlayerCollection } from '../types';
 import { planDeckTrim, applyTrimCuts, loadDeckLocks, saveDeckLocks, cardKey } from '../services/deckTrimmer';
 import { findSimilarCardSubstitutions, type CardSubstitutionSuggestion } from '../services/cardSubstitutions';
-import { fetchDeckEdhrecSuggestions } from '../services/synergyService';
+import { fetchDeckEdhrecSuggestions, type DeckEdhrecSuggestion } from '../services/synergyService';
 import type { RecommenderFormat } from '../services/deckLegality';
 import { getOwnedCount } from '../services/collectionStorage';
 import { CardImage } from './CardImage';
@@ -39,9 +39,10 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
 
   // Tags do Scryfall melhoram a leitura de função (remoção, ramp...); sem elas vale só o texto.
   const tagVersion = React.useSyncExternalStore(subscribeTagIndex, getTagIndexVersion);
+  // Só o corte usa as tags; na substituição o download ocuparia a fila da Scryfall à toa.
   useEffect(() => {
-    void loadAllTags();
-  }, []);
+    if (mode === 'trim_brawl') void loadAllTags();
+  }, [mode]);
   const [locks, setLocks] = useState<Set<string>>(() => loadDeckLocks(deck.id));
   const [toSideboard, setToSideboard] = useState(false);
   const brawlTrim = useMemo(() => {
@@ -60,13 +61,50 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
     });
   };
 
+  // Resultados de rede guardados sem filtro: trocar "só as minhas / todas" refiltra na hora,
+  // sem repetir as buscas (a Scryfall atende uma busca por vez).
+  const edhCacheRef = React.useRef<{ deck: Deck; promise: Promise<DeckEdhrecSuggestion[]> } | null>(null);
+  const subsCacheRef = React.useRef(new Map<string, Promise<CardSubstitutionSuggestion[]>>());
+
   useEffect(() => {
     if (mode !== 'improve_deck') return;
     let cancelled = false;
 
+    if (edhCacheRef.current?.deck !== deck) {
+      edhCacheRef.current = {
+        deck,
+        promise: fetchDeckEdhrecSuggestions({
+          deck,
+          collection,
+          format: (deck.format || 'brawl') as RecommenderFormat,
+          arenaOnly: true,
+          // Para até 6 trocas, uma consulta em lote (75 nomes) basta.
+          maxCandidates: 75,
+        }).catch(() => []),
+      };
+      subsCacheRef.current.clear();
+    }
+    const getSubs = (card: Card) => {
+      let p = subsCacheRef.current.get(card.id);
+      if (!p) {
+        p = findSimilarCardSubstitutions(card, deck, collection).catch(() => []);
+        subsCacheRef.current.set(card.id, p);
+      }
+      return p;
+    };
+    // Mostra o parcial sem desfazer o que o usuário já desmarcou.
+    const publish = (results: UpgradeSuggestion[]) =>
+      setSuggestions((prev) =>
+        results.map((r) => ({
+          ...r,
+          selected: prev.find((p) => p.original.card.id === r.original.card.id)?.selected ?? r.selected,
+        }))
+      );
+
     const loadSuggestions = async () => {
       setIsLoading(true);
       setError(null);
+      setSuggestions([]);
       try {
         const mainNonLands = deck.cards.filter(
           (dc) =>
@@ -90,12 +128,8 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
           deck.cards.map((c) => c.card.name.toLowerCase())
         );
 
-        const edhSuggestions = await fetchDeckEdhrecSuggestions({
-          deck,
-          collection,
-          format: (deck.format || 'brawl') as RecommenderFormat,
-          arenaOnly: true,
-        }).catch(() => []);
+        const edhSuggestions = await edhCacheRef.current!.promise;
+        if (cancelled) return;
 
         const filteredEdh = edhSuggestions.filter((s) => {
           if (usedReplacements.has(s.card.name.toLowerCase())) return false;
@@ -104,8 +138,9 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
           return true;
         });
 
+        // 1ª passada: o que o EDHREC já resolve aparece de imediato.
+        const pending: UpgradeSuggestion['original'][] = [];
         for (const target of targets) {
-          if (cancelled) return;
           const targetCmc = target.card.cmc ?? 3;
           const edhMatch = filteredEdh.find(
             (s) =>
@@ -128,8 +163,18 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
             });
             continue;
           }
+          pending.push(target);
+        }
+        if (cancelled) return;
+        publish(results);
 
-          const subs = await findSimilarCardSubstitutions(target.card, deck, collection);
+        // 2ª passada: as buscas de cartas parecidas entram todas na fila de uma vez
+        // e cada resultado aparece assim que chega.
+        const subsPromises = pending.map((t) => getSubs(t.card));
+        for (let i = 0; i < pending.length; i++) {
+          const target = pending[i];
+          const subs = await subsPromises[i];
+          if (cancelled) return;
           const filtered = subs.filter((s) => {
             if (usedReplacements.has(s.card.name.toLowerCase())) return false;
             if (ownedOnly && collection) {
@@ -146,11 +191,8 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
               replacement: best,
               selected: true,
             });
+            publish(results);
           }
-        }
-
-        if (!cancelled) {
-          setSuggestions(results);
         }
       } catch (err) {
         if (!cancelled) {
@@ -281,12 +323,20 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
                   <p className="text-xs text-zinc-500">Nenhuma carta precisa sair.</p>
                 ) : (
                   <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
-                    {brawlTrim.cuts.map((item) => (
+                    {brawlTrim.cuts.map((item) => {
+                      const cutCard = deck.cards.find((dc) => cardKey(dc.card) === item.key)?.card;
+                      return (
                       <div
                         key={item.key}
-                        className="flex items-start justify-between gap-3 px-3 py-2 bg-zinc-900/60 border border-white/[0.06] rounded-xl text-xs"
+                        className="flex items-center justify-between gap-3 px-3 py-2 bg-zinc-900/60 border border-white/[0.06] rounded-xl text-xs"
                       >
-                        <div className="min-w-0">
+                        <CardImage
+                          card={cutCard}
+                          cardName={item.name}
+                          alt={item.name}
+                          className="w-10 h-14 rounded object-cover shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
                           <div className="font-medium text-zinc-200">
                             −{item.qty}× {item.name}
                           </div>
@@ -303,7 +353,8 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
                           </button>
                         )}
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -363,7 +414,7 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
                 </div>
               </div>
 
-              {isLoading ? (
+              {isLoading && suggestions.length === 0 ? (
                 <div className="py-12 flex flex-col items-center justify-center gap-2 text-xs text-zinc-400">
                   <Loader2 className="w-6 h-6 animate-spin text-accent-400" />
                   <span>Analisando sinergias e buscando substituições...</span>
@@ -401,7 +452,7 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
                           <CardImage
                             card={item.original.card}
                             alt={item.original.card.name}
-                            className="w-9 h-12 rounded object-cover shrink-0"
+                            className="w-10 h-14 rounded object-cover shrink-0"
                           />
                           <div className="min-w-0">
                             <div className="text-[11px] text-zinc-400">Sai:</div>
@@ -417,7 +468,7 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
                           <CardImage
                             card={item.replacement.card}
                             alt={item.replacement.card.name}
-                            className="w-9 h-12 rounded object-cover shrink-0"
+                            className="w-10 h-14 rounded object-cover shrink-0"
                           />
                           <div className="min-w-0">
                             <div className="text-[11px] text-emerald-400">Entra:</div>
@@ -432,6 +483,12 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
                       </div>
                     </div>
                   ))}
+                  {isLoading && (
+                    <div className="flex items-center justify-center gap-2 py-2 text-[11px] text-zinc-400">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-accent-400" />
+                      <span>Buscando mais substituições...</span>
+                    </div>
+                  )}
                 </div>
               )}
             </>

@@ -399,8 +399,10 @@ export async function fetchDeckEdhrecSuggestions(params: {
   collection: PlayerCollection | null;
   format?: RecommenderFormat;
   arenaOnly?: boolean;
+  /** Quantas candidatas validar na Scryfall (cada 75 = uma consulta em lote). */
+  maxCandidates?: number;
 }): Promise<DeckEdhrecSuggestion[]> {
-  const { deck, collection, arenaOnly = true } = params;
+  const { deck, collection, arenaOnly = true, maxCandidates = 140 } = params;
   const format = (params.format || deck.format || 'brawl') as RecommenderFormat;
   const commander = deck.commander || deck.cards.find((c) => c.section === 'commander')?.card;
   const cmdColors = commander?.color_identity;
@@ -489,10 +491,10 @@ export async function fetchDeckEdhrecSuggestions(params: {
     }
   }
 
-  // Batch-verify top 140 candidates via Scryfall for Arena/format legality & metadata
+  // Batch-verify top candidates via Scryfall for Arena/format legality & metadata
   const topNames = Array.from(rawByKey.values())
     .sort((a, b) => b.score - a.score)
-    .slice(0, 140)
+    .slice(0, maxCandidates)
     .map((x) => x.name);
 
   const scryfallMap = await batchFetchScryfallCards(topNames);
