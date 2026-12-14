@@ -52,6 +52,18 @@ function translateCore(core: string, depth = 0): string | null {
   const viaPattern = matchPattern(core);
   if (viaPattern !== null || depth > 2) return viaPattern;
 
+  // "Remoções" quando o dicionário só tem "remoções" (rótulo capitalizado na tela)
+  const lowerFirst = core.charAt(0).toLowerCase() + core.slice(1);
+  if (lowerFirst !== core) {
+    const t = strings.get(lowerFirst) ?? matchPattern(lowerFirst);
+    if (t != null) return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  // "texto conhecido." → ponto final fora do texto do dicionário
+  if (/[^.]\.$/.test(core)) {
+    const t = translateCore(core.slice(0, -1), depth + 1);
+    if (t !== null) return t + '.';
+  }
+
   // "1.234 cartas encontradas" → número + texto conhecido
   const num = /^([\d.,%+~≈#×\-–/ ]*\d[\d.,%+~≈#×\-–/ ]*)\s(.+)$/.exec(core);
   if (num) {
@@ -96,7 +108,12 @@ function matchPattern(core: string): string | null {
     const groups = m.groups;
     return p.out.replace(/\{(\d+)\}/g, (_, n: string) => {
       const v = groups[`p${n}`] ?? '';
-      return strings.get(v.trim()) !== undefined ? v.replace(v.trim(), strings.get(v.trim())!) : v;
+      const t = v.trim();
+      if (strings.get(t) !== undefined) return v.replace(t, strings.get(t)!);
+      // Lista "a (1, média 2), b (3, média 4)": traduz item a item.
+      const items = t.split(/(?<=\)), /);
+      if (items.length > 1) return v.replace(t, items.map((it) => matchPattern(it) ?? it).join(', '));
+      return /\)$/.test(t) ? v.replace(t, matchPattern(t) ?? t) : v;
     });
   }
   return null;

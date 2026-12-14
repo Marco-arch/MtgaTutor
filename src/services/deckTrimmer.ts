@@ -299,7 +299,9 @@ export function evaluateCard(card: Card, ctx: DeckContext): CardEval {
     notes.push(
       others === 0
         ? `depende de ${lonelyWord.label} e nenhuma outra carta do deck usa isso`
-        : `depende de ${lonelyWord.label} e só ${others} outra${others > 1 ? 's' : ''} carta${others > 1 ? 's' : ''} do deck usa${others > 1 ? 'm' : ''} isso`
+        : others === 1
+          ? `depende de ${lonelyWord.label} e só uma outra carta do deck usa isso`
+          : `depende de ${lonelyWord.label} e só ${others} outras cartas do deck usam isso`
     );
   }
 
@@ -371,8 +373,8 @@ const THEME_LABEL: Record<string, string> = {
 
 function reasonFrom(evalRes: CardEval): string {
   if (evalRes.notes.length) {
-    const t = evalRes.notes.slice(0, 2).join('; ');
-    return t.charAt(0).toUpperCase() + t.slice(1) + '.';
+    // Minúscula de propósito: a tela capitaliza por CSS e cada trecho casa com o padrão de tradução.
+    return evalRes.notes.slice(0, 2).join('; ') + '.';
   }
   return 'Entre as cartas que menos contribuem para o plano do deck.';
 }
