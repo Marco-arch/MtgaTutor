@@ -11,6 +11,9 @@ import { APP_LANG } from './i18n/lang'
 cleanObsoleteStorage()
 
 async function boot() {
+  if (import.meta.env.DEV) {
+    await (await import('./dev/devCollection')).loadDevCollection()
+  }
   if (APP_LANG === 'en') {
     const [{ startDomTranslator }, dict] = await Promise.all([
       import('./i18n/domTranslator'),
