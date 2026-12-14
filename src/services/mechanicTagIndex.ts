@@ -124,7 +124,37 @@ async function loadCachedTag(otag: string): Promise<boolean> {
   return true;
 }
 
-/** Garante que uma tag esteja carregada (cache → rede). Retorna true se disponível. */
+/*
+ * Cópia embutida (src/data/mechanicTags.json, gerada por `npm run build:tags`): no primeiro uso
+ * as tags já estão no app, sem esperar o download. Vale como cache; só vai à rede quando a cópia
+ * passa do prazo (TTL) e, mesmo assim, em segundo plano, usando a cópia enquanto isso.
+ */
+const fromBundle = new Set<string>();
+let bundledTs = 0;
+let bundledPromise: Promise<void> | null = null;
+const bundleFresh = () => Date.now() - bundledTs < TTL_MS;
+
+function loadBundledTags(): Promise<void> {
+  if (!bundledPromise) {
+    bundledPromise = import('../data/mechanicTags.json')
+      .then((mod) => {
+        const data = (mod.default ?? mod) as unknown as { generatedAt: string; names: string[]; tags: Record<string, number[]> };
+        bundledTs = Date.parse(data.generatedAt) || 0;
+        let added = false;
+        for (const [otag, ids] of Object.entries(data.tags)) {
+          if (tagSets.has(otag)) continue;
+          tagSets.set(otag, new Set(ids.map((i) => data.names[i])));
+          fromBundle.add(otag);
+          added = true;
+        }
+        if (added) emit();
+      })
+      .catch(() => {});
+  }
+  return bundledPromise;
+}
+
+/** Garante que uma tag esteja carregada (cache → cópia embutida → rede). Retorna true se disponível. */
 export function ensureTag(otag: string, forceRefresh = false): Promise<boolean> {
   if (tagSets.has(otag) && !forceRefresh) return Promise.resolve(true);
   const running = inFlight.get(otag);
@@ -136,8 +166,13 @@ export function ensureTag(otag: string, forceRefresh = false): Promise<boolean> 
     // Cache vencido ainda serve enquanto a versão nova é baixada.
     if (cached && (fresh || !forceRefresh)) {
       tagSets.set(otag, new Set(cached.names));
+      fromBundle.delete(otag);
       emit();
       if (fresh) return true;
+    }
+    if (!cached) {
+      await loadBundledTags();
+      if (fromBundle.has(otag) && bundleFresh()) return true;
     }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return tagSets.has(otag);
 
@@ -145,6 +180,7 @@ export function ensureTag(otag: string, forceRefresh = false): Promise<boolean> 
     if (!names) return tagSets.has(otag);
     const keys = Array.from(new Set(names.map(mechanicNameKey)));
     tagSets.set(otag, new Set(keys));
+    fromBundle.delete(otag);
     await setOfflineApiCache(CACHE_PREFIX + otag, { names: keys, fetchedAt: Date.now() } satisfies CachedTag);
     emit();
     return true;
@@ -173,9 +209,13 @@ export function loadAllTags(priority: string[] = []): Promise<void> {
     // Primeiro tudo o que já está no aparelho (sem rede), depois baixa o que falta.
     const fromCache = await Promise.all(order.map(loadCachedTag));
     if (fromCache.some(Boolean)) emit();
+    // O que não está no aparelho vem da cópia embutida; a rede só completa ou renova.
+    await loadBundledTags();
     for (const t of order) {
-      if (!tagSets.has(t)) await new Promise((r) => setTimeout(r, BACKGROUND_GAP_MS));
-      if (!(await ensureTag(t))) {
+      const refresh = fromBundle.has(t) && !bundleFresh();
+      if (tagSets.has(t) && !refresh) continue;
+      await new Promise((r) => setTimeout(r, BACKGROUND_GAP_MS));
+      if (!(await ensureTag(t, refresh))) {
         // Sem rede ou bloqueado pela Scryfall: para e tenta de novo mais tarde.
         scheduleRetry();
         return;
