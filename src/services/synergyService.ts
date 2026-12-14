@@ -394,6 +394,40 @@ function classifyDeckSuggestionCategory(
  * or top signature non-land cards for 60-card Constructed), strictly filtered for MTG Arena & format legality,
  * excluding maxed-out cards and flagging cards already in the player's collection.
  */
+export interface EdhCardStat {
+  /** % dos decks do comandante que jogam a carta. */
+  inclusionPct?: number;
+  /** Sinergia com o comandante (quanto acima da média geral), em pontos percentuais. */
+  synergyPct?: number;
+}
+
+/** Estatísticas por carta na página do comandante no EDHREC (chave: normalizeDeckCardKey). */
+export async function fetchCommanderCardStats(commanderName: string): Promise<Map<string, EdhCardStat>> {
+  const stats = new Map<string, EdhCardStat>();
+  const json = await fetchEdhrecPageJson(`commanders/${slugifyCardName(commanderName)}`).catch(() => null);
+  const lists = json?.container?.json_dict?.cardlists;
+  if (!Array.isArray(lists)) return stats;
+  for (const list of lists) {
+    for (const cv of list.cardviews || []) {
+      if (!cv?.name) continue;
+      const key = normalizeDeckCardKey(cv.name);
+      if (!key || stats.has(key)) continue;
+      const inclusionPct =
+        typeof cv.num_decks === 'number' && typeof cv.potential_decks === 'number' && cv.potential_decks > 0
+          ? Math.round((cv.num_decks / cv.potential_decks) * 100)
+          : typeof cv.inclusion === 'number'
+            ? Math.round(cv.inclusion * 100)
+            : undefined;
+      const synergyPct =
+        typeof cv.synergy === 'number'
+          ? Math.round(Math.abs(cv.synergy) <= 1 ? cv.synergy * 100 : cv.synergy)
+          : undefined;
+      stats.set(key, { inclusionPct, synergyPct });
+    }
+  }
+  return stats;
+}
+
 export async function fetchDeckEdhrecSuggestions(params: {
   deck: Deck;
   collection: PlayerCollection | null;
