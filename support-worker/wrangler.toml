@@ -12,7 +12,7 @@ STRIPE_PAYMENT_LINKS = "{\"plink_1Um0y4BY0Bg9z7pEW9Fnc7Vu\":\"mtgatutor\",\"plin
 # Patreon member payloads carry no currency; this is the campaign currency.
 PATREON_CURRENCY = "USD"
 # JSON mapping app ids to GitHub repos whose release downloads, clones and views are collected daily.
-GITHUB_REPOS = "{\"mtgatutor\":\"Marco-arch/MtgaTutor\",\"yomudoom\":\"Marco-arch/YomuDoom\"}"
+GITHUB_REPOS = "{\"mtgatutor\":\"Marco-arch/MtgaTutor\",\"yomudoom\":\"Marco-arch/YomuDoom\",\"repopulse\":\"Marco-arch/RepoPulse\"}"
 
 # Daily GitHub collection (03:17 UTC). GitHub keeps clones/views for 14 days only.
 [triggers]
