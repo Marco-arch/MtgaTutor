@@ -5,6 +5,8 @@
 ### Added
 - `donation-metrics` collects GitHub numbers once a day for every app in `GITHUB_REPOS`: release downloads,
   clones and page views, shown per app in `/admin/summary`. Clones and views need the optional `GITHUB_TOKEN`.
+- `donation-metrics`: read-only `READ_TOKEN` for `GET /admin/*` routes and `GET /admin/github/series` for daily
+  GitHub traffic, download deltas and per-release totals.
 
 ## 9.35 — 2026-12-12
 
