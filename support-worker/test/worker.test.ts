@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { createHmac, generateKeyPairSync } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import worker, { collectGithub, githubRepos, notifyDonation, type D1Database, type Env } from '../src/index.ts';
+import worker, { collectGithub, githubRepos, handleMoxfieldProxy, notifyDonation, type D1Database, type Env } from '../src/index.ts';
 
 const sqlite = new DatabaseSync(':memory:');
 sqlite.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
@@ -255,14 +255,13 @@ check(
 const remainingDevices = sqlite.prepare('SELECT token FROM push_devices').all() as { token: string }[];
 check('fcm stale token deleted from db', remainingDevices.length === 1 && remainingDevices[0].token === 'fcm-device-token-valid-0123456789');
 
-check(
-  'push unregister with read token',
-  (await call('/admin/push/register', {
-    method: 'DELETE',
-    body: JSON.stringify({ token: 'fcm-device-token-valid-0123456789' }),
-    headers: { 'Content-Type': 'application/json', ...readAuth },
-  })).status === 200
-);
+check('push unregister with read token', (await call('/admin/push/register', {
+  method: 'DELETE',
+  body: JSON.stringify({ token: 'fcm-device-token-valid-0123456789' }),
+  headers: { 'Content-Type': 'application/json', ...readAuth },
+})).status === 200);
+check('push test blocked for read token', (await post('/admin/push/test', '{}', readAuth)).status === 401);
+check('push test returns 502 without FCM_SERVICE_ACCOUNT', (await post('/admin/push/test', '{}', auth)).status === 502);
 check('push devices empty after unregister', sqlite.prepare('SELECT COUNT(*) AS n FROM push_devices').get()?.n === 0);
 
 // Privacy: nothing personal reaches the database
@@ -272,6 +271,27 @@ const dump = JSON.stringify([
   sqlite.prepare('SELECT * FROM processed_events').all(),
 ]);
 check('no PII stored', !/x@y\.z|p@q\.r|Someone|member-1/.test(dump));
+
+// Moxfield read-only CORS proxy
+const proxyCors = await call('/proxy/moxfield/v2/decks/search-sfw', { method: 'OPTIONS' });
+check('moxfield proxy CORS preflight', proxyCors.status === 204 && proxyCors.headers.get('Access-Control-Allow-Origin') === '*');
+const proxyBadPath = await call('/proxy/moxfield/v2/admin/users', { method: 'GET' });
+check('moxfield proxy rejects unsupported paths', proxyBadPath.status === 404);
+let proxiedUrl = '';
+const fakeMoxfieldFetch = async (url: string | URL | Request) => {
+  proxiedUrl = String(url);
+  return new Response(JSON.stringify({ pageNumber: 1, data: [] }), { status: 200 });
+};
+const proxyOk = await handleMoxfieldProxy(
+  new Request('https://w.test/proxy/moxfield/v2/decks/search-sfw?pageNumber=1&fmt=brawl'),
+  fakeMoxfieldFetch as typeof fetch
+);
+check(
+  'moxfield proxy forwards allowlisted path with query and CORS',
+  proxyOk.status === 200 &&
+    proxiedUrl === 'https://api2.moxfield.com/v2/decks/search-sfw?pageNumber=1&fmt=brawl' &&
+    proxyOk.headers.get('Access-Control-Allow-Origin') === '*'
+);
 
 console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');
 process.exit(failed ? 1 : 0);

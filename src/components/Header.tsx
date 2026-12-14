@@ -97,7 +97,7 @@ export const Header: React.FC<HeaderProps> = ({
             ) : (
               <span className="text-xs flex items-center gap-1">
                 <Wifi className="w-3.5 h-3.5 text-zinc-400" />
-                <span className="hidden xs:inline">Sync</span>
+                <span className="hidden sm:inline">Sync</span>
               </span>
             )}
           </button>

@@ -288,6 +288,10 @@ function matchesExactColorIdentity(deckColors: string[], selectedColors: string[
 
 let preferredWebEndpointIdx = 0;
 
+const MOXFIELD_PROXY_BASE = String(
+  import.meta.env.VITE_SUPPORT_METRICS_URL || 'https://donation-metrics.marcoalmeida1223.workers.dev'
+).replace(/\/+$/, '');
+
 function getMoxfieldEndpoints(targetUrl: string): string[] {
   if (Capacitor.isNativePlatform()) {
     return [targetUrl];
@@ -298,6 +302,9 @@ function getMoxfieldEndpoints(targetUrl: string): string[] {
   const list: string[] = [];
   if (isLocalDev && targetUrl.startsWith('https://api2.moxfield.com')) {
     list.push(targetUrl.replace('https://api2.moxfield.com', '/moxfield-api'));
+  }
+  if (MOXFIELD_PROXY_BASE && targetUrl.startsWith('https://api2.moxfield.com')) {
+    list.push(targetUrl.replace('https://api2.moxfield.com', `${MOXFIELD_PROXY_BASE}/proxy/moxfield`));
   }
   list.push(
     `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
