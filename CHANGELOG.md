@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2026-12-14
+
+### Added
+- `donation-metrics` collects GitHub numbers once a day for every app in `GITHUB_REPOS`: release downloads,
+  clones and page views, shown per app in `/admin/summary`. Clones and views need the optional `GITHUB_TOKEN`.
+
 ## 9.35 — 2026-12-12
 
 ### Changed

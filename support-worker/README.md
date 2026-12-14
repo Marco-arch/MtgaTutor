@@ -12,7 +12,8 @@ Live at `https://donation-metrics.marcoalmeida1223.workers.dev`.
 | B — confirmed payments | `POST /webhooks/stripe` | `checkout.session.completed` with `payment_status = paid`, verified with `Stripe-Signature` (HMAC-SHA256, 5 min tolerance) |
 | B — confirmed payments | `POST /webhooks/patreon` | `members:pledge:create`, and `members:create` for active patrons, verified with `X-Patreon-Signature` (HMAC-MD5) |
 | B — Pix (manual) | `POST /admin/pix` | Pix payments reconciled by hand from the bank statement |
-| C — report | `GET /admin/summary?from=YYYY-MM-DD&to=YYYY-MM-DD` | Per app and overall: interactions, unique installs, confirmed payments, amounts, conversion |
+| C — report | `GET /admin/summary?from=YYYY-MM-DD&to=YYYY-MM-DD` | Per app and overall: interactions, unique installs, confirmed payments, amounts, conversion, GitHub numbers |
+| D — GitHub | cron `17 3 * * *` (UTC), or `POST /admin/github/collect` | Per app repo in `GITHUB_REPOS`: release downloads (checksums/signatures excluded), daily clones and page views |
 
 ## Adding a new app
 
@@ -22,7 +23,9 @@ Nothing to configure in Stripe, Patreon or Cloudflare besides one variable:
 2. In the app, send `POST https://donation-metrics.marcoalmeida1223.workers.dev/event` with JSON
    `{"app":"newapp","event":"support_view","unique":true}`. Fire-and-forget, short timeout, ignore failures.
    `unique` = first time this install sends that event (keep a flag on the device; never send an id).
-3. Optional: give the app its own Stripe Payment Link and map it in `STRIPE_PAYMENT_LINKS`
+3. Optional: if the app has a GitHub repo, add `"newapp":"owner/repo"` to `GITHUB_REPOS`, deploy, then run
+   `POST /admin/github/collect` once. Clones and views need `GITHUB_TOKEN` to reach that repo.
+4. Optional: give the app its own Stripe Payment Link and map it in `STRIPE_PAYMENT_LINKS`
    (`{"plink_...":"newapp"}`) so its payments are attributed to it instead of `shared`.
 
 ## Attribution
@@ -42,6 +45,7 @@ All secrets live in `~/.donation-metrics.env` on the developer machine, outside 
 ADMIN_TOKEN=...              # random, at least 24 chars; protects /admin/*
 STRIPE_WEBHOOK_SECRET=whsec_...
 PATREON_WEBHOOK_SECRET=...
+GITHUB_TOKEN=github_pat_...  # optional, for clones/views
 ```
 
 To (re)load them into the Worker, convert to JSON and use `wrangler secret bulk` (the repo's maintainer
@@ -52,8 +56,10 @@ does this with a short Node one-liner that writes a temp JSON file and deletes i
 | `ADMIN_TOKEN` | secret | Bearer token for `/admin/*` |
 | `STRIPE_WEBHOOK_SECRET` | secret | Signing secret of the Stripe webhook destination |
 | `PATREON_WEBHOOK_SECRET` | secret | Secret of the Patreon webhook |
+| `GITHUB_TOKEN` | secret | Optional. Fine-grained token, repository permission **Administration: read-only** on the repos in `GITHUB_REPOS`. Without it only downloads are collected |
 | `ALLOWED_APPS` | var | App ids accepted on `/event` |
 | `STRIPE_PAYMENT_LINKS` | var | JSON map Payment Link id → app id |
+| `GITHUB_REPOS` | var | JSON map app id → `owner/repo` collected daily |
 | `PATREON_CURRENCY` | var | Campaign currency (Patreon member payloads carry none). Default `USD` |
 
 ## Deploy from scratch
@@ -101,6 +107,18 @@ SELECT app, method, SUM(total) AS clicks, SUM(uniques) AS unique_installs FROM s
 SELECT app, method, source, currency, SUM(count) AS payments, SUM(amount_minor) / 100.0 AS amount
 FROM support_payments GROUP BY app, method, source, currency;
 ```
+
+## GitHub numbers
+
+GitHub only exposes release download totals (cumulative) and the last 14 days of clones and views, so the
+cron copies them every day: `github_downloads` keeps one cumulative value per release per day, `github_traffic`
+one row per day with GitHub's `count` and `uniques`. In the summary:
+
+- `downloads_in_range` = cumulative at the end of the range minus cumulative before it. A range that starts
+  before the first snapshot puts all earlier downloads in it.
+- `clones_daily_uniques` / `views_daily_uniques` add up per-day uniques: one person on two days counts twice.
+- "Download ZIP" of the source code is not reported by GitHub and cannot be counted.
+- If the cron misses more than 14 days, clones/views of the missed days are lost; downloads are not.
 
 ## Limits
 

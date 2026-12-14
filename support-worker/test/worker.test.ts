@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import worker, { type D1Database, type Env } from '../src/index.ts';
+import worker, { collectGithub, githubRepos, type D1Database, type Env } from '../src/index.ts';
 
 const sqlite = new DatabaseSync(':memory:');
 sqlite.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
@@ -126,6 +126,47 @@ check('summary shared payments', sh.methods.stripe.confirmed_payments === 1 && s
 check('summary yomudoom pix', y.methods.pix.confirmed_payments === 2 && y.methods.pix.amounts_minor.BRL === 3000);
 check('summary all', all.support_view.total === 3 && all.methods.stripe.interactions === 3 && all.methods.stripe.confirmed_payments === 2 && all.methods.stripe.conversion_rate === 0.6667);
 check('bad date range', (await call('/admin/summary?from=x', { headers: auth })).status === 400);
+
+// Layer D: GitHub collection with a fake GitHub API
+const asset = (name: string, download_count: number) => ({ name, download_count });
+let mtgaV2 = 7;
+const seenAuth: string[] = [];
+const fakeGithub = async (url: string, init?: RequestInit) => {
+  seenAuth.push(String((init?.headers as Record<string, string>)?.Authorization ?? ''));
+  const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+  if (url.includes('/repos/o/mtga/releases'))
+    return ok([
+      { tag_name: 'v2', assets: [asset('app-v2.apk', mtgaV2), asset('SHA256SUMS.txt', 50), asset('SIGNING_CERTIFICATE_SHA256.txt', 9)] },
+      { tag_name: 'v1', assets: [asset('app-v1-arm64.apk', 3), asset('app-v1-universal.apk', 2)] },
+    ]);
+  if (url.includes('/repos/o/mtga/traffic/clones'))
+    return ok({ count: 5, uniques: 3, clones: [{ timestamp: '2026-12-10T00:00:00Z', count: 2, uniques: 1 }, { timestamp: '2026-12-11T00:00:00Z', count: 3, uniques: 2 }] });
+  if (url.includes('/repos/o/mtga/traffic/views'))
+    return ok({ count: 40, uniques: 9, views: [{ timestamp: '2026-12-11T00:00:00Z', count: 40, uniques: 9 }] });
+  return new Response('{"message":"Not Found"}', { status: 404 });
+};
+const ghEnv: Env = { ...env, GITHUB_REPOS: '{"mtgatutor":"o/mtga","yomudoom":"o/missing","Bad App":"o/x","evil":"../x"}' };
+check('github repos filtered', JSON.stringify(githubRepos(ghEnv)) === '[["mtgatutor","o/mtga"],["yomudoom","o/missing"]]');
+
+const noToken = await collectGithub(ghEnv, fakeGithub, Date.parse('2026-12-11T03:17:00Z'));
+check('github downloads without token', noToken[0].downloads === 12 && noToken[0].releases === 2 && noToken[0].traffic === 'skipped: no GITHUB_TOKEN');
+check('github repo error isolated', !!noToken[1].error && noToken[1].error.includes('404'));
+check('github no auth header without token', seenAuth.every((a) => a === ''));
+
+mtgaV2 = 10;
+const withToken = await collectGithub({ ...ghEnv, GITHUB_TOKEN: 'ghp_test' }, fakeGithub, Date.parse('2026-12-12T03:17:00Z'));
+check('github traffic collected', withToken[0].traffic === 'ok' && seenAuth.includes('Bearer ghp_test'));
+await collectGithub({ ...ghEnv, GITHUB_TOKEN: 'ghp_test' }, fakeGithub, Date.parse('2026-12-12T09:00:00Z')); // same day again: idempotent
+const trafficRows = sqlite.prepare("SELECT COUNT(*) AS n, SUM(count) AS c FROM github_traffic WHERE app='mtgatutor' AND kind='clones'").get() as { n: number; c: number };
+check('github traffic idempotent', trafficRows.n === 2 && trafficRows.c === 5);
+
+const ghSum = await (await call('/admin/summary?from=2026-12-12&to=2026-12-31', { headers: auth })).json();
+const g = ghSum.apps.mtgatutor.github;
+check('github summary downloads', g.downloads_total === 15 && g.downloads_in_range === 3);
+check('github summary traffic', g.clones === 0 && g.views === 0); // traffic days are 10th and 11th, outside the range
+const ghAll = await (await call('/admin/summary?from=2026-12-01', { headers: auth })).json();
+check('github summary full range', ghAll.apps.mtgatutor.github.clones === 5 && ghAll.apps.mtgatutor.github.views_daily_uniques === 9 && ghAll.all.github.downloads_total === 15);
+check('github collect needs admin', (await call('/admin/github/collect', { method: 'POST' })).status === 401);
 
 // Privacy: nothing personal reaches the database
 const dump = JSON.stringify([

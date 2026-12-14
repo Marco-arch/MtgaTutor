@@ -11,8 +11,15 @@ ALLOWED_APPS = "mtgatutor,yomudoom"
 STRIPE_PAYMENT_LINKS = "{\"plink_1Um0y4BY0Bg9z7pEW9Fnc7Vu\":\"mtgatutor\",\"plink_1U5AVZBY0Bg9z7pE12nPmdzB\":\"yomudoom\"}"
 # Patreon member payloads carry no currency; this is the campaign currency.
 PATREON_CURRENCY = "USD"
+# JSON mapping app ids to GitHub repos whose release downloads, clones and views are collected daily.
+GITHUB_REPOS = "{\"mtgatutor\":\"Marco-arch/MtgaTutor\",\"yomudoom\":\"Marco-arch/YomuDoom\"}"
 
-# Secrets (never commit): ADMIN_TOKEN, STRIPE_WEBHOOK_SECRET, PATREON_WEBHOOK_SECRET.
+# Daily GitHub collection (03:17 UTC). GitHub keeps clones/views for 14 days only.
+[triggers]
+crons = ["17 3 * * *"]
+
+# Secrets (never commit): ADMIN_TOKEN, STRIPE_WEBHOOK_SECRET, PATREON_WEBHOOK_SECRET,
+# GITHUB_TOKEN (optional, fine-grained, read-only "Administration" on the repos; needed for clones/views).
 # Load them all at once from your local file: npx wrangler secret bulk ~/.donation-metrics.env
 
 [[d1_databases]]

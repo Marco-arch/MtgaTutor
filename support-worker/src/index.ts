@@ -6,6 +6,8 @@
  *   POST /webhooks/patreon    members:pledge:create / members:create, verified by X-Patreon-Signature (Layer B)
  *   GET  /admin/summary       consolidated numbers per app and overall, Bearer ADMIN_TOKEN (Layer C)
  *   POST /admin/pix           manual Pix reconciliation, Bearer ADMIN_TOKEN
+ *   POST /admin/github/collect runs the GitHub collection now, Bearer ADMIN_TOKEN
+ *   cron (daily)              GitHub release downloads, clones and views per app (Layer D)
  *
  * Payments are attributed to an app only when Stripe's payment link is mapped in STRIPE_PAYMENT_LINKS;
  * everything else (Patreon, unmapped links, Pix without app) is recorded under the app `shared`.
@@ -37,6 +39,10 @@ export interface Env {
   /** JSON object mapping Stripe payment link ids to app ids, e.g. {"plink_123":"mtgatutor"}. */
   STRIPE_PAYMENT_LINKS?: string;
   PATREON_CURRENCY?: string;
+  /** JSON object mapping app ids to GitHub repos, e.g. {"mtgatutor":"Marco-arch/MtgaTutor"}. */
+  GITHUB_REPOS?: string;
+  /** Read-only token for clones/views (Administration: read). Without it only downloads are collected. */
+  GITHUB_TOKEN?: string;
 }
 
 const SHARED = 'shared';
@@ -279,7 +285,144 @@ async function handlePixManual(req: Request, env: Env): Promise<Response> {
   return json({ recorded: true });
 }
 
-type EventRow = { app: string; event: string; method: string; total: number; uniques: number };
+// ---------------------------------------------------------------- GitHub (Layer D)
+
+const REPO_RE = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/;
+/** Assets that are not the product itself: checksums, signatures, certificates, metadata. */
+const NON_PRODUCT_ASSET = /(\.(txt|asc|sig|sha1|sha256|sha512|md5|json|md)$)|sha\d*sums/i;
+const MAX_RELEASE_PAGES = 10;
+
+type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
+
+export function githubRepos(env: Env): [string, string][] {
+  if (!env.GITHUB_REPOS) return [];
+  try {
+    const map = JSON.parse(env.GITHUB_REPOS) as Record<string, unknown>;
+    return Object.entries(map)
+      .map(([app, repo]) => [app.toLowerCase(), typeof repo === 'string' ? repo.trim() : ''] as [string, string])
+      .filter(([app, repo]) => APP_RE.test(app) && app !== SHARED && REPO_RE.test(repo));
+  } catch {
+    return [];
+  }
+}
+
+async function githubGet<T>(fetchFn: FetchFn, path: string, token?: string): Promise<T> {
+  const headers: Record<string, string> = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'donation-metrics',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetchFn(`https://api.github.com${path}`, { headers });
+  if (!res.ok) throw new Error(`GitHub ${res.status} on ${path.split('?')[0]}`);
+  return (await res.json()) as T;
+}
+
+type CollectResult = { app: string; repo: string; releases?: number; downloads?: number; traffic?: string; error?: string };
+
+/** Reads every configured repo and stores today's snapshot. Each repo fails on its own. */
+export async function collectGithub(env: Env, fetchFn: FetchFn = fetch, now = Date.now()): Promise<CollectResult[]> {
+  const day = dayOf(now);
+  const out: CollectResult[] = [];
+  for (const [app, repo] of githubRepos(env)) {
+    const r: CollectResult = { app, repo };
+    out.push(r);
+    try {
+      const perTag = new Map<string, number>();
+      for (let page = 1; page <= MAX_RELEASE_PAGES; page++) {
+        const releases = await githubGet<{ tag_name: string; assets: { name: string; download_count: number }[] }[]>(
+          fetchFn, `/repos/${repo}/releases?per_page=100&page=${page}`, env.GITHUB_TOKEN
+        );
+        for (const rel of releases) {
+          const n = rel.assets.filter((a) => !NON_PRODUCT_ASSET.test(a.name)).reduce((s, a) => s + (a.download_count || 0), 0);
+          perTag.set(rel.tag_name, (perTag.get(rel.tag_name) || 0) + n);
+        }
+        if (releases.length < 100) break;
+      }
+      const stmts = [...perTag].map(([tag, cumulative]) =>
+        env.DB.prepare(
+          `INSERT INTO github_downloads (day, app, tag, cumulative) VALUES (?, ?, ?, ?)
+           ON CONFLICT (day, app, tag) DO UPDATE SET cumulative = excluded.cumulative`
+        ).bind(day, app, tag, cumulative)
+      );
+      if (stmts.length) await env.DB.batch(stmts);
+      r.releases = perTag.size;
+      r.downloads = [...perTag.values()].reduce((s, n) => s + n, 0);
+    } catch (err) {
+      r.error = String(err instanceof Error ? err.message : err);
+    }
+
+    if (!env.GITHUB_TOKEN) {
+      r.traffic = 'skipped: no GITHUB_TOKEN';
+      continue;
+    }
+    try {
+      const stmts: D1PreparedStatement[] = [];
+      for (const kind of ['clones', 'views'] as const) {
+        const data = await githubGet<Record<string, { timestamp: string; count: number; uniques: number }[]>>(
+          fetchFn, `/repos/${repo}/traffic/${kind}?per=day`, env.GITHUB_TOKEN
+        );
+        // GitHub returns the last 14 days; rewriting them keeps the latest (possibly partial) day correct.
+        for (const d of data[kind] || []) {
+          stmts.push(
+            env.DB.prepare(
+              `INSERT INTO github_traffic (day, app, kind, count, uniques) VALUES (?, ?, ?, ?, ?)
+               ON CONFLICT (day, app, kind) DO UPDATE SET count = excluded.count, uniques = excluded.uniques`
+            ).bind(d.timestamp.slice(0, 10), app, kind, d.count || 0, d.uniques || 0)
+          );
+        }
+      }
+      if (stmts.length) await env.DB.batch(stmts);
+      r.traffic = 'ok';
+    } catch (err) {
+      r.traffic = `error: ${String(err instanceof Error ? err.message : err)}`;
+    }
+  }
+  return out;
+}
+
+type GithubBlock = { downloads_total: number; downloads_in_range: number; clones: number; clones_daily_uniques: number; views: number; views_daily_uniques: number };
+
+async function githubSummary(env: Env, from: string, to: string): Promise<Record<string, GithubBlock>> {
+  // Latest cumulative per release up to `to`, and just before `from`.
+  const cumulativeAt = async (op: '<=' | '<', day: string) =>
+    (
+      await env.DB.prepare(
+        `SELECT g.app, SUM(g.cumulative) AS n FROM github_downloads g
+         JOIN (SELECT app, tag, MAX(day) AS day FROM github_downloads WHERE day ${op} ? GROUP BY app, tag) l
+           ON g.app = l.app AND g.tag = l.tag AND g.day = l.day
+         GROUP BY g.app`
+      )
+        .bind(day)
+        .all<{ app: string; n: number }>()
+    ).results;
+  const end = await cumulativeAt('<=', to);
+  const before = await cumulativeAt('<', from);
+  const traffic = (
+    await env.DB.prepare(
+      'SELECT app, kind, SUM(count) AS count, SUM(uniques) AS uniques FROM github_traffic WHERE day BETWEEN ? AND ? GROUP BY app, kind'
+    )
+      .bind(from, to)
+      .all<{ app: string; kind: string; count: number; uniques: number }>()
+  ).results;
+
+  const blocks: Record<string, GithubBlock> = {};
+  const block = (app: string) =>
+    (blocks[app] ||= { downloads_total: 0, downloads_in_range: 0, clones: 0, clones_daily_uniques: 0, views: 0, views_daily_uniques: 0 });
+  for (const e of end) {
+    const b = block(e.app);
+    b.downloads_total = Number(e.n);
+    b.downloads_in_range = Number(e.n) - Number(before.find((x) => x.app === e.app)?.n ?? 0);
+  }
+  for (const t of traffic) {
+    const b = block(t.app);
+    if (t.kind === 'clones') (b.clones = Number(t.count)), (b.clones_daily_uniques = Number(t.uniques));
+    if (t.kind === 'views') (b.views = Number(t.count)), (b.views_daily_uniques = Number(t.uniques));
+  }
+  return blocks;
+}
+
+type EventRow ={ app: string; event: string; method: string; total: number; uniques: number };
 type PaymentRow = { app: string; method: string; currency: string; count: number; amount_minor: number };
 
 function buildBlock(events: EventRow[], payments: PaymentRow[]) {
@@ -324,10 +467,22 @@ async function handleSummary(url: URL, env: Env): Promise<Response> {
       .all<PaymentRow>()
   ).results;
 
-  const appIds = new Set([...events.map((e) => e.app), ...payments.map((p) => p.app)]);
+  const github = await githubSummary(env, from, to);
+  const firstSnapshot = (await env.DB.prepare('SELECT MIN(day) AS day FROM github_downloads').all<{ day: string | null }>()).results[0]?.day ?? null;
+
+  const appIds = new Set([...events.map((e) => e.app), ...payments.map((p) => p.app), ...Object.keys(github)]);
   const apps: Record<string, unknown> = {};
   for (const app of [...appIds].sort()) {
-    apps[app] = buildBlock(events.filter((e) => e.app === app), payments.filter((p) => p.app === app));
+    const block: Record<string, unknown> = buildBlock(events.filter((e) => e.app === app), payments.filter((p) => p.app === app));
+    if (github[app]) block.github = github[app];
+    apps[app] = block;
+  }
+  const all: Record<string, unknown> = buildBlock(events, payments);
+  const gh = Object.values(github);
+  if (gh.length) {
+    all.github = Object.fromEntries(
+      (Object.keys(gh[0]) as (keyof GithubBlock)[]).map((k) => [k, gh.reduce((s, b) => s + b[k], 0)])
+    );
   }
 
   return json({
@@ -335,8 +490,10 @@ async function handleSummary(url: URL, env: Env): Promise<Response> {
     notes: [
       `"${SHARED}" holds payments that cannot be tied to one app: Patreon, Stripe links not mapped in STRIPE_PAYMENT_LINKS, and Pix recorded without an app.`,
       'Static Pix key: no automatic callback. Pix confirmed_payments only counts manual reconciliation (POST /admin/pix).',
+      `github: downloads count release assets except checksums/signatures. The first snapshot is ${firstSnapshot ?? 'not taken yet'}; a range starting before it puts all earlier downloads in downloads_in_range.`,
+      'github: *_daily_uniques add up GitHub\'s per-day unique counts, so one person on two days counts twice.',
     ],
-    all: buildBlock(events, payments),
+    all,
     apps,
   });
 }
@@ -356,10 +513,19 @@ export default {
         if (!isAdmin(req, env)) return json({ error: 'unauthorized' }, 401);
         if (path === '/admin/summary' && req.method === 'GET') return await handleSummary(url, env);
         if (path === '/admin/pix' && req.method === 'POST') return await handlePixManual(req, env);
+        if (path === '/admin/github/collect' && req.method === 'POST') return json({ results: await collectGithub(env) });
       }
       return json({ error: 'not found' }, 404);
     } catch {
       return json({ error: 'internal error' }, 500);
     }
+  },
+
+  async scheduled(_event: unknown, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }): Promise<void> {
+    ctx.waitUntil(
+      collectGithub(env).then((results) => {
+        for (const r of results) if (r.error || r.traffic?.startsWith('error')) console.error('github collect', r);
+      })
+    );
   },
 };

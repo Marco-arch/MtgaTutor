@@ -30,3 +30,25 @@ CREATE TABLE IF NOT EXISTS processed_events (
   id          TEXT    PRIMARY KEY,
   received_at INTEGER NOT NULL
 );
+
+-- Layer D: public GitHub numbers, collected once a day by the cron trigger (GITHUB_REPOS maps app -> owner/repo).
+-- Cumulative downloads of release assets (checksums and signatures excluded) per release, as read on that day.
+-- Downloads in a period = cumulative at the end of it minus cumulative just before it.
+CREATE TABLE IF NOT EXISTS github_downloads (
+  day        TEXT    NOT NULL,          -- YYYY-MM-DD (UTC) of the snapshot
+  app        TEXT    NOT NULL,
+  tag        TEXT    NOT NULL,          -- release tag
+  cumulative INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, app, tag)
+);
+
+-- Daily clones and page views as reported by GitHub (it only keeps 14 days, so they are copied here).
+-- uniques = distinct cloners/visitors on that day, as counted by GitHub; no identifiers are received.
+CREATE TABLE IF NOT EXISTS github_traffic (
+  day     TEXT    NOT NULL,             -- YYYY-MM-DD (UTC)
+  app     TEXT    NOT NULL,
+  kind    TEXT    NOT NULL,             -- clones | views
+  count   INTEGER NOT NULL DEFAULT 0,
+  uniques INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, app, kind)
+);
