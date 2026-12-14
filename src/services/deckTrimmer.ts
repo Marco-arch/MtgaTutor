@@ -5,6 +5,7 @@
 import type { Card, Deck, DeckCard } from '../types';
 import { classifyCard, BRAWL_COMPETITIVE_TARGETS, type CardMechanic, type MechanicId } from './cardMechanics';
 import { getTagIndexVersion, tagLookup } from './mechanicTagIndex';
+import type { EdhCardStat } from './synergyService';
 
 export interface TrimCut {
   key: string;
@@ -83,9 +84,14 @@ export function mainCount(deck: Deck): number {
     .reduce((s, c) => s + c.count, 0);
 }
 
+/** Comandante do deck: pela seção ou, em decks antigos/importados, pelo campo deck.commander. */
+export function deckCommander(deck: Deck): Card | undefined {
+  return deck.cards.find((c) => c.section === 'commander')?.card ?? deck.commander;
+}
+
 function deckColors(deck: Deck): string[] {
-  const cmd = deck.cards.filter((c) => c.section === 'commander');
-  if (cmd.length) return Array.from(new Set(cmd.flatMap((c) => c.card.color_identity || [])));
+  const cmd = deckCommander(deck);
+  if (cmd) return cmd.color_identity || [];
   return Array.from(new Set(deck.cards.flatMap((c) => c.card.colors || [])));
 }
 
@@ -109,13 +115,55 @@ export interface DeckContext {
   tribes: Set<string>;
   avgCmc: number;
   commanderText: string;
+  commanderName?: string;
+  /** Quantas cartas do deck citam cada assunto de SYNERGY_WORDS. */
+  wordCounts: Map<string, number>;
+  /** Dados do EDHREC para o comandante (quando carregados). */
+  edh?: { commander: string; stats: Map<string, EdhCardStat> };
+}
+
+/** Assuntos que, citados pelo comandante e pela carta, indicam que a carta joga o plano dele. */
+const SYNERGY_WORDS: { word: string; label: string }[] = [
+  { word: 'landfall', label: 'landfall' },
+  { word: 'land', label: 'terrenos' },
+  { word: 'token', label: 'fichas' },
+  { word: '+1/+1 counter', label: 'marcadores +1/+1' },
+  { word: 'equip', label: 'equipamentos' },
+  { word: 'aura', label: 'auras' },
+  { word: 'artifact', label: 'artefatos' },
+  { word: 'enchantment', label: 'encantamentos' },
+  { word: 'graveyard', label: 'cemitério' },
+  { word: 'sacrifice', label: 'sacrifício' },
+  { word: 'gain life', label: 'ganho de vida' },
+  { word: 'lose life', label: 'perda de vida' },
+  { word: 'discard', label: 'descarte' },
+  { word: 'instant', label: 'instantâneas' },
+  { word: 'sorcery', label: 'feitiços' },
+  { word: 'mill', label: 'moer' },
+  { word: 'treasure', label: 'tesouros' },
+  { word: 'food', label: 'comida' },
+  { word: 'clue', label: 'pistas' },
+  { word: 'energy', label: 'energia' },
+  { word: 'experience', label: 'experiência' },
+  { word: 'proliferate', label: 'proliferar' },
+  { word: 'legendary', label: 'lendárias' },
+  { word: 'historic', label: 'históricas' },
+];
+
+function cardText(card: Card): string {
+  return `${card.type_line} ${card.oracle_text || ''} ${(card.card_faces || []).map((f) => f.oracle_text || '').join(' ')}`.toLowerCase();
 }
 
 export function classify(card: Card): CardMechanic[] {
   return classifyCard(card, tagLookup, getTagIndexVersion());
 }
 
-export function buildDeckContext(cards: DeckCard[], target: number, colors: string[]): DeckContext {
+export function buildDeckContext(
+  cards: DeckCard[],
+  target: number,
+  colors: string[],
+  opts: { commander?: Card; edh?: DeckContext['edh'] } = {}
+): DeckContext {
   const roleCounts = new Map<MechanicId, number>();
   const tribeCount = new Map<string, number>();
   let cmcSum = 0;
@@ -130,13 +178,21 @@ export function buildDeckContext(cards: DeckCard[], target: number, colors: stri
       for (const t of subtypesOf(dc.card)) tribeCount.set(t, (tribeCount.get(t) || 0) + dc.count);
     }
   }
+  const wordCounts = new Map<string, number>();
+  for (const dc of cards) {
+    if (dc.section !== 'main' && dc.section !== 'commander') continue;
+    if (isBasicLand(dc.card)) continue;
+    const t = cardText(dc.card);
+    for (const { word } of SYNERGY_WORDS) if (t.includes(word)) wordCounts.set(word, (wordCounts.get(word) || 0) + dc.count);
+  }
   const themeMin = Math.max(4, Math.round(target * 0.08));
   const themes = THEME_MECHANICS.filter((id) => (roleCounts.get(id) || 0) >= themeMin);
   const tribeMin = Math.max(5, Math.round(target * 0.1));
   const tribes = new Set(Array.from(tribeCount.entries()).filter(([, n]) => n >= tribeMin).map(([t]) => t));
-  const commanderText = cards
-    .filter((c) => c.section === 'commander')
-    .map((c) => `${c.card.type_line} ${c.card.oracle_text || ''} ${(c.card.card_faces || []).map((f) => f.oracle_text || '').join(' ')}`)
+  const cmdCards = cards.filter((c) => c.section === 'commander').map((c) => c.card);
+  if (!cmdCards.length && opts.commander) cmdCards.push(opts.commander);
+  const commanderText = cmdCards
+    .map((c) => `${c.type_line} ${c.oracle_text || ''} ${(c.card_faces || []).map((f) => f.oracle_text || '').join(' ')}`)
     .join(' ')
     .toLowerCase();
   return {
@@ -146,6 +202,9 @@ export function buildDeckContext(cards: DeckCard[], target: number, colors: stri
     tribes,
     avgCmc: nonLand ? cmcSum / nonLand : 3,
     commanderText,
+    commanderName: cmdCards[0]?.name,
+    wordCounts,
+    edh: opts.edh && opts.edh.stats.size > 0 ? opts.edh : undefined,
   };
 }
 
@@ -159,6 +218,8 @@ export function evaluateCard(card: Card, ctx: DeckContext): CardEval {
     return { value: -200, roles: [], notes: ['carta não encontrada no Scryfall/Arena (nome errado ou fora do Arena)'] };
   }
   const roles = classify(card);
+  // Notas em ordem de importância; o motivo mostra as duas primeiras.
+  const edhNotes: string[] = [];
   const notes: string[] = [];
   let value = 40;
 
@@ -181,40 +242,94 @@ export function evaluateCard(card: Card, ctx: DeckContext): CardEval {
 
   const sub = subtypesOf(card);
   const tribal = sub.some((t) => ctx.tribes.has(t));
-  const text = `${card.type_line} ${card.oracle_text || ''} ${(card.card_faces || []).map((f) => f.oracle_text || '').join(' ')}`.toLowerCase();
+  const text = cardText(card);
   // Tema vale tanto para quem gera (ganha vida) quanto para quem paga ("sempre que você ganhar vida").
   const themed =
     roles.some((r) => ctx.themes.includes(r.id)) || ctx.themes.some((t) => THEME_WORDS[t]?.test(text));
+  const sharedWord = ctx.commanderText
+    ? SYNERGY_WORDS.find(({ word }) => ctx.commanderText.includes(word) && text.includes(word))
+    : undefined;
   const commanderLink =
     ctx.commanderText.length > 0 &&
     (sub.some((t) => t.length > 2 && ctx.commanderText.includes(t.toLowerCase())) ||
-      roles.some((r) => THEME_WORDS[r.id]?.test(ctx.commanderText)));
+      roles.some((r) => THEME_WORDS[r.id]?.test(ctx.commanderText)) ||
+      Boolean(sharedWord));
+  const isCreature = /\bcreature\b/i.test((card.type_line || '').split('//')[0]);
+  // Motores e multiplicadores (dobrar, copiar, "para cada") são o plano, mesmo sem função básica.
+  const engine = /\bdouble|twice|for each\b|\bcopy\b|additional/.test(text);
   if (tribal) value += 14;
   if (themed && !roles.some((r) => ctx.themes.includes(r.id))) value += 18;
   if (commanderLink) value += 10;
-  if (!roles.length && !tribal && !themed && !commanderLink) {
-    value -= 12;
+  if (isCreature) value += 6;
+  if (engine) value += 8;
+  if (/\bwin the game\b|extra turn/.test(text)) value += 15;
+
+  // EDHREC: o que os decks do mesmo comandante realmente jogam.
+  if (ctx.edh) {
+    const st = ctx.edh.stats.get(cardKey(card));
+    const cmdName = ctx.edh.commander.split(',')[0];
+    if (st) {
+      const inc = st.inclusionPct ?? 0;
+      const syn = st.synergyPct ?? 0;
+      value += Math.min(30, inc * 0.4) + Math.max(-8, Math.min(16, syn * 0.4));
+      if (inc < 10) edhNotes.push(`só ${inc}% dos decks de ${cmdName} jogam esta carta (EDHREC)`);
+      else if (syn < 0) edhNotes.push(`carta genérica: aparece menos com ${cmdName} que na média (sinergia ${syn}%)`);
+    } else {
+      value -= 10;
+      edhNotes.push(`fora da lista de ${cmdName} no EDHREC`);
+    }
+  }
+
+  // Carta que depende de um assunto que quase nada no deck usa (ex.: equipamento num deck sem equipamentos).
+  const lonelyWord = SYNERGY_WORDS.find(
+    ({ word }) => word !== 'land' && word !== 'legendary' && text.includes(word) && (ctx.wordCounts.get(word) || 0) <= 3
+  );
+  if (lonelyWord && !commanderLink) {
+    value -= 6;
+    const others = Math.max(0, (ctx.wordCounts.get(lonelyWord.word) || 0) - 1);
     notes.push(
-      ctx.themes.length
-        ? `não faz parte do plano (${ctx.themes.map((t) => THEME_LABEL[t]).join(', ')}) nem cumpre função básica`
-        : 'não cumpre função básica (ramp, compra, remoção, proteção)'
+      others === 0
+        ? `depende de ${lonelyWord.label} e nenhuma outra carta do deck usa isso`
+        : `depende de ${lonelyWord.label} e só ${others} outra${others > 1 ? 's' : ''} carta${others > 1 ? 's' : ''} do deck usa${others > 1 ? 'm' : ''} isso`
     );
   }
-  if (/\bwin the game\b|extra turn/.test(text)) value += 15;
+
+  // Subtema que existe no deck mas o comandante não usa: diz com o que a carta joga.
+  const sideTheme =
+    !lonelyWord && !commanderLink && ctx.commanderText
+      ? SYNERGY_WORDS.find(
+          ({ word }) => word !== 'land' && word !== 'legendary' && text.includes(word) && (ctx.wordCounts.get(word) || 0) > 3
+        )
+      : undefined;
+  if (sideTheme) {
+    const cmdName = (ctx.commanderName || 'o comandante').split(',')[0];
+    notes.push(`joga com ${sideTheme.label} (${ctx.wordCounts.get(sideTheme.word)} cartas no deck), tema que ${cmdName} não usa`);
+  }
+
+  if (!roles.length && !tribal && !themed && !commanderLink && !engine) {
+    value -= isCreature ? 4 : 12;
+    const kind = isCreature ? 'criatura' : primaryTypeLabel(card);
+    if (!lonelyWord && !sideTheme) notes.push(
+      ctx.themes.length
+        ? `${kind} fora do plano (${ctx.themes.map((t) => THEME_LABEL[t]).join(', ')}) e sem função de suporte`
+        : `${kind} sem papel de suporte (ramp, compra, remoção, proteção) nem ligação com o comandante`
+    );
+  }
 
   const cmc = card.cmc || 0;
   if (cmc >= 6) {
     value -= (cmc - 5) * 7;
-    notes.push(`custo ${cmc} alto para a curva (média ${ctx.avgCmc.toFixed(1)})`);
+    notes.unshift(`custo ${cmc} alto para a curva (média ${ctx.avgCmc.toFixed(1)})`);
   } else if (cmc >= 5 && ctx.avgCmc > 3.4) {
     value -= 5;
-    notes.push(`custo ${cmc} pesa numa curva já alta (média ${ctx.avgCmc.toFixed(1)})`);
+    notes.unshift(`custo ${cmc} pesa numa curva já alta (média ${ctx.avgCmc.toFixed(1)})`);
   }
 
   if (typeof card.edhrec_rank === 'number') {
     value += Math.max(-8, 8 - card.edhrec_rank / 2500);
   }
 
+  notes.unshift(...edhNotes);
   return { value, roles, notes };
 }
 
@@ -226,6 +341,17 @@ const THEME_WORDS: Partial<Record<MechanicId, RegExp>> = {
   card_draw: /draw/,
   counterspell: /counter target|noncreature spell/,
 };
+
+function primaryTypeLabel(card: Card): string {
+  const line = (card.type_line || '').split('//')[0].toLowerCase();
+  if (line.includes('planeswalker')) return 'planeswalker';
+  if (line.includes('instant')) return 'mágica instantânea';
+  if (line.includes('sorcery')) return 'feitiço';
+  if (line.includes('artifact')) return 'artefato';
+  if (line.includes('enchantment')) return 'encantamento';
+  if (line.includes('battle')) return 'batalha';
+  return 'carta';
+}
 
 const THEME_LABEL: Record<string, string> = {
   tokens: 'fichas',
@@ -245,7 +371,12 @@ function reasonFrom(evalRes: CardEval): string {
 /**
  * Monta o plano de corte. Cartas travadas (por chave de nome) nunca saem.
  */
-export function planDeckTrim(deck: Deck, locked: Set<string>, targetOverride?: number): TrimPlan {
+export function planDeckTrim(
+  deck: Deck,
+  locked: Set<string>,
+  targetOverride?: number,
+  edhStats?: Map<string, EdhCardStat>
+): TrimPlan {
   const target = targetOverride ?? deckTargetSize(deck.format);
   const cards = deck.cards.map((c) => ({ ...c }));
   const total = mainCount(deck);
@@ -287,9 +418,11 @@ export function planDeckTrim(deck: Deck, locked: Set<string>, targetOverride?: n
 
   // 3) Cartas de menor valor, uma de cada vez, recalculando o contexto.
   const colors = deckColors(deck);
+  const commander = deckCommander(deck);
+  const edh = commander && edhStats ? { commander: commander.name, stats: edhStats } : undefined;
   let guard = 0;
   while (current() > target && guard++ < 400) {
-    const ctx = buildDeckContext(cards, target, colors);
+    const ctx = buildDeckContext(cards, target, colors, { commander, edh });
     let worst: { dc: DeckCard; ev: CardEval } | null = null;
     for (const dc of main) {
       if (dc.count <= 0 || isLandCard(dc.card) || locked.has(cardKey(dc.card))) continue;

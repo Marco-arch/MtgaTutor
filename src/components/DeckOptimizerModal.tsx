@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { Card, Deck, DeckCard, PlayerCollection } from '../types';
-import { planDeckTrim, applyTrimCuts, loadDeckLocks, saveDeckLocks, cardKey } from '../services/deckTrimmer';
+import { planDeckTrim, applyTrimCuts, loadDeckLocks, saveDeckLocks, cardKey, deckCommander } from '../services/deckTrimmer';
 import { findSimilarCardSubstitutions, type CardSubstitutionSuggestion } from '../services/cardSubstitutions';
-import { fetchDeckEdhrecSuggestions, type DeckEdhrecSuggestion } from '../services/synergyService';
+import { fetchCommanderCardStats, fetchDeckEdhrecSuggestions, type DeckEdhrecSuggestion, type EdhCardStat } from '../services/synergyService';
 import type { RecommenderFormat } from '../services/deckLegality';
 import { getOwnedCount } from '../services/collectionStorage';
 import { CardImage } from './CardImage';
@@ -45,11 +45,30 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
   }, [mode]);
   const [locks, setLocks] = useState<Set<string>>(() => loadDeckLocks(deck.id));
   const [toSideboard, setToSideboard] = useState(false);
+  // O que os decks do mesmo comandante jogam no EDHREC: diferencia as cartas do plano das avulsas.
+  const commanderName = deckCommander(deck)?.name;
+  const [edhStats, setEdhStats] = useState<Map<string, EdhCardStat> | undefined>(undefined);
+  const [edhLoading, setEdhLoading] = useState(false);
+  useEffect(() => {
+    if (mode !== 'trim_brawl' || !commanderName) return;
+    let cancelled = false;
+    setEdhLoading(true);
+    fetchCommanderCardStats(commanderName)
+      .then((stats) => {
+        if (!cancelled) setEdhStats(stats);
+      })
+      .finally(() => {
+        if (!cancelled) setEdhLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, commanderName]);
   const brawlTrim = useMemo(() => {
     if (mode !== 'trim_brawl') return null;
-    return planDeckTrim(deck, locks);
+    return planDeckTrim(deck, locks, undefined, edhStats);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deck, mode, locks, tagVersion]);
+  }, [deck, mode, locks, tagVersion, edhStats]);
 
   const toggleLock = (key: string) => {
     setLocks((prev) => {
@@ -316,13 +335,21 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
               </label>
 
               <div className="space-y-2">
-                <div className="text-xs font-semibold text-zinc-300">
-                  Cortes sugeridos ({brawlTrim.cuts.reduce((s, c) => s + c.qty, 0)}):
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-semibold text-zinc-300">
+                    Cortes sugeridos ({brawlTrim.cuts.reduce((s, c) => s + c.qty, 0)}):
+                  </div>
+                  {edhLoading && (
+                    <span className="flex items-center gap-1 text-[11px] text-zinc-400">
+                      <Loader2 className="w-3 h-3 animate-spin" /> Consultando EDHREC...
+                    </span>
+                  )}
                 </div>
+                <p className="text-[11px] text-zinc-500">Segure (ou passe o mouse sobre) a imagem para ampliar.</p>
                 {brawlTrim.cuts.length === 0 ? (
                   <p className="text-xs text-zinc-500">Nenhuma carta precisa sair.</p>
                 ) : (
-                  <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
+                  <div className="space-y-1.5">
                     {brawlTrim.cuts.map((item) => {
                       const cutCard = deck.cards.find((dc) => cardKey(dc.card) === item.key)?.card;
                       return (
@@ -334,13 +361,13 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
                           card={cutCard}
                           cardName={item.name}
                           alt={item.name}
-                          className="w-10 h-14 rounded object-cover shrink-0"
+                          className="w-16 h-[89px] rounded-md object-cover shrink-0"
                         />
                         <div className="min-w-0 flex-1">
                           <div className="font-medium text-zinc-200">
                             −{item.qty}× {item.name}
                           </div>
-                          <div className="text-[11px] text-zinc-400">{item.reason}</div>
+                          <div className="text-[11px] text-zinc-400 mt-0.5">{item.reason}</div>
                         </div>
                         {!item.forced && (
                           <button
@@ -348,8 +375,9 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
                             onClick={() => toggleLock(item.key)}
                             className="shrink-0 flex items-center gap-1 px-2 py-1 rounded-lg border border-white/[0.08] text-[11px] text-zinc-300 hover:text-white hover:bg-zinc-800"
                             title="Travar: esta carta não sai, outra é cortada no lugar"
+                            aria-label={`Manter ${item.name}`}
                           >
-                            <Lock className="w-3 h-3" /> Manter
+                            <Lock className="w-3 h-3" /> <span className="hidden sm:inline">Manter</span>
                           </button>
                         )}
                       </div>
@@ -439,7 +467,7 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
                     >
                       <div className="flex items-center gap-3 min-w-0 flex-1">
                         <div
-                          className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 ${
+                          className={`self-start sm:self-center w-5 h-5 rounded-md flex items-center justify-center border shrink-0 ${
                             item.selected
                               ? 'bg-accent-600 border-accent-500 text-white'
                               : 'border-zinc-600 bg-zinc-950'
@@ -448,37 +476,39 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
                           {item.selected && <Check className="w-3.5 h-3.5" />}
                         </div>
 
-                        <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 min-w-0 flex-1">
+                        <div className="flex items-center gap-2 min-w-0 sm:flex-1">
                           <CardImage
                             card={item.original.card}
                             alt={item.original.card.name}
-                            className="w-10 h-14 rounded object-cover shrink-0"
+                            className="w-14 h-[78px] rounded-md object-cover shrink-0"
                           />
                           <div className="min-w-0">
                             <div className="text-[11px] text-zinc-400">Sai:</div>
-                            <div className="text-xs font-semibold text-zinc-200 truncate">
+                            <div className="text-xs font-semibold text-zinc-200 break-words">
                               {item.original.count}x {item.original.card.name}
                             </div>
                           </div>
                         </div>
 
-                        <ArrowRight className="w-4 h-4 text-zinc-500 shrink-0" />
+                        <ArrowRight className="w-4 h-4 text-zinc-500 shrink-0 rotate-90 sm:rotate-0 ml-5 sm:ml-0" />
 
-                        <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0 sm:flex-1">
                           <CardImage
                             card={item.replacement.card}
                             alt={item.replacement.card.name}
-                            className="w-10 h-14 rounded object-cover shrink-0"
+                            className="w-14 h-[78px] rounded-md object-cover shrink-0"
                           />
                           <div className="min-w-0">
                             <div className="text-[11px] text-emerald-400">Entra:</div>
-                            <div className="text-xs font-semibold text-white truncate">
+                            <div className="text-xs font-semibold text-white break-words">
                               {item.original.count}x {item.replacement.card.name}
                             </div>
-                            <div className="text-[11px] text-zinc-400 truncate">
+                            <div className="text-[11px] text-zinc-400 break-words">
                               {item.replacement.reason}
                             </div>
                           </div>
+                        </div>
                         </div>
                       </div>
                     </div>
