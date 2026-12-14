@@ -15,7 +15,9 @@ Live at `https://donation-metrics.marcoalmeida1223.workers.dev`.
 | C — report | `GET /admin/summary?from=YYYY-MM-DD&to=YYYY-MM-DD` | Per app and overall: interactions, unique installs, confirmed payments, amounts, conversion, GitHub numbers |
 | C — series | `GET /admin/github/series?from=YYYY-MM-DD&to=YYYY-MM-DD` | Daily GitHub traffic, daily download cumulative/deltas, monitored `repos`, and latest release totals (max 366 days; defaults to last 30 days) |
 | C — push | `POST` / `DELETE /admin/push/register` | Register or remove an FCM device token (`READ_TOKEN` or `ADMIN_TOKEN`) for instant donation pushes |
+| C — push test | `POST /admin/push/test` | Send a test FCM push to registered devices (`ADMIN_TOKEN`) without recording a payment |
 | D — GitHub | cron `17 3 * * *` (UTC), or `POST /admin/github/collect` | Per app repo in `GITHUB_REPOS`: release downloads (checksums/signatures excluded), daily clones and page views |
+| Proxy | `GET /proxy/moxfield/v2/*` | Read-only CORS proxy for allowlisted Moxfield v2 endpoints (`decks/search-sfw`, `decks/all/:id`, `cards/search`) used by the web app |
 
 ## Adding a new app
 

@@ -73,6 +73,13 @@ const CORS = {
   'Access-Control-Allow-Headers': 'Content-Type',
   'Access-Control-Max-Age': '86400',
 };
+const PROXY_CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Headers': 'Accept',
+  'Access-Control-Max-Age': '86400',
+};
+const MOXFIELD_ALLOWED_PATH_RE = /^\/v2\/(decks\/search-sfw|decks\/all\/[A-Za-z0-9_-]+|cards\/search)$/;
 
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(data, null, 2), {
@@ -400,13 +407,13 @@ function formatDonationBody(env: Env, app: string, currency: string, amountMinor
   return `${appLabel} · ${amountText}`;
 }
 
-export async function notifyDonation(
+async function sendFcmToDevices(
   env: Env,
-  donation: { app: string; method: 'stripe' | 'patreon' | 'pix'; currency: string; amountMinor: number },
+  payload: { title: string; body: string; data: Record<string, string> },
   fetchFn: FetchFn = fetch
-): Promise<{ sent: number; removed: number }> {
+): Promise<{ sent: number; removed: number; error?: string }> {
   const sa = parseServiceAccount(env.FCM_SERVICE_ACCOUNT);
-  if (!sa) return { sent: 0, removed: 0 };
+  if (!sa) return { sent: 0, removed: 0, error: 'FCM_SERVICE_ACCOUNT not configured' };
 
   let sent = 0;
   let removed = 0;
@@ -415,10 +422,6 @@ export async function notifyDonation(
     if (!devices.length) return { sent: 0, removed: 0 };
 
     const accessToken = await getFcmAccessToken(sa, fetchFn);
-    const methodLabel =
-      donation.method === 'stripe' ? 'Stripe' : donation.method === 'patreon' ? 'Patreon' : 'Pix';
-    const title = `Nova doação · ${methodLabel}`;
-    const body = formatDonationBody(env, donation.app, donation.currency, donation.amountMinor);
     const endpoint = `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`;
 
     for (const d of devices) {
@@ -431,14 +434,8 @@ export async function notifyDonation(
         body: JSON.stringify({
           message: {
             token: d.token,
-            notification: { title, body },
-            data: {
-              type: 'donation',
-              app: donation.app,
-              method: donation.method,
-              currency: donation.currency,
-              amount_minor: String(donation.amountMinor),
-            },
+            notification: { title: payload.title, body: payload.body },
+            data: payload.data,
             android: {
               priority: 'high',
               notification: {
@@ -457,12 +454,41 @@ export async function notifyDonation(
           removed++;
         } else {
           console.error('fcm send failed', res.status, errText.slice(0, 200));
+          return { sent, removed, error: `FCM ${res.status}: ${errText.slice(0, 200)}` };
         }
       }
     }
   } catch (err) {
     console.error('fcm notify error', err);
+    return { sent, removed, error: String(err instanceof Error ? err.message : err) };
   }
+  return { sent, removed };
+}
+
+export async function notifyDonation(
+  env: Env,
+  donation: { app: string; method: 'stripe' | 'patreon' | 'pix'; currency: string; amountMinor: number },
+  fetchFn: FetchFn = fetch
+): Promise<{ sent: number; removed: number }> {
+  const methodLabel =
+    donation.method === 'stripe' ? 'Stripe' : donation.method === 'patreon' ? 'Patreon' : 'Pix';
+  const title = `Nova doação · ${methodLabel}`;
+  const body = formatDonationBody(env, donation.app, donation.currency, donation.amountMinor);
+  const { sent, removed } = await sendFcmToDevices(
+    env,
+    {
+      title,
+      body,
+      data: {
+        type: 'donation',
+        app: donation.app,
+        method: donation.method,
+        currency: donation.currency,
+        amount_minor: String(donation.amountMinor),
+      },
+    },
+    fetchFn
+  );
   return { sent, removed };
 }
 
@@ -806,6 +832,43 @@ async function handleGithubSeries(url: URL, env: Env): Promise<Response> {
   });
 }
 
+export async function handleMoxfieldProxy(
+  req: Request,
+  fetcher: typeof fetch = fetch
+): Promise<Response> {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: PROXY_CORS });
+  }
+  if (req.method !== 'GET') {
+    return json({ error: 'method not allowed' }, 405, PROXY_CORS);
+  }
+  const url = new URL(req.url);
+  const subpath = url.pathname.replace(/^\/proxy\/moxfield/, '') || '/';
+  if (!MOXFIELD_ALLOWED_PATH_RE.test(subpath)) {
+    return json({ error: 'unsupported moxfield endpoint' }, 404, PROXY_CORS);
+  }
+  const upstreamUrl = `https://api2.moxfield.com${subpath}${url.search}`;
+  try {
+    const upstream = await fetcher(upstreamUrl, {
+      headers: {
+        'User-Agent': 'MtgaTutor/1.2',
+        Accept: 'application/json',
+      },
+    });
+    const body = await upstream.text();
+    return new Response(body, {
+      status: upstream.status,
+      headers: {
+        'Content-Type': upstream.headers.get('content-type') || 'application/json; charset=utf-8',
+        'Cache-Control': upstream.ok ? 'public, max-age=300' : 'no-store',
+        ...PROXY_CORS,
+      },
+    });
+  } catch {
+    return json({ error: 'moxfield upstream error' }, 502, PROXY_CORS);
+  }
+}
+
 export default {
   async fetch(req: Request, env: Env, ctx?: ExecCtx): Promise<Response> {
     const url = new URL(req.url);
@@ -814,6 +877,9 @@ export default {
       if (path === '/event') {
         if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
         if (req.method === 'POST') return await handleEvent(req, env);
+      }
+      if (path.startsWith('/proxy/moxfield/')) {
+        return await handleMoxfieldProxy(req);
       }
       if (path === '/webhooks/stripe' && req.method === 'POST') return await handleStripe(req, env, ctx);
       if (path === '/webhooks/patreon' && req.method === 'POST') return await handlePatreon(req, env, ctx);
@@ -827,6 +893,14 @@ export default {
         if (path === '/admin/summary' && req.method === 'GET') return await handleSummary(url, env);
         if (path === '/admin/github/series' && req.method === 'GET') return await handleGithubSeries(url, env);
         if (path === '/admin/pix' && req.method === 'POST') return await handlePixManual(req, env, ctx);
+        if (path === '/admin/push/test' && req.method === 'POST') {
+          const result = await sendFcmToDevices(env, {
+            title: 'Teste · RepoPulse',
+            body: 'Notificações de doação ativas neste aparelho.',
+            data: { type: 'test' },
+          });
+          return json(result, result.error ? 502 : 200);
+        }
         if (path === '/admin/github/collect' && req.method === 'POST') return json({ results: await collectGithub(env) });
       }
       return json({ error: 'not found' }, 404);
