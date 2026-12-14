@@ -1,6 +1,8 @@
 param(
     [switch]$Agent,
-    [string]$Code
+    [string]$Code,
+    # Grava a colecao lida do MTGA neste arquivo JSON e sai (sem servidor, sem rede).
+    [string]$ExportTo
 )
 
 $ErrorActionPreference = "Stop"
@@ -888,6 +890,16 @@ function Sync-ToGitHubGist($collectionData) {
     } catch {
         Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Aviso Cloud Sync: $_" -ForegroundColor Yellow
     }
+}
+
+if ($ExportTo) {
+    $data = Parse-MtgaLog
+    if ($data.error) { Write-Error $data.error; exit 1 }
+    $dir = Split-Path -Parent $ExportTo
+    if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    $data | ConvertTo-Json -Depth 8 -Compress | Set-Content -Path $ExportTo -Encoding UTF8
+    Write-Host "Colecao exportada: $($data.totalUniqueCards) cartas unicas, $($data.totalCards) no total -> $ExportTo"
+    exit 0
 }
 
 # ---------------------------------------------------------------------------
