@@ -36,7 +36,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
           <img
-            src="/app-icon.png"
+            src={`${import.meta.env.BASE_URL}app-icon.png`}
             alt="MtgaTutor"
             className="w-7 h-7 rounded-lg border border-white/[0.1] object-cover shrink-0"
           />
