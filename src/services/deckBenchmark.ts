@@ -9,6 +9,7 @@ import { classify, cardKey, isLandCard, isBasicLand, deckCommander, deckTargetSi
 import { fetchCommanderCardStats, fetchEdhrecPageJson, slugifyCardName, type EdhCardStat } from './synergyService';
 import { batchFetchScryfallCards, isCardLegalForFormat, normalizeDeckCardKey, type LegalCard, type RecommenderFormat } from './deckLegality';
 import { getOwnedCount } from './collectionStorage';
+import { APP_LOCALE } from '../i18n/lang';
 
 /** Funções comparadas com a média, na ordem em que aparecem. */
 export const BENCH_ROLES: MechanicId[] = ['ramp', 'card_draw', 'removal', 'board_wipe', 'counterspell', 'protection', 'tutor', 'recursion'];
@@ -236,7 +237,7 @@ export function readDeck(
   const overlapPct = counted ? Math.round((listed / counted) * 100) : 0;
   const summary: string[] = [];
   summary.push(
-    `Comparado com ${bench.numDecks > 0 ? `${bench.numDecks.toLocaleString('pt-BR')} decks` : 'os decks'} de ${cmdShort} no EDHREC, ${overlapPct}% das suas cartas aparecem na lista do comandante.`
+    `Comparado com ${bench.numDecks > 0 ? `${bench.numDecks.toLocaleString(APP_LOCALE)} decks` : 'os decks'} de ${cmdShort} no EDHREC, ${overlapPct}% das suas cartas aparecem na lista do comandante.`
   );
   const lows = rows.filter((r) => r.status === 'low');
   const highs = rows.filter((r) => r.status === 'high');

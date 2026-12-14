@@ -18,6 +18,14 @@ A companion app for Magic: The Gathering players. Build and analyze decks, track
 | --- | --- |
 | [![Deck Guides](docs/screenshots/guides.png)](docs/screenshots/guides.png?raw=true) | [![Multiverse Chronicles](docs/screenshots/lore.png)](docs/screenshots/lore.png?raw=true) |
 
+| Deck Trim vs. EDHREC Average | Collection Binder |
+| --- | --- |
+| [![Deck trim comparing your deck with the commander's EDHREC average](docs/screenshots/deck-trim.png)](docs/screenshots/deck-trim.png?raw=true) | [![Collection shown as a card binder](docs/screenshots/binder.png)](docs/screenshots/binder.png?raw=true) |
+
+| Wildcard Planner | Account Dashboard |
+| --- | --- |
+| [![Wildcard Planner ranking crafts by return](docs/screenshots/wildcards.png)](docs/screenshots/wildcards.png?raw=true) | [![MTG Arena account dashboard](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png?raw=true) |
+
 ## Download
 
 Android: grab the latest `MtgaTutor-vX.apk` from the [Releases page](https://github.com/Marco-arch/MtgaTutor/releases). Allow installation from unknown sources when Android asks.

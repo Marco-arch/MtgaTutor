@@ -1,0 +1,56 @@
+!Comparando com o deck médio de	Comparing with the average deck of
+!no EDHREC...	on EDHREC...
+!Leitura do deck	Deck reading
+!Função	Role
+!Seu deck	Your deck
+!Média	Average
+!Populares com	Popular with
+!• você tem	• you own
+!Ao colocar uma carta, o corte tira outra no lugar.	Adding a card makes the cut remove another one instead.
+!Entrando no deck (	Coming into the deck (
+!Segure (ou passe o mouse sobre) a imagem para ampliar.	Hold (or hover over) the image to enlarge it.
+!No lugar:	Instead:
+!% dos decks de	% of decks for
+!, você tem	, you own
+!Colocar esta carta no deck (o corte tira outra no lugar)	Add this card to the deck (the cut removes another one instead)
+!Buscando mais substituições...	Looking for more replacements...
+!Comparado com {0} de {1} no EDHREC, {2}% das suas cartas aparecem na lista do comandante.	Compared with {0} for {1} on EDHREC, {2}% of your cards appear in the commander's list.
+!os decks	the decks
+!{0} ({1}, média {2})	{0} ({1}, average {2})
+!Acima da média: {0}.	Above average: {0}.
+!As funções básicas estão na média dos decks do comandante.	The core roles match the average for this commander.
+!Curva mais pesada que a média ({0} contra {1}).	Curve heavier than average ({0} vs {1}).
+!Curva mais leve que a média ({0} contra {1}).	Curve lighter than average ({0} vs {1}).
+!Deck bem fora do padrão: confira se as escolhas próprias seguem um plano claro.	Deck far from the usual list: check that your own picks follow a clear plan.
+!terrenos	lands
+!cemitério	graveyard
+!perda de vida	life loss
+!instantâneas	instants
+!feitiços	sorceries
+!experiência	experience
+!lendárias	legendaries
+!históricas	historics
+!só {0}% dos decks de {1} jogam esta carta (EDHREC)	only {0}% of {1} decks play this card (EDHREC)
+!carta genérica: aparece menos com {0} que na média (sinergia {1}%)	generic card: shows up less with {0} than on average ({1}% synergy)
+!fora da lista de {0} no EDHREC	not in {0}'s EDHREC list
+!depende de {0} e nenhuma outra carta do deck usa isso	depends on {0} and no other card in the deck uses it
+!o comandante	the commander
+!joga com {0} ({1} cartas no deck), tema que {2} não usa	plays with {0} ({1} cards in the deck), a theme {2} doesn't use
+!criatura	creature
+!{0} fora do plano ({1}) e sem função de suporte	{0} outside the plan ({1}) and with no support role
+!{0} sem papel de suporte (ramp, compra, remoção, proteção) nem ligação com o comandante	{0} with no support role (ramp, draw, removal, protection) and no link to the commander
+!mágica instantânea	instant
+!feitiço	sorcery
+!artefato	artifact
+!encantamento	enchantment
+!depende de {0} e só uma outra carta do deck usa isso	depends on {0} and only one other card in the deck uses it
+!depende de {0} e só {1} outras cartas do deck usam isso	depends on {0} and only {1} other cards in the deck use it
+!Ponto fraco: {0}.	Weak spot: {0}.
+!Colocar	Add
+!que faltam no deck:	missing from the deck:
+!compra	draw
+!remoções em massa	board wipes
+!anulações	counterspells
+!proteções	protection
+!tutores	tutors
+!recursões	recursion

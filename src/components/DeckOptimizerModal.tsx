@@ -507,7 +507,15 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
                           <div className="font-medium text-zinc-200">
                             −{item.qty}× {item.name}
                           </div>
-                          <div className="text-[11px] text-zinc-400 mt-0.5">{item.reason}</div>
+                          <div className="text-[11px] text-zinc-400 mt-0.5 first-letter:uppercase">
+                            {/* Um nó de texto por motivo, para o tradutor casar cada um com seu padrão. */}
+                            {item.reason.split('; ').map((part, i) => (
+                              <React.Fragment key={i}>
+                                {i > 0 && '; '}
+                                <span>{part}</span>
+                              </React.Fragment>
+                            ))}
+                          </div>
                         </div>
                         {!item.forced && (
                           <button
