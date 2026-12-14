@@ -29,7 +29,7 @@ const BASIC_NAMES = new Set([
   'snow-covered mountain', 'snow-covered forest',
 ]);
 
-const ROLE_LABEL: Partial<Record<MechanicId, string>> = {
+export const ROLE_LABEL: Partial<Record<MechanicId, string>> = {
   ramp: 'ramp',
   card_draw: 'compra',
   removal: 'remoções',
@@ -76,6 +76,15 @@ export function roleTargets(target: number, colors: string[]) {
   return BRAWL_COMPETITIVE_TARGETS.filter((t) => t.id !== 'lands')
     .filter((t) => !t.colors || t.colors.some((c) => colors.includes(c)))
     .map((t) => ({ id: t.id, min: Math.round(t.min * scale), max: Math.max(1, Math.round(t.max * scale)) }));
+}
+
+/** Metas a partir da média do comandante: faixa em volta da média, sem cair abaixo do básico. */
+function avgTargets(avg: Map<MechanicId, number>, target: number, colors: string[]) {
+  return roleTargets(target, colors).map((t) => {
+    const a = avg.get(t.id);
+    if (a === undefined) return t;
+    return { id: t.id, min: Math.max(0, Math.round(a * 0.8)), max: Math.max(1, Math.round(a * 1.3)) };
+  });
 }
 
 export function mainCount(deck: Deck): number {
@@ -162,7 +171,7 @@ export function buildDeckContext(
   cards: DeckCard[],
   target: number,
   colors: string[],
-  opts: { commander?: Card; edh?: DeckContext['edh'] } = {}
+  opts: { commander?: Card; edh?: DeckContext['edh']; roleAvg?: Map<MechanicId, number> } = {}
 ): DeckContext {
   const roleCounts = new Map<MechanicId, number>();
   const tribeCount = new Map<string, number>();
@@ -197,7 +206,7 @@ export function buildDeckContext(
     .toLowerCase();
   return {
     roleCounts,
-    targets: roleTargets(target, colors),
+    targets: opts.roleAvg?.size ? avgTargets(opts.roleAvg, target, colors) : roleTargets(target, colors),
     themes,
     tribes,
     avgCmc: nonLand ? cmcSum / nonLand : 3,
@@ -368,6 +377,13 @@ function reasonFrom(evalRes: CardEval): string {
   return 'Entre as cartas que menos contribuem para o plano do deck.';
 }
 
+export interface TrimEdhData {
+  stats?: Map<string, EdhCardStat>;
+  /** Médias por função no deck médio do comandante (já na escala do deck). */
+  roleAvg?: Map<MechanicId, number>;
+  landAvg?: number;
+}
+
 /**
  * Monta o plano de corte. Cartas travadas (por chave de nome) nunca saem.
  */
@@ -375,7 +391,7 @@ export function planDeckTrim(
   deck: Deck,
   locked: Set<string>,
   targetOverride?: number,
-  edhStats?: Map<string, EdhCardStat>
+  edhData?: TrimEdhData
 ): TrimPlan {
   const target = targetOverride ?? deckTargetSize(deck.format);
   const cards = deck.cards.map((c) => ({ ...c }));
@@ -402,7 +418,10 @@ export function planDeckTrim(
   }
 
   // 2) Terrenos acima do ideal (básicos primeiro).
-  const landGoal = idealLands(target);
+  // Com o deck médio do comandante, a meta de terrenos segue o que os decks dele jogam.
+  const landGoal = edhData?.landAvg
+    ? Math.max(idealLands(target) - 4, Math.min(idealLands(target) + 6, edhData.landAvg))
+    : idealLands(target);
   let lands = main.filter((c) => isLandCard(c.card)).reduce((s, c) => s + c.count, 0);
   const landCands = main
     .filter((c) => isLandCard(c.card) && !locked.has(cardKey(c.card)))
@@ -419,10 +438,10 @@ export function planDeckTrim(
   // 3) Cartas de menor valor, uma de cada vez, recalculando o contexto.
   const colors = deckColors(deck);
   const commander = deckCommander(deck);
-  const edh = commander && edhStats ? { commander: commander.name, stats: edhStats } : undefined;
+  const edh = commander && edhData?.stats ? { commander: commander.name, stats: edhData.stats } : undefined;
   let guard = 0;
   while (current() > target && guard++ < 400) {
-    const ctx = buildDeckContext(cards, target, colors, { commander, edh });
+    const ctx = buildDeckContext(cards, target, colors, { commander, edh, roleAvg: edhData?.roleAvg });
     let worst: { dc: DeckCard; ev: CardEval } | null = null;
     for (const dc of main) {
       if (dc.count <= 0 || isLandCard(dc.card) || locked.has(cardKey(dc.card))) continue;
