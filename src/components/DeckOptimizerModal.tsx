@@ -539,7 +539,7 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
                               />
                               <div className="min-w-0 flex-1 text-zinc-400">
                                 No lugar: <span className="text-zinc-200">{alt.pool.card.name}</span>
-                                {' '}({alt.role ? `${ROLE_LABEL[alt.role] || alt.role}, ` : ''}{alt.pool.inclusionPct}% dos decks de {cmdShort}
+                                {' '}({alt.role && <><span>{ROLE_LABEL[alt.role] || alt.role}</span>, </>}{alt.pool.inclusionPct}% dos decks de {cmdShort}
                                 {alt.owned ? ', você tem' : ''})
                               </div>
                               <button
