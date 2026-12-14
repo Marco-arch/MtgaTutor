@@ -8,13 +8,14 @@
  *   GET  /admin/github/series daily traffic, download deltas and release totals, Bearer ADMIN_TOKEN or READ_TOKEN
  *   POST /admin/pix           manual Pix reconciliation, Bearer ADMIN_TOKEN
  *   POST /admin/github/collect runs the GitHub collection now, Bearer ADMIN_TOKEN
+ *   POST|DELETE /admin/push/register register/remove FCM device token, Bearer ADMIN_TOKEN or READ_TOKEN
  *   cron (daily)              GitHub release downloads, clones and views per app (Layer D)
  *
  * Payments are attributed to an app only when Stripe's payment link is mapped in STRIPE_PAYMENT_LINKS;
  * everything else (Patreon, unmapped links, Pix without app) is recorded under the app `shared`.
  * Only aggregated counters are stored: no IPs, names, emails, card data or member ids.
  */
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, createSign, timingSafeEqual } from 'node:crypto';
 
 interface D1RunResult {
   meta?: { changes?: number };
@@ -46,6 +47,8 @@ export interface Env {
   GITHUB_REPOS?: string;
   /** Read-only token for clones/views (Administration: read). Without it only downloads are collected. */
   GITHUB_TOKEN?: string;
+  /** Optional Firebase Service Account JSON ({ project_id, client_email, private_key }) for FCM v1 push. */
+  FCM_SERVICE_ACCOUNT?: string;
 }
 
 const SHARED = 'shared';
@@ -61,6 +64,7 @@ const MAX_EVENT_BODY = 512;
 const MAX_WEBHOOK_BODY = 256 * 1024;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const APP_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
+const PUSH_TOKEN_RE = /^[A-Za-z0-9_.:-]{20,512}$/;
 const MAX_SERIES_DAYS = 366;
 
 const CORS = {
@@ -194,7 +198,17 @@ async function handleEvent(req: Request, env: Env): Promise<Response> {
   return new Response(null, { status: 204, headers: CORS });
 }
 
-async function handleStripe(req: Request, env: Env): Promise<Response> {
+type ExecCtx = { waitUntil(p: Promise<unknown>): void };
+
+function runBackground(ctx: ExecCtx | undefined, task: Promise<unknown>): Promise<void> {
+  if (ctx?.waitUntil) {
+    ctx.waitUntil(task);
+    return Promise.resolve();
+  }
+  return task.then(() => undefined);
+}
+
+async function handleStripe(req: Request, env: Env, ctx?: ExecCtx): Promise<Response> {
   const secret = env.STRIPE_WEBHOOK_SECRET || '';
   if (!secret) return json({ error: 'not configured' }, 503);
   const raw = await readBody(req, MAX_WEBHOOK_BODY);
@@ -213,19 +227,24 @@ async function handleStripe(req: Request, env: Env): Promise<Response> {
   if (!evt.id) return json({ error: 'missing event id' }, 400);
 
   const app = stripeLinkApp(env, s.payment_link);
+  const currency = String(s.currency || 'unk').toUpperCase();
+  const amountMinor = Number.isFinite(s.amount_total) ? Math.max(0, Math.round(s.amount_total as number)) : 0;
   const recorded = await recordWebhookPayment(env, `stripe:${evt.id}`, {
     day: dayOf(evt.created ? evt.created * 1000 : Date.now()),
     app,
     method: 'stripe',
     source: 'webhook',
-    currency: String(s.currency || 'unk').toUpperCase(),
+    currency,
     count: 1,
-    amountMinor: Number.isFinite(s.amount_total) ? Math.max(0, Math.round(s.amount_total as number)) : 0,
+    amountMinor,
   });
+  if (recorded) {
+    await runBackground(ctx, notifyDonation(env, { app, method: 'stripe', currency, amountMinor }));
+  }
   return json(recorded ? { recorded: true, app } : { duplicate: true });
 }
 
-async function handlePatreon(req: Request, env: Env): Promise<Response> {
+async function handlePatreon(req: Request, env: Env, ctx?: ExecCtx): Promise<Response> {
   const secret = env.PATREON_WEBHOOK_SECRET || '';
   if (!secret) return json({ error: 'not configured' }, 503);
   const raw = await readBody(req, MAX_WEBHOOK_BODY);
@@ -249,15 +268,20 @@ async function handlePatreon(req: Request, env: Env): Promise<Response> {
   const now = Date.now();
   const memberKey = createHmac('sha256', secret).update(`${body.data?.id ?? raw}:${dayOf(now).slice(0, 7)}`).digest('hex');
   const cents = attrs.currently_entitled_amount_cents || attrs.will_pay_amount_cents || 0;
+  const currency = (env.PATREON_CURRENCY || 'USD').toUpperCase();
+  const amountMinor = Math.max(0, Math.round(cents));
   const recorded = await recordWebhookPayment(env, `patreon:${memberKey}`, {
     day: dayOf(now),
     app: SHARED,
     method: 'patreon',
     source: 'webhook',
-    currency: (env.PATREON_CURRENCY || 'USD').toUpperCase(),
+    currency,
     count: 1,
-    amountMinor: Math.max(0, Math.round(cents)),
+    amountMinor,
   });
+  if (recorded) {
+    await runBackground(ctx, notifyDonation(env, { app: SHARED, method: 'patreon', currency, amountMinor }));
+  }
   return json(recorded ? { recorded: true } : { duplicate: true });
 }
 
@@ -275,7 +299,7 @@ function isReader(req: Request, env: Env): boolean {
   return isAdmin(req, env) || hasBearerToken(req, env.READ_TOKEN);
 }
 
-async function handlePixManual(req: Request, env: Env): Promise<Response> {
+async function handlePixManual(req: Request, env: Env, ctx?: ExecCtx): Promise<Response> {
   const raw = await readBody(req, MAX_EVENT_BODY);
   if (raw === null) return json({ error: 'too large' }, 413);
   let body: { day?: unknown; app?: unknown; count?: unknown; amount_minor?: unknown; currency?: unknown };
@@ -294,7 +318,178 @@ async function handlePixManual(req: Request, env: Env): Promise<Response> {
     return json({ error: 'expected { day?: YYYY-MM-DD, app?: allowed app | shared, count: int>=1, amount_minor: int>=0, currency?: BRL }' }, 400);
   }
   await paymentStmt(env, { day, app, method: 'pix', source: 'manual', currency, count, amountMinor: amount }).run();
+  await runBackground(ctx, notifyDonation(env, { app, method: 'pix', currency, amountMinor: amount }));
   return json({ recorded: true });
+}
+
+// ---------------------------------------------------------------- FCM Push Notifications
+
+type ServiceAccount = { project_id: string; client_email: string; private_key: string };
+
+let cachedOAuth: { key: string; accessToken: string; expiresAtMs: number } | null = null;
+
+function b64Url(input: Buffer | string): string {
+  return Buffer.from(input).toString('base64url');
+}
+
+function parseServiceAccount(raw: string | undefined): ServiceAccount | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<ServiceAccount>;
+    if (!parsed.project_id || !parsed.client_email || !parsed.private_key) return null;
+    return {
+      project_id: parsed.project_id,
+      client_email: parsed.client_email,
+      private_key: parsed.private_key.replace(/\\n/g, '\n'),
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function getFcmAccessToken(sa: ServiceAccount, fetchFn: FetchFn): Promise<string> {
+  const nowMs = Date.now();
+  const cacheKey = `${sa.project_id}:${sa.client_email}`;
+  if (cachedOAuth && cachedOAuth.key === cacheKey && cachedOAuth.expiresAtMs > nowMs + 60_000) {
+    return cachedOAuth.accessToken;
+  }
+  const iat = Math.floor(nowMs / 1000);
+  const header = b64Url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claim = b64Url(
+    JSON.stringify({
+      iss: sa.client_email,
+      sub: sa.client_email,
+      aud: 'https://oauth2.googleapis.com/token',
+      scope: 'https://www.googleapis.com/auth/firebase.messaging',
+      iat,
+      exp: iat + 3600,
+    })
+  );
+  const signingInput = `${header}.${claim}`;
+  const signature = createSign('RSA-SHA256').update(signingInput).sign(sa.private_key, 'base64url');
+  const assertion = `${signingInput}.${signature}`;
+
+  const res = await fetchFn('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `grant_type=${encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer')}&assertion=${encodeURIComponent(assertion)}`,
+  });
+  if (!res.ok) throw new Error(`OAuth ${res.status}`);
+  const tokenRes = (await res.json()) as { access_token?: string; expires_in?: number };
+  if (!tokenRes.access_token) throw new Error('OAuth missing access_token');
+  cachedOAuth = {
+    key: cacheKey,
+    accessToken: tokenRes.access_token,
+    expiresAtMs: nowMs + (tokenRes.expires_in ?? 3600) * 1000,
+  };
+  return tokenRes.access_token;
+}
+
+function formatDonationBody(env: Env, app: string, currency: string, amountMinor: number): string {
+  const repoEntry = githubRepos(env).find(([id]) => id === app);
+  const appLabel =
+    app === SHARED
+      ? 'Compartilhado'
+      : repoEntry?.[1].split('/')[1] || app.charAt(0).toUpperCase() + app.slice(1);
+  let amountText = `${(amountMinor / 100).toFixed(2)} ${currency}`;
+  try {
+    amountText = new Intl.NumberFormat('pt-BR', { style: 'currency', currency }).format(amountMinor / 100);
+  } catch {
+    // Fallback if currency code is non-standard
+  }
+  return `${appLabel} · ${amountText}`;
+}
+
+export async function notifyDonation(
+  env: Env,
+  donation: { app: string; method: 'stripe' | 'patreon' | 'pix'; currency: string; amountMinor: number },
+  fetchFn: FetchFn = fetch
+): Promise<{ sent: number; removed: number }> {
+  const sa = parseServiceAccount(env.FCM_SERVICE_ACCOUNT);
+  if (!sa) return { sent: 0, removed: 0 };
+
+  let sent = 0;
+  let removed = 0;
+  try {
+    const devices = (await env.DB.prepare('SELECT token FROM push_devices').all<{ token: string }>()).results;
+    if (!devices.length) return { sent: 0, removed: 0 };
+
+    const accessToken = await getFcmAccessToken(sa, fetchFn);
+    const methodLabel =
+      donation.method === 'stripe' ? 'Stripe' : donation.method === 'patreon' ? 'Patreon' : 'Pix';
+    const title = `Nova doação · ${methodLabel}`;
+    const body = formatDonationBody(env, donation.app, donation.currency, donation.amountMinor);
+    const endpoint = `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`;
+
+    for (const d of devices) {
+      const res = await fetchFn(endpoint, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message: {
+            token: d.token,
+            notification: { title, body },
+            data: {
+              type: 'donation',
+              app: donation.app,
+              method: donation.method,
+              currency: donation.currency,
+              amount_minor: String(donation.amountMinor),
+            },
+            android: {
+              priority: 'high',
+              notification: {
+                channel_id: 'donations',
+              },
+            },
+          },
+        }),
+      });
+      if (res.ok) {
+        sent++;
+      } else {
+        const errText = await res.text().catch(() => '');
+        if ((res.status === 404 || res.status === 400) && /UNREGISTERED|NOT_FOUND|INVALID_ARGUMENT/i.test(errText)) {
+          await env.DB.prepare('DELETE FROM push_devices WHERE token = ?').bind(d.token).run();
+          removed++;
+        } else {
+          console.error('fcm send failed', res.status, errText.slice(0, 200));
+        }
+      }
+    }
+  } catch (err) {
+    console.error('fcm notify error', err);
+  }
+  return { sent, removed };
+}
+
+async function handlePushRegister(req: Request, env: Env): Promise<Response> {
+  const raw = await readBody(req, MAX_EVENT_BODY);
+  if (raw === null) return json({ error: 'too large' }, 413);
+  let body: { token?: unknown };
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return json({ error: 'invalid json' }, 400);
+  }
+  const token = typeof body.token === 'string' ? body.token.trim() : '';
+  if (!PUSH_TOKEN_RE.test(token)) {
+    return json({ error: 'invalid push token' }, 400);
+  }
+  if (req.method === 'DELETE') {
+    await env.DB.prepare('DELETE FROM push_devices WHERE token = ?').bind(token).run();
+    return json({ removed: true });
+  }
+  await env.DB.prepare(
+    `INSERT INTO push_devices (token, updated_at) VALUES (?, ?)
+     ON CONFLICT (token) DO UPDATE SET updated_at = excluded.updated_at`
+  )
+    .bind(token, Date.now())
+    .run();
+  return json({ registered: true });
 }
 
 // ---------------------------------------------------------------- GitHub (Layer D)
@@ -612,7 +807,7 @@ async function handleGithubSeries(url: URL, env: Env): Promise<Response> {
 }
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx?: ExecCtx): Promise<Response> {
     const url = new URL(req.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
     try {
@@ -620,14 +815,18 @@ export default {
         if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
         if (req.method === 'POST') return await handleEvent(req, env);
       }
-      if (path === '/webhooks/stripe' && req.method === 'POST') return await handleStripe(req, env);
-      if (path === '/webhooks/patreon' && req.method === 'POST') return await handlePatreon(req, env);
+      if (path === '/webhooks/stripe' && req.method === 'POST') return await handleStripe(req, env, ctx);
+      if (path === '/webhooks/patreon' && req.method === 'POST') return await handlePatreon(req, env, ctx);
       if (path.startsWith('/admin/')) {
+        if (path === '/admin/push/register' && (req.method === 'POST' || req.method === 'DELETE')) {
+          if (!isReader(req, env)) return json({ error: 'unauthorized' }, 401);
+          return await handlePushRegister(req, env);
+        }
         const authorized = req.method === 'GET' ? isReader(req, env) : isAdmin(req, env);
         if (!authorized) return json({ error: 'unauthorized' }, 401);
         if (path === '/admin/summary' && req.method === 'GET') return await handleSummary(url, env);
         if (path === '/admin/github/series' && req.method === 'GET') return await handleGithubSeries(url, env);
-        if (path === '/admin/pix' && req.method === 'POST') return await handlePixManual(req, env);
+        if (path === '/admin/pix' && req.method === 'POST') return await handlePixManual(req, env, ctx);
         if (path === '/admin/github/collect' && req.method === 'POST') return json({ results: await collectGithub(env) });
       }
       return json({ error: 'not found' }, 404);

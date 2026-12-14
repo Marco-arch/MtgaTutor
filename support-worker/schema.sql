@@ -52,3 +52,9 @@ CREATE TABLE IF NOT EXISTS github_traffic (
   uniques INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (day, app, kind)
 );
+
+-- FCM device tokens for owner push notifications (no personal identifiers).
+CREATE TABLE IF NOT EXISTS push_devices (
+  token      TEXT    PRIMARY KEY,
+  updated_at INTEGER NOT NULL
+);

@@ -14,6 +14,7 @@ Live at `https://donation-metrics.marcoalmeida1223.workers.dev`.
 | B — Pix (manual) | `POST /admin/pix` | Pix payments reconciled by hand from the bank statement |
 | C — report | `GET /admin/summary?from=YYYY-MM-DD&to=YYYY-MM-DD` | Per app and overall: interactions, unique installs, confirmed payments, amounts, conversion, GitHub numbers |
 | C — series | `GET /admin/github/series?from=YYYY-MM-DD&to=YYYY-MM-DD` | Daily GitHub traffic, daily download cumulative/deltas, monitored `repos`, and latest release totals (max 366 days; defaults to last 30 days) |
+| C — push | `POST` / `DELETE /admin/push/register` | Register or remove an FCM device token (`READ_TOKEN` or `ADMIN_TOKEN`) for instant donation pushes |
 | D — GitHub | cron `17 3 * * *` (UTC), or `POST /admin/github/collect` | Per app repo in `GITHUB_REPOS`: release downloads (checksums/signatures excluded), daily clones and page views |
 
 ## Adding a new app
@@ -60,6 +61,7 @@ does this with a short Node one-liner that writes a temp JSON file and deletes i
 | `STRIPE_WEBHOOK_SECRET` | secret | Signing secret of the Stripe webhook destination |
 | `PATREON_WEBHOOK_SECRET` | secret | Secret of the Patreon webhook |
 | `GITHUB_TOKEN` | secret | Optional. Fine-grained token, repository permission **Administration: read-only** on the repos in `GITHUB_REPOS`. Without it only downloads are collected |
+| `FCM_SERVICE_ACCOUNT` | secret | Optional. Firebase Service Account JSON (`{ project_id, client_email, private_key }`) to send FCM v1 push notifications on confirmed donations |
 | `ALLOWED_APPS` | var | App ids accepted on `/event` |
 | `STRIPE_PAYMENT_LINKS` | var | JSON map Payment Link id → app id |
 | `GITHUB_REPOS` | var | JSON map app id → `owner/repo` collected daily |

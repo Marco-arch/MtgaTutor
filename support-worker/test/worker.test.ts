@@ -3,9 +3,9 @@
  * Run: npx tsx support-worker/test/worker.test.ts
  */
 import { readFileSync } from 'node:fs';
-import { createHmac } from 'node:crypto';
+import { createHmac, generateKeyPairSync } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import worker, { collectGithub, githubRepos, type D1Database, type Env } from '../src/index.ts';
+import worker, { collectGithub, githubRepos, notifyDonation, type D1Database, type Env } from '../src/index.ts';
 
 const sqlite = new DatabaseSync(':memory:');
 sqlite.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
@@ -211,6 +211,59 @@ check('series invalid from', (await callGh('/admin/github/series?from=bad', { he
 check('series impossible calendar day', (await callGh('/admin/github/series?from=2026-02-30&to=2026-03-01', { headers: readAuth })).status === 400);
 check('series from after to', (await callGh('/admin/github/series?from=2026-12-15&to=2026-12-10', { headers: readAuth })).status === 400);
 check('series exceeds 366 days', (await callGh('/admin/github/series?from=2025-01-01&to=2026-12-31', { headers: readAuth })).status === 400);
+
+// FCM push registration & delivery
+check('push register needs auth', (await post('/admin/push/register', JSON.stringify({ token: 'fcm-token-0123456789-abcdef' }))).status === 401);
+check('push register rejects short token', (await post('/admin/push/register', JSON.stringify({ token: 'short' }), readAuth)).status === 400);
+check(
+  'push register with read token',
+  (await post('/admin/push/register', JSON.stringify({ token: 'fcm-device-token-valid-0123456789' }), readAuth)).status === 200
+);
+check(
+  'push register second token for cleanup test',
+  (await post('/admin/push/register', JSON.stringify({ token: 'fcm-device-token-stale-0123456789' }), readAuth)).status === 200
+);
+
+const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const saJson = JSON.stringify({
+  project_id: 'repopulse-test',
+  client_email: 'fcm@repopulse-test.iam.gserviceaccount.com',
+  private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+});
+const fcmCalls: { url: string; body: string }[] = [];
+const fakeFcmFetch = async (url: string, init?: RequestInit) => {
+  const body = String(init?.body ?? '');
+  fcmCalls.push({ url, body });
+  if (url.includes('oauth2.googleapis.com')) {
+    return new Response(JSON.stringify({ access_token: 'mock-oauth-token', expires_in: 3600 }), { status: 200 });
+  }
+  if (body.includes('fcm-device-token-stale')) {
+    return new Response(JSON.stringify({ error: { status: 'NOT_FOUND', details: [{ errorCode: 'UNREGISTERED' }] } }), { status: 404 });
+  }
+  return new Response(JSON.stringify({ name: 'projects/repopulse-test/messages/1' }), { status: 200 });
+};
+const pushRes = await notifyDonation(
+  { ...ghEnv, FCM_SERVICE_ACCOUNT: saJson },
+  { app: 'mtgatutor', method: 'stripe', currency: 'BRL', amountMinor: 2000 },
+  fakeFcmFetch
+);
+check('fcm sends to valid device and prunes unregistered token', pushRes.sent === 1 && pushRes.removed === 1);
+check(
+  'fcm payload carries donation data and channel',
+  fcmCalls.some((c) => c.url.includes('repopulse-test/messages:send') && c.body.includes('"channel_id":"donations"') && c.body.includes('"method":"stripe"'))
+);
+const remainingDevices = sqlite.prepare('SELECT token FROM push_devices').all() as { token: string }[];
+check('fcm stale token deleted from db', remainingDevices.length === 1 && remainingDevices[0].token === 'fcm-device-token-valid-0123456789');
+
+check(
+  'push unregister with read token',
+  (await call('/admin/push/register', {
+    method: 'DELETE',
+    body: JSON.stringify({ token: 'fcm-device-token-valid-0123456789' }),
+    headers: { 'Content-Type': 'application/json', ...readAuth },
+  })).status === 200
+);
+check('push devices empty after unregister', sqlite.prepare('SELECT COUNT(*) AS n FROM push_devices').get()?.n === 0);
 
 // Privacy: nothing personal reaches the database
 const dump = JSON.stringify([
