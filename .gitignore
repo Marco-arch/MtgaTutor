@@ -31,3 +31,6 @@ qa-artifacts/
 
 # Dados pessoais gerados pelo pc-sync
 pc-sync/match-history.json
+
+# Local test data (real collection exported from MTGA)
+.devdata/
