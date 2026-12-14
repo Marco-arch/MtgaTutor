@@ -623,7 +623,9 @@ export function classifyCard(
     classifyCache.clear();
     classifyCacheTagVersion = tagVersion;
   }
-  const cacheKey = `${card.id}|${card.name}|${tagLookup ? 1 : 0}`;
+  // O texto entra na chave: a mesma carta pode chegar sem texto (deck do Arena) e depois completa.
+  const textLen = (card.oracle_text?.length || 0) + (card.card_faces || []).reduce((s, f) => s + (f.oracle_text?.length || 0), 0);
+  const cacheKey = `${card.id}|${card.name}|${textLen}|${tagLookup ? 1 : 0}`;
   const cached = classifyCache.get(cacheKey);
   if (cached) return cached;
 

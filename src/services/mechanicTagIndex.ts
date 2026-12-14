@@ -52,6 +52,11 @@ export function getTagIndexProgress(): { loaded: number; total: number; stalled:
   };
 }
 
+/** Quantas destas tags já estão carregadas (para esperar só as que uma tela usa). */
+export function countLoadedTags(otags: string[]): number {
+  return otags.filter((t) => tagSets.has(t)).length;
+}
+
 /** Extrai a coluna `name` de um CSV do Scryfall (campos podem ter aspas e vírgulas). */
 export function parseScryfallCsvNames(csv: string): string[] {
   const rows: string[][] = [];

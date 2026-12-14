@@ -7,7 +7,15 @@ import type { RecommenderFormat } from '../services/deckLegality';
 import { getOwnedCount } from '../services/collectionStorage';
 import { CardImage } from './CardImage';
 import { useModalScrollLock } from '../hooks/useModalScrollLock';
-import { getTagIndexVersion, loadAllTags, subscribeTagIndex } from '../services/mechanicTagIndex';
+import { countLoadedTags, getTagIndexProgress, getTagIndexVersion, loadAllTags, otagsForMechanic, subscribeTagIndex } from '../services/mechanicTagIndex';
+import type { MechanicId } from '../services/cardMechanics';
+
+/** Tags do Scryfall que o corte usa: funções (ramp, compra, remoção...) e temas do deck. */
+const TRIM_OTAGS: string[] = Array.from(
+  new Set(
+    ([...Object.keys(ROLE_LABEL), 'tokens', 'sac_outlet', 'lifegain', 'recursion'] as MechanicId[]).flatMap(otagsForMechanic)
+  )
+);
 import { benchRoleAvg, fetchCommanderBenchmark, pickAlternatives, readDeck, type CommanderBenchmark } from '../services/deckBenchmark';
 import { X, Scissors, Sparkles, Check, Loader2, ArrowRight, Save, Lock, Unlock, Plus, Repeat, BarChart3 } from 'lucide-react';
 
@@ -41,9 +49,14 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
   // Tags do Scryfall melhoram a leitura de função (remoção, ramp...); sem elas vale só o texto.
   const tagVersion = React.useSyncExternalStore(subscribeTagIndex, getTagIndexVersion);
   // Só o corte usa as tags; na substituição o download ocuparia a fila da Scryfall à toa.
+  // As tags das funções e temas vão na frente da fila, e o corte espera por elas: sem isso os
+  // números (tutores, compra...) mudavam conforme as tags chegavam.
   useEffect(() => {
-    if (mode === 'trim_brawl') void loadAllTags();
+    if (mode === 'trim_brawl') void loadAllTags(TRIM_OTAGS);
   }, [mode]);
+  const trimTagsLoaded = useMemo(() => countLoadedTags(TRIM_OTAGS), [tagVersion]);
+  const tagsStalled = useMemo(() => getTagIndexProgress().stalled, [tagVersion]);
+  const trimReady = mode !== 'trim_brawl' || trimTagsLoaded >= TRIM_OTAGS.length || tagsStalled;
   const [locks, setLocks] = useState<Set<string>>(() => loadDeckLocks(deck.id));
   const [toSideboard, setToSideboard] = useState(false);
   // O que os decks do mesmo comandante jogam no EDHREC: diferencia as cartas do plano das avulsas.
@@ -366,7 +379,17 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
-          {mode === 'trim_brawl' && brawlTrim && (
+          {mode === 'trim_brawl' && !trimReady && (
+            <div className="flex items-center gap-2 text-xs text-zinc-400 py-6 justify-center">
+              <Loader2 className="w-4 h-4 animate-spin" /> Lendo as funções das cartas ({trimTagsLoaded}/{TRIM_OTAGS.length})...
+            </div>
+          )}
+          {mode === 'trim_brawl' && trimReady && tagsStalled && trimTagsLoaded < TRIM_OTAGS.length && (
+            <div className="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">
+              A Scryfall limitou o acesso e parte das categorias não carregou: os números de funções podem estar incompletos. Abra de novo em alguns minutos.
+            </div>
+          )}
+          {mode === 'trim_brawl' && brawlTrim && trimReady && (
             <>
               <div className="flex items-center justify-between bg-zinc-900/80 border border-white/[0.08] rounded-xl p-3 text-xs">
                 <span className="text-zinc-300">
@@ -709,7 +732,8 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
           {mode === 'trim_brawl' ? (
             <button
               onClick={handleApplyBrawlTrim}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-accent-400 hover:bg-accent-300 text-zinc-950 flex items-center gap-1.5 transition-colors"
+              disabled={!trimReady}
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-accent-400 hover:bg-accent-300 disabled:opacity-40 text-zinc-950 flex items-center gap-1.5 transition-colors"
             >
               <Save className="w-3.5 h-3.5" />
               <span>Aplicar e Salvar ({brawlTrim?.target ?? 100} cartas)</span>
