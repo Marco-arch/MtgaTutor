@@ -2,7 +2,7 @@
 
 A companion app for Magic: The Gathering players. Build and analyze decks, track your collection, plan wildcards, explore the lore, and sync your Arena data from your PC.
 
-**English** · [Português](#português)
+**English** · [Português](#português) · [Support the project](#support)
 
 ## Screenshots
 
@@ -35,8 +35,13 @@ Android: grab the latest `MtgaTutor-vX.apk` from the [Releases page](https://git
 
 ## Support
 
-MtgaTutor is free and stays complete without donations. If you want to help, open **Support the app**
-in the sidebar (More): Patreon (monthly), Stripe (one-time) or Pix (Brazil). Donations unlock nothing.
+MtgaTutor is free and stays complete without donations. If you want to help:
+
+- [Patreon](https://www.patreon.com/MarcoAlmeidaArch) (monthly)
+- [Stripe](https://buy.stripe.com/dRm9ASfKs52d3Qgfdr0Fi01) (one-time)
+- Pix (Brazil): `46da2cde-87ae-4a33-bc58-be969767dfa9`
+
+The same options are in the app under **Support the app** in the sidebar (More). Donations unlock nothing.
 The app may count, anonymously and in aggregate, how often the support buttons are used; see
 [PRIVACY.md](PRIVACY.md) and [support-worker/README.md](support-worker/README.md).
 
@@ -140,8 +145,13 @@ Android: baixe o `MtgaTutor-vX.apk` mais recente na [página de Releases](https:
 
 ### Apoio
 
-O MtgaTutor é gratuito e continua completo sem doações. Para ajudar, abra **Apoie o app** no menu
-lateral (Mais): Patreon (mensal), Stripe (única) ou Pix. Doações não liberam nada. O app pode contar, de
+O MtgaTutor é gratuito e continua completo sem doações. Para ajudar:
+
+- [Patreon](https://www.patreon.com/MarcoAlmeidaArch) (mensal)
+- [Stripe](https://buy.stripe.com/dRm9ASfKs52d3Qgfdr0Fi01) (única)
+- Pix (chave aleatória): `46da2cde-87ae-4a33-bc58-be969767dfa9`
+
+As mesmas opções estão no app em **Apoie o app** no menu lateral (Mais). Doações não liberam nada. O app pode contar, de
 forma anônima e agregada, o uso dos botões de apoio; veja [PRIVACY.md](PRIVACY.md).
 
 ### Sincronizar com o MTG Arena (opcional)
