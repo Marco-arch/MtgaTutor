@@ -26,6 +26,7 @@ import {
 import { scryfallFetch } from './scryfallClient';
 import { isNonGameCardObject } from './scryfallImageCache';
 import { MECHANICS_BY_ID, type MechanicId } from './cardMechanics';
+import { looksLikeScryfallSyntax } from './naturalSearch';
 
 // v2: descarta pools com Art Series e IDs marcados como inexistentes para sempre.
 const CACHE_KEY = 'forge_pool_cards_v2';
@@ -414,7 +415,8 @@ export async function searchCraftableByMechanic(
   page = 1,
   text = '',
   asCommander = false,
-  rarities: string[] = []
+  rarities: string[] = [],
+  extraClauses: string[] = []
 ): Promise<{ cards: LegalCard[]; hasMore: boolean }> {
   const parts: string[] = [];
   if (mechanic) {
@@ -425,9 +427,17 @@ export async function searchCraftableByMechanic(
       : MECHANIC_QUERY_FALLBACK[mechanic] || '';
     if (clause) parts.push(clause);
   }
-  // Texto livre vira busca por nome/texto; aspas e parênteses saem para não quebrar a consulta.
-  const free = text.replace(/["()]/g, ' ').trim();
-  if (free) parts.push(free.split(/\s+/).map((w) => `(name:"${w}" OR o:"${w}" OR t:"${w}")`).join(' '));
+  const cleanText = text.trim();
+  if (cleanText) {
+    if (looksLikeScryfallSyntax(cleanText)) {
+      parts.push(`(${cleanText})`);
+    } else {
+      // Texto livre vira busca por nome/texto; aspas e parênteses saem para não quebrar a consulta.
+      const free = cleanText.replace(/["()]/g, ' ').trim();
+      if (free) parts.push(free.split(/\s+/).map((w) => `(name:"${w}" OR o:"${w}" OR t:"${w}")`).join(' '));
+    }
+  }
+  for (const c of extraClauses) if (c) parts.push(c);
   parts.push('legal:brawl', 'game:arena');
   if (rarities.length) parts.push(`(${rarities.map((r) => `r:${r}`).join(' OR ')})`);
   if (asCommander) parts.push('is:commander');

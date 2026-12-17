@@ -1,5 +1,12 @@
 # Changelog
 
+## 9.45 — 2026-12-17
+
+### Added
+- **Deck Forge search & filters**:
+  - Natural-language search in Portuguese and English with `ou` / `OR` support (e.g., `criatura artefato ou artífice`), plus full Scryfall-style syntax (`t:`, `o:`, `kw:`, `otag:`, `mv<=`, `r:`, `-`, `OR`, parentheses), applied to both owned cards and craftable Scryfall searches.
+  - New Forge filter dropdowns: **Card color**, **Subtype** (populated dynamically with counts from your eligible collection), and **Keyword** (Flying, Haste, Hexproof, Ward, etc.), plus **Artifact creature**, **Legendary**, **Equipment**, **Aura**, **Vehicle**, and **Saga** in **Card type**, and a **Clear filters** button.
+
 ## Unreleased — 2026-12-14
 
 ### Added

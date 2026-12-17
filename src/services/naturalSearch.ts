@@ -47,7 +47,14 @@ const TRIBES: [RegExp, string][] = [
   [/^(gatos?|cats?)$/, 'cat'], [/^(dem[oô]nios?|demons?)$/, 'demon'], [/^(fadas?|faeries?)$/, 'faerie'],
   [/^(ratos?|rats?)$/, 'rat'], [/^(coelhos?|rabbits?)$/, 'rabbit'], [/^(p[aá]ssaros?|birds?)$/, 'bird'],
   [/^(clerigos?|cl[eé]rigos?|clerics?)$/, 'cleric'], [/^(ladinos?|rogues?)$/, 'rogue'],
-  [/^(artif[ií]ces|artificers?)$/, 'artificer'], [/^(esfinges?|sphinx(es)?)$/, 'sphinx'],
+  [/^(art[ií]fices?|artificers?)$/, 'artificer'], [/^(esfinges?|sphinx(es)?)$/, 'sphinx'],
+  [/^(construtos?|constructs?)$/, 'construct'], [/^(golens?|golems?)$/, 'golem'],
+  [/^(servos?)$/, 'servo'], [/^(t[oó]pteros?|thopters?)$/, 'thopter'], [/^(myr)$/, 'myr'],
+  [/^(cavaleiros?|knights?)$/, 'knight'], [/^(batedores?|scouts?)$/, 'scout'],
+  [/^(assassinos?|assassins?)$/, 'assassin'], [/^(piratas?|pirates?)$/, 'pirate'],
+  [/^(bestas?|ferais?|beasts?)$/, 'beast'], [/^(elementa(?:l|is)|elementals?)$/, 'elemental'],
+  [/^(lobos?|wolves?|wolf)$/, 'wolf'], [/^(phyrexian[oa]?s?)$/, 'phyrexian'],
+  [/^(eldrazi)$/, 'eldrazi'], [/^(fractius|slivers?)$/, 'sliver'],
 ];
 
 /** Frases (aplicadas na frase inteira, antes das palavras soltas). */
@@ -156,4 +163,33 @@ export function translateNaturalQuery(input: string): NaturalQueryResult | null 
   if (colors.length) clauses.unshift(`c:${colors.join('')}`);
   if (!clauses.length) return null;
   return { query: clauses.join(' '), ignored };
+}
+
+/**
+ * Converte busca livre (PT/EN, com suporte a "ou" / "or") para sintaxe Scryfall,
+ * preservando termos livres não reconhecidos quando `keepIgnoredAsText` está ativo.
+ */
+export function resolveNaturalOrScryfallQuery(input: string, keepIgnoredAsText = false): string {
+  const raw = (input || '').trim();
+  if (!raw) return '';
+  if (looksLikeScryfallSyntax(raw)) return raw;
+
+  const branches = raw.split(/\s+(?:ou|or)\s+/i).map((b) => b.trim()).filter(Boolean);
+  const resolved: string[] = [];
+
+  for (const branch of branches) {
+    const tr = translateNaturalQuery(branch);
+    if (tr) {
+      const parts = [tr.query];
+      if (keepIgnoredAsText && tr.ignored.length) parts.push(...tr.ignored);
+      resolved.push(parts.join(' '));
+    } else if (keepIgnoredAsText) {
+      const words = norm(branch).split(' ').filter((w) => w && !STOP.has(w));
+      if (words.length) resolved.push(words.join(' '));
+    }
+  }
+
+  if (!resolved.length) return '';
+  if (resolved.length === 1) return resolved[0];
+  return resolved.map((b) => (b.includes(' ') ? `(${b})` : b)).join(' OR ');
 }

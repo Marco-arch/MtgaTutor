@@ -86,6 +86,8 @@ import { ManaIcon, ManaSymbols } from '../ManaSymbols';
 import { CustomSelect, parseMulti, type SelectOption } from '../CustomSelect';
 import { MTGA_CARD_TYPES } from '../MtgaTypeIcons';
 import { OwnershipBadge } from '../OwnershipBadge';
+import { resolveNaturalOrScryfallQuery } from '../../services/naturalSearch';
+import { matchesScryfallCardQuery, type LocalCardEntry } from '../../services/scryfallCardFilter';
 import { ForgeDeckPanel } from './ForgeDeckPanel';
 
 interface DeckForgeViewProps {
@@ -110,17 +112,37 @@ const MECHANIC_ICON: Record<MechanicId, React.FC<{ className?: string }>> = {
 };
 
 type SortMode = 'edhrec' | 'cmc' | 'name';
-type TypeFilter = 'all' | 'creature' | 'instant' | 'sorcery' | 'artifact' | 'enchantment' | 'planeswalker' | 'land';
+type TypeFilter =
+  | 'all'
+  | 'creature'
+  | 'artifact_creature'
+  | 'instant'
+  | 'sorcery'
+  | 'artifact'
+  | 'enchantment'
+  | 'planeswalker'
+  | 'land'
+  | 'legendary'
+  | 'equipment'
+  | 'aura'
+  | 'vehicle'
+  | 'saga';
 
-const TYPE_FILTERS: { id: TypeFilter; label: string }[] = [
+const TYPE_FILTERS: { id: TypeFilter; label: string; scryfall?: string }[] = [
   { id: 'all', label: 'Todos os tipos' },
-  { id: 'creature', label: 'Criatura' },
-  { id: 'instant', label: 'Instantânea' },
-  { id: 'sorcery', label: 'Feitiço' },
-  { id: 'artifact', label: 'Artefato' },
-  { id: 'enchantment', label: 'Encantamento' },
-  { id: 'planeswalker', label: 'Planeswalker' },
-  { id: 'land', label: 'Terreno' },
+  { id: 'creature', label: 'Criatura', scryfall: 't:creature' },
+  { id: 'artifact_creature', label: 'Criatura artefato', scryfall: '(t:artifact t:creature)' },
+  { id: 'instant', label: 'Instantânea', scryfall: 't:instant' },
+  { id: 'sorcery', label: 'Feitiço', scryfall: 't:sorcery' },
+  { id: 'artifact', label: 'Artefato', scryfall: 't:artifact' },
+  { id: 'enchantment', label: 'Encantamento', scryfall: 't:enchantment' },
+  { id: 'planeswalker', label: 'Planeswalker', scryfall: 't:planeswalker' },
+  { id: 'land', label: 'Terreno', scryfall: 't:land' },
+  { id: 'legendary', label: 'Lendária', scryfall: 't:legendary' },
+  { id: 'equipment', label: 'Equipamento', scryfall: 't:equipment' },
+  { id: 'aura', label: 'Aura', scryfall: 't:aura' },
+  { id: 'vehicle', label: 'Veículo', scryfall: 't:vehicle' },
+  { id: 'saga', label: 'Saga', scryfall: 't:saga' },
 ];
 
 const CMC_FILTERS = ['all', '0-1', '2', '3', '4', '5', '6+'] as const;
@@ -128,13 +150,53 @@ type CmcFilter = (typeof CMC_FILTERS)[number];
 
 // Mesmo seletor (com ícones) usado no resto do app, em vez do <select> nativo.
 const TYPE_OPTIONS: SelectOption[] = TYPE_FILTERS.map((t) => {
-  const icon = MTGA_CARD_TYPES.find((x) => x.id === t.id)?.Icon;
+  const icon = MTGA_CARD_TYPES.find((x) => x.id === (t.id === 'artifact_creature' ? 'artifact' : t.id))?.Icon;
   return {
     value: t.id,
     label: t.label,
-    iconNode: icon ? React.createElement(icon, { className: 'w-4 h-4' }) : <Layers className="w-4 h-4 text-zinc-400" />,
+    iconNode: icon
+      ? React.createElement(icon, { className: 'w-4 h-4' })
+      : t.id === 'legendary'
+        ? <Crown className="w-4 h-4 text-amber-300" />
+        : <Layers className="w-4 h-4 text-zinc-400" />,
   };
 });
+
+const COLOR_FILTER_DEFS: { id: string; label: string; symbol?: string }[] = [
+  { id: 'W', label: 'Branca', symbol: '{W}' },
+  { id: 'U', label: 'Azul', symbol: '{U}' },
+  { id: 'B', label: 'Preta', symbol: '{B}' },
+  { id: 'R', label: 'Vermelha', symbol: '{R}' },
+  { id: 'G', label: 'Verde', symbol: '{G}' },
+  { id: 'C', label: 'Incolor', symbol: '{C}' },
+  { id: 'M', label: 'Multicolorida' },
+];
+
+const KEYWORD_FILTERS: { id: string; label: string }[] = [
+  { id: 'all', label: 'Qualquer habilidade' },
+  { id: 'flying', label: 'Voar (Flying)' },
+  { id: 'first strike', label: 'Iniciativa (First strike)' },
+  { id: 'double strike', label: 'Golpe duplo (Double strike)' },
+  { id: 'deathtouch', label: 'Toque mortífero (Deathtouch)' },
+  { id: 'haste', label: 'Ímpeto (Haste)' },
+  { id: 'hexproof', label: 'Resistência à magia (Hexproof)' },
+  { id: 'indestructible', label: 'Indestrutível (Indestructible)' },
+  { id: 'lifelink', label: 'Vínculo com a vida (Lifelink)' },
+  { id: 'menace', label: 'Ameaçar (Menace)' },
+  { id: 'reach', label: 'Alcance (Reach)' },
+  { id: 'trample', label: 'Atropelar (Trample)' },
+  { id: 'vigilance', label: 'Vigilância (Vigilance)' },
+  { id: 'flash', label: 'Lampejo (Flash)' },
+  { id: 'ward', label: 'Salvaguarda (Ward)' },
+  { id: 'defender', label: 'Defensor (Defender)' },
+  { id: 'prowess', label: 'Destreza (Prowess)' },
+];
+
+const KEYWORD_OPTIONS: SelectOption[] = KEYWORD_FILTERS.map((k) => ({
+  value: k.id,
+  label: k.label,
+  iconNode: <Sparkles className="w-4 h-4 text-zinc-400" />,
+}));
 
 const CMC_OPTIONS: SelectOption[] = CMC_FILTERS.map((c) => ({
   value: c,
@@ -191,8 +253,52 @@ function rarityMatches(card: LegalCard, r: string): boolean {
 function typeMatches(card: LegalCard, t: TypeFilter): boolean {
   if (t === 'all') return true;
   const tl = (card.type_line || '').toLowerCase();
+  if (t === 'artifact_creature') return tl.includes('artifact') && tl.includes('creature');
   if (t === 'land') return isLandCard(card);
   return tl.includes(t);
+}
+
+function cardColors(card: LegalCard): string[] {
+  const raw = card.colors?.length ? card.colors : (card.card_faces || []).flatMap((f) => f.colors || []);
+  return [...new Set(raw.map((c) => c.toUpperCase()))];
+}
+
+function colorMatches(card: LegalCard, c: string): boolean {
+  if (c === 'all') return true;
+  const cols = cardColors(card);
+  if (c === 'C') return cols.length === 0;
+  if (c === 'M') return cols.length >= 2;
+  return cols.includes(c);
+}
+
+function extractSubtypes(card: LegalCard): string[] {
+  const out = new Set<string>();
+  for (const part of (card.type_line || '').split('//')) {
+    const idx = part.indexOf('—');
+    if (idx === -1) continue;
+    for (const s of part.slice(idx + 1).trim().split(/\s+/)) {
+      if (s && s !== '—') out.add(s);
+    }
+  }
+  return [...out];
+}
+
+function subtypeMatches(card: LegalCard, sub: string): boolean {
+  if (sub === 'all') return true;
+  const target = sub.toLowerCase();
+  return extractSubtypes(card).some((s) => s.toLowerCase() === target);
+}
+
+function fullOracleText(card: LegalCard): string {
+  const parts = [card.oracle_text || '', ...(card.card_faces || []).map((f) => f.oracle_text || '')].filter(Boolean);
+  return parts.join('\n');
+}
+
+function keywordMatches(card: LegalCard, kw: string): boolean {
+  if (kw === 'all') return true;
+  const target = kw.toLowerCase();
+  if ((card.keywords || []).some((k) => k.toLowerCase() === target)) return true;
+  return fullOracleText(card).toLowerCase().includes(target);
 }
 
 function cmcMatches(card: LegalCard, f: CmcFilter): boolean {
@@ -222,14 +328,51 @@ const ScrollTopButton: React.FC = () => (
   </button>
 );
 
-function textMatches(card: LegalCard, q: string): boolean {
-  if (!q) return true;
-  const hay = `${card.name} ${card.type_line} ${card.oracle_text || ''} ${(card.card_faces || []).map((f) => f.oracle_text || '').join(' ')}`.toLowerCase();
-  return q
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((w) => hay.includes(w));
+function toFilterEntry(card: LegalCard, owned = 0, hasOtag?: (otag: string) => boolean): LocalCardEntry {
+  return {
+    key: poolKey(card.name),
+    name: card.name,
+    qty: owned,
+    hasOtag,
+    meta: {
+      name: card.name,
+      type_line: card.type_line || '',
+      oracle_text: fullOracleText(card),
+      colors: cardColors(card),
+      color_identity: identityOf(card),
+      keywords: card.keywords || [],
+      cmc: card.cmc || 0,
+      rarity: card.rarity || 'common',
+      legalities: card.legalities,
+      card_faces: card.card_faces,
+    },
+  };
+}
+
+function queryMatches(card: LegalCard, resolvedQuery: string, owned = 0, hasOtag?: (otag: string) => boolean): boolean {
+  if (!resolvedQuery) return true;
+  return matchesScryfallCardQuery(toFilterEntry(card, owned, hasOtag), resolvedQuery);
+}
+
+function buildCraftExtraClauses(typeFilter: string, colorFilter: string, subtypeFilter: string, keywordFilter: string): string[] {
+  const clauses: string[] = [];
+  const orJoin = (items: string[]) => (items.length === 1 ? items[0] : items.length > 1 ? `(${items.join(' OR ')})` : '');
+
+  const types = parseMulti(typeFilter)
+    .map((id) => TYPE_FILTERS.find((t) => t.id === id)?.scryfall)
+    .filter((s): s is string => Boolean(s));
+  if (types.length) clauses.push(orJoin(types));
+
+  const cols = parseMulti(colorFilter).map((c) => (c === 'C' ? 'c:c' : c === 'M' ? 'c:m' : `c:${c.toLowerCase()}`));
+  if (cols.length) clauses.push(orJoin(cols));
+
+  const subs = parseMulti(subtypeFilter).map((s) => `t:"${s}"`);
+  if (subs.length) clauses.push(orJoin(subs));
+
+  const kws = parseMulti(keywordFilter).map((k) => `kw:"${k}"`);
+  if (kws.length) clauses.push(orJoin(kws));
+
+  return clauses;
 }
 
 function sortItems(items: ListItem[], mode: SortMode): ListItem[] {
@@ -404,26 +547,28 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
   const [cmdQuery, setCmdQuery] = React.useState('');
   const [cmdColors, setCmdColors] = React.useState<string[]>([]);
 
+  const resolvedCmdQuery = React.useMemo(() => resolveNaturalOrScryfallQuery(cmdQuery, true), [cmdQuery]);
+
   const commanderOptions = React.useMemo(() => {
     const list = (pool?.entries || []).filter((e) => e.legal && isBrawlCommanderCandidate(e.card));
     return list
-      .filter((e) => textMatches(e.card, cmdQuery))
+      .filter((e) => queryMatches(e.card, resolvedCmdQuery, e.owned))
       .filter((e) => {
         if (!cmdColors.length) return true;
         const ci = (e.card.color_identity || []).map((c) => c.toUpperCase());
         return cmdColors.every((c) => ci.includes(c));
       })
       .sort((a, b) => (a.card.edhrec_rank ?? 999_999) - (b.card.edhrec_rank ?? 999_999));
-  }, [pool, cmdQuery, cmdColors]);
+  }, [pool, resolvedCmdQuery, cmdColors]);
 
   // Comandantes que ainda não estão na coleção sincronizada (ex.: acabou de craftar): busca no Scryfall.
   const [cmdOnline, setCmdOnline] = React.useState(false);
   const [cmdText, setCmdText] = React.useState('');
   const [cmdFound, setCmdFound] = React.useState<{ loading: boolean; error: boolean; cards: LegalCard[] }>({ loading: false, error: false, cards: [] });
   React.useEffect(() => {
-    const t = window.setTimeout(() => setCmdText(cmdQuery.trim()), 450);
+    const t = window.setTimeout(() => setCmdText(resolvedCmdQuery), 450);
     return () => window.clearTimeout(t);
-  }, [cmdQuery]);
+  }, [resolvedCmdQuery]);
   React.useEffect(() => {
     if (!cmdOnline) return;
     let cancelled = false;
@@ -465,12 +610,37 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
   const [subtypes, setSubtypes] = React.useState<string[]>([]);
   const [query, setQuery] = React.useState('');
   const [typeFilter, setTypeFilter] = React.useState<string>('all');
+  const [colorFilter, setColorFilter] = React.useState<string>('all');
+  const [subtypeFilter, setSubtypeFilter] = React.useState<string>('all');
+  const [keywordFilter, setKeywordFilter] = React.useState<string>('all');
   const [cmcFilter, setCmcFilter] = React.useState<string>('all');
   const [rarityFilter, setRarityFilter] = React.useState<string>('all');
   const [sort, setSort] = React.useState<SortMode>('edhrec');
   const [hideInDeck, setHideInDeck] = React.useState(false);
   const [includeCraftable, setIncludeCraftable] = React.useState(false);
   const [limit, setLimit] = React.useState(PAGE);
+
+  const resolvedQuery = React.useMemo(() => resolveNaturalOrScryfallQuery(query, true), [query]);
+  const hasActiveFilters =
+    Boolean(query.trim()) ||
+    typeFilter !== 'all' ||
+    colorFilter !== 'all' ||
+    subtypeFilter !== 'all' ||
+    keywordFilter !== 'all' ||
+    cmcFilter !== 'all' ||
+    rarityFilter !== 'all' ||
+    hideInDeck;
+  const clearFilters = () => {
+    setQuery('');
+    setTypeFilter('all');
+    setColorFilter('all');
+    setSubtypeFilter('all');
+    setKeywordFilter('all');
+    setCmcFilter('all');
+    setRarityFilter('all');
+    setHideInDeck(false);
+    setLimit(PAGE);
+  };
 
   const selectMechanic = (id: MechanicId | null) => {
     setMechanic((cur) => (cur === id ? null : id));
@@ -510,6 +680,33 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
     return counts;
   }, [inIdentity, mechanic]);
 
+  const colorOptions: SelectOption[] = React.useMemo(() => {
+    const allowed = COLOR_FILTER_DEFS.filter(
+      (d) => d.id === 'C' || (d.id === 'M' ? colors.length >= 2 : colors.includes(d.id))
+    );
+    return [
+      { value: 'all', label: 'Qualquer cor', iconNode: <Layers className="w-4 h-4 text-zinc-400" /> },
+      ...allowed.map((d) => ({
+        value: d.id,
+        label: d.label,
+        iconNode: d.symbol ? <ManaSymbols manaCost={d.symbol} size="sm" /> : <Sparkles className="w-4 h-4 text-amber-300" />,
+      })),
+    ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [colors.join('')]);
+
+  const cardSubtypeOptions: SelectOption[] = React.useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const it of inIdentity) {
+      for (const s of extractSubtypes(it.card)) counts[s] = (counts[s] || 0) + 1;
+    }
+    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    return [
+      { value: 'all', label: 'Qualquer subtipo', iconNode: <Users className="w-4 h-4 text-zinc-400" /> },
+      ...sorted.map(([sub, count]) => ({ value: sub, label: `${sub} (${count})` })),
+    ];
+  }, [inIdentity]);
+
   const passes = React.useCallback(
     (it: ListItem) => {
       if (mechanic) {
@@ -518,13 +715,16 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
         if (subtypes.length && !subtypes.some((s) => m.subtypes.includes(s))) return false;
       }
       if (!anyMatches<TypeFilter>(it.card, typeFilter, typeMatches)) return false;
+      if (!anyMatches<string>(it.card, colorFilter, colorMatches)) return false;
+      if (!anyMatches<string>(it.card, subtypeFilter, subtypeMatches)) return false;
+      if (!anyMatches<string>(it.card, keywordFilter, keywordMatches)) return false;
       if (!anyMatches<CmcFilter>(it.card, cmcFilter, cmcMatches)) return false;
       if (!anyMatches<string>(it.card, rarityFilter, rarityMatches)) return false;
-      if (!textMatches(it.card, query.trim())) return false;
+      if (!queryMatches(it.card, resolvedQuery, it.owned, (otag) => tagLookup(otag, it.key))) return false;
       if (hideInDeck && draftHas(draft, it.card)) return false;
       return true;
     },
-    [mechanic, subtypes, typeFilter, cmcFilter, rarityFilter, query, hideInDeck, draft]
+    [mechanic, subtypes, typeFilter, colorFilter, subtypeFilter, keywordFilter, cmcFilter, rarityFilter, resolvedQuery, hideInDeck, draft]
   );
 
   const visible = React.useMemo(() => sortItems(inIdentity.filter(passes), sort), [inIdentity, passes, sort]);
@@ -537,22 +737,26 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
     hasMore: false,
     loading: false,
   });
-  // Busca por nome no Scryfall (com atraso) para achar carta que ainda não está na coleção sincronizada.
+  // Busca por nome/consulta no Scryfall (com atraso) para achar carta que ainda não está na coleção sincronizada.
   const [craftText, setCraftText] = React.useState('');
   React.useEffect(() => {
-    const t = window.setTimeout(() => setCraftText(query.trim()), 450);
+    const t = window.setTimeout(() => setCraftText(resolvedQuery), 450);
     return () => window.clearTimeout(t);
-  }, [query]);
+  }, [resolvedQuery]);
+  const craftExtra = React.useMemo(
+    () => buildCraftExtraClauses(typeFilter, colorFilter, subtypeFilter, keywordFilter),
+    [typeFilter, colorFilter, subtypeFilter, keywordFilter]
+  );
   const craftKey =
     includeCraftable && draft.commander
-      ? `${mechanic || ''}|${craftText.toLowerCase()}|${colors.join('')}|${rarityFilter}`
+      ? `${mechanic || ''}|${craftText.toLowerCase()}|${colors.join('')}|${rarityFilter}|${craftExtra.join(' ')}`
       : '';
 
   const loadCraftPage = React.useCallback(
     (key: string, page: number) => {
       if (!key) return;
       setCraft((c) => ({ ...c, key, loading: true, error: undefined, ...(page === 1 ? { items: [], page: 0 } : {}) }));
-      searchCraftableByMechanic(mechanic, colors, page, craftText, false, parseMulti(rarityFilter))
+      searchCraftableByMechanic(mechanic, colors, page, craftText, false, parseMulti(rarityFilter), craftExtra)
         .then((r) =>
           setCraft((c) => (c.key !== key ? c : { key, items: page === 1 ? r.cards : [...c.items, ...r.cards], page, hasMore: r.hasMore, loading: false }))
         )
@@ -561,7 +765,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
         );
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mechanic, craftText, colors.join(''), rarityFilter]
+    [mechanic, craftText, colors.join(''), rarityFilter, craftExtra]
   );
 
   React.useEffect(() => {
@@ -946,24 +1150,56 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
                   setQuery(e.target.value);
                   setLimit(PAGE);
                 }}
-                placeholder="Buscar por nome, tipo ou texto (ex.: hexproof)"
-                className="w-full bg-zinc-950/70 border border-white/[0.08] rounded-xl pl-9 pr-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-accent-400/60"
+                placeholder="Buscar por nome, tipo, texto, PT/EN ou Scryfall (ex.: criatura artefato ou artífice)"
+                className="w-full bg-zinc-950/70 border border-white/[0.08] rounded-xl pl-9 pr-8 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-accent-400/60"
               />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('');
+                    setLimit(PAGE);
+                  }}
+                  aria-label="Limpar busca"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
+            {query.trim() && resolvedQuery && resolvedQuery !== query.trim() && (
+              <p className="text-[11px] text-zinc-400 px-1">
+                Interpretado como: <code className="text-accent-300 font-mono">{resolvedQuery}</code>
+              </p>
+            )}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-              <CustomSelect multiple value={typeFilter} onChange={setTypeFilter} options={TYPE_OPTIONS} title="Tipo de carta" className="w-full" />
+              <CustomSelect multiple searchable value={typeFilter} onChange={setTypeFilter} options={TYPE_OPTIONS} title="Tipo de carta" className="w-full" />
+              <CustomSelect multiple searchable value={subtypeFilter} onChange={setSubtypeFilter} options={cardSubtypeOptions} title="Subtipo" className="w-full" />
+              <CustomSelect multiple value={colorFilter} onChange={setColorFilter} options={colorOptions} title="Cor da carta" className="w-full" />
               <CustomSelect multiple value={cmcFilter} onChange={setCmcFilter} options={CMC_OPTIONS} title="Custo de mana" className="w-full" />
+              <CustomSelect multiple searchable value={keywordFilter} onChange={setKeywordFilter} options={KEYWORD_OPTIONS} title="Habilidade" className="w-full" />
               <CustomSelect multiple value={rarityFilter} onChange={setRarityFilter} options={RARITY_OPTIONS} title="Raridade" className="w-full" />
-              <CustomSelect value={sort} onChange={(v) => setSort(v as SortMode)} options={SORT_OPTIONS} title="Ordenar" className="w-full" />
+              <CustomSelect value={sort} onChange={(v) => setSort(v as SortMode)} options={SORT_OPTIONS} title="Ordenar" className="w-full col-span-2 lg:col-span-2" />
             </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 border-t border-white/[0.05] text-xs">
-              <CheckOpt on={hideInDeck} onClick={() => setHideInDeck((v) => !v)} label="Ocultar cartas do deck" />
-              <CheckOpt
-                on={includeCraftable}
-                onClick={() => setIncludeCraftable((v) => !v)}
-                label="Incluir cartas que não tenho"
-                title="Lista também cartas fora da sua coleção (para craftar), respeitando os filtros"
-              />
+            <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 pt-2 border-t border-white/[0.05] text-xs">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <CheckOpt on={hideInDeck} onClick={() => setHideInDeck((v) => !v)} label="Ocultar cartas do deck" />
+                <CheckOpt
+                  on={includeCraftable}
+                  onClick={() => setIncludeCraftable((v) => !v)}
+                  label="Incluir cartas que não tenho"
+                  title="Lista também cartas fora da sua coleção (para craftar), respeitando os filtros"
+                />
+              </div>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="inline-flex items-center gap-1 text-zinc-400 hover:text-white font-medium"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" /> Limpar filtros
+                </button>
+              )}
             </div>
           </div>
 

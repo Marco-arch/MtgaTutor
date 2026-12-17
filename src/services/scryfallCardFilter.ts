@@ -6,6 +6,8 @@ export interface LocalCardEntry {
   name: string;
   qty: number;
   meta?: CachedCardMeta;
+  /** Opcional: verifica se a carta tem uma tag `otag:` (usado pela Forja). */
+  hasOtag?: (otag: string) => boolean;
 }
 
 const COLOR_ALIASES: Record<string, string[]> = {
@@ -193,6 +195,11 @@ function matchesSingleToken(entry: LocalCardEntry, rawToken: string): boolean {
       matched = !Number.isNaN(num) && compareNum(entry.qty, op, num);
       break;
     }
+    case 'otag':
+    case 'oracletag': {
+      matched = entry.hasOtag ? entry.hasOtag(val) : false;
+      break;
+    }
     default: {
       const q = `${key}${op}${val}`;
       matched = entry.name.toLowerCase().includes(q) || (meta?.oracle_text || '').toLowerCase().includes(q);
@@ -204,12 +211,53 @@ function matchesSingleToken(entry: LocalCardEntry, rawToken: string): boolean {
 
 function tokenizeQuery(query: string): string[] {
   const tokens: string[] = [];
-  const regex = /-?[a-zA-Z]+(?:<=|>=|[:=<>])"[^"]+"|-?"[^"]+"|\(|\)|\S+/g;
+  const regex = /-?[a-zA-Z]+(?:<=|>=|[:=<>])"[^"]+"|-?"[^"]+"|\(|\)|[^\s()]+/g;
   let m: RegExpExecArray | null;
   while ((m = regex.exec(query)) !== null) {
     tokens.push(m[0]);
   }
   return tokens;
+}
+
+function evalTokenGroup(entry: LocalCardEntry, tokens: string[]): boolean {
+  if (tokens.length === 0) return true;
+
+  // Split into OR-branches at top level of this group
+  const orGroups: string[][][] = [[]];
+  let depth = 0;
+  let sub: string[] = [];
+  for (const tok of tokens) {
+    if (tok === '(') {
+      if (depth > 0) sub.push(tok);
+      depth++;
+      continue;
+    }
+    if (tok === ')') {
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) {
+        if (sub.length) orGroups[orGroups.length - 1].push(sub);
+        sub = [];
+      } else {
+        sub.push(tok);
+      }
+      continue;
+    }
+    if (depth > 0) {
+      sub.push(tok);
+    } else if (tok.toUpperCase() === 'OR') {
+      orGroups.push([]);
+    } else if (tok.toUpperCase() !== 'AND') {
+      orGroups[orGroups.length - 1].push([tok]);
+    }
+  }
+  if (sub.length) orGroups[orGroups.length - 1].push(sub);
+
+  return orGroups.some((branch) =>
+    branch.length > 0 &&
+    branch.every((item) =>
+      item.length === 1 ? matchesSingleToken(entry, item[0]) : evalTokenGroup(entry, item)
+    )
+  );
 }
 
 /**
@@ -219,30 +267,5 @@ function tokenizeQuery(query: string): string[] {
 export function matchesScryfallCardQuery(entry: LocalCardEntry, query: string): boolean {
   const clean = query.trim();
   if (!clean) return true;
-
-  const tokens = tokenizeQuery(clean);
-  if (tokens.length === 0) return true;
-
-  // Split into OR-branches at top level
-  const orGroups: string[][] = [[]];
-  let depth = 0;
-  for (const tok of tokens) {
-    if (tok === '(') {
-      depth++;
-      continue;
-    }
-    if (tok === ')') {
-      depth = Math.max(0, depth - 1);
-      continue;
-    }
-    if (depth === 0 && tok.toUpperCase() === 'OR') {
-      orGroups.push([]);
-    } else {
-      orGroups[orGroups.length - 1].push(tok);
-    }
-  }
-
-  return orGroups.some((group) =>
-    group.length > 0 && group.every((tok) => matchesSingleToken(entry, tok))
-  );
+  return evalTokenGroup(entry, tokenizeQuery(clean));
 }
