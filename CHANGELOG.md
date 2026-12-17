@@ -1,5 +1,10 @@
 # Changelog
 
+## 9.46 — 2026-12-17
+
+### Fixed
+- **Deck Forge mobile sheet**: prevented taps/clicks from leaking through to background buttons when the deck drawer is expanded, and portaled the card detail and suggestions modals above the drawer so inspecting a card in the deck opens on top instead of behind it.
+
 ## 9.45 — 2026-12-17
 
 ### Added

@@ -1080,7 +1080,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
       <ScrollTopButton />
       <ForgeHeader tagProgress={tagProgress} unresolved={pool.unresolved} owned={pool.entries.length} />
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-4 items-start">
+      <div className={`lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-4 items-start ${panelOpen ? 'pointer-events-none lg:pointer-events-auto' : ''}`}>
         <div className="space-y-3 min-w-0">
           {/* Mecânicas */}
           <div className="bg-surface border border-white/[0.07] rounded-2xl p-3 space-y-2.5">
@@ -1286,10 +1286,14 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
       </button>
       {panelOpen &&
         createPortal(
-          <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end bg-black/60" onClick={() => setPanelOpen(false)}>
+          <div
+            className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end bg-black/60 touch-none"
+            onClick={() => setPanelOpen(false)}
+          >
             <div
-              className="bg-surface border-t border-white/[0.08] rounded-t-2xl p-4 h-[94vh] overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom))]"
+              className="bg-surface border-t border-white/[0.08] rounded-t-2xl p-4 h-[94vh] overflow-y-auto overscroll-contain touch-pan-y pb-[calc(1rem+env(safe-area-inset-bottom))]"
               onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
             >
               {panel(() => setPanelOpen(false))}
             </div>
@@ -1334,7 +1338,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
 
       {/* Sugestões */}
       {suggestions && createPortal(
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4" onClick={() => setSuggestions(null)}>
+        <div className="fixed inset-0 z-[55] flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4" onClick={() => setSuggestions(null)}>
           <div
             className="w-full sm:max-w-lg bg-surface border border-white/[0.08] rounded-t-2xl sm:rounded-2xl p-4 max-h-[88vh] flex flex-col gap-3 pb-[calc(1rem+env(safe-area-inset-bottom))]"
             onClick={(e) => e.stopPropagation()}
@@ -1399,16 +1403,21 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
         document.body
       )}
 
-      {inspected && (
-        <CardDetailModal
-          card={inspected}
-          onClose={() => setInspected(null)}
-          inForge
-          countInDeck={draftHas(draft, inspected) ? 1 : 0}
-          onAddCard={draft.commander && poolKey(inspected.name) !== poolKey(draft.commander.name) ? (c) => addCard(c as LegalCard) : undefined}
-          onRemoveCard={draftHas(draft, inspected) ? (c) => removeCard(c as LegalCard) : undefined}
-        />
-      )}
+      {/* portal + z acima do painel móvel (também em portal), senão o modal fica por trás */}
+      {inspected &&
+        createPortal(
+          <div className="relative z-[55]">
+            <CardDetailModal
+              card={inspected}
+              onClose={() => setInspected(null)}
+              inForge
+              countInDeck={draftHas(draft, inspected) ? 1 : 0}
+              onAddCard={draft.commander && poolKey(inspected.name) !== poolKey(draft.commander.name) ? (c) => addCard(c as LegalCard) : undefined}
+              onRemoveCard={draftHas(draft, inspected) ? (c) => removeCard(c as LegalCard) : undefined}
+            />
+          </div>,
+          document.body
+        )}
       {/* portal + z acima do painel móvel (também em portal), senão o modal fica por trás */}
       {exportDeck &&
         createPortal(
