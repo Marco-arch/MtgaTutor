@@ -1,8 +1,8 @@
 import React from 'react';
-import { Crown, Plus, X } from 'lucide-react';
+import { Crown, Minus, Plus, X } from 'lucide-react';
 import type { LegalCard } from '../../services/deckLegality';
 import { createBasicLandCard } from '../../services/deckValidator';
-import { BASIC_COLORS, isLandCard, type ForgeDraft } from '../../services/deckForge';
+import { BASIC_COLORS, isLandCard, type BasicColor, type ForgeDraft } from '../../services/deckForge';
 import { CardImage } from '../CardImage';
 
 /** Ordem dos grupos na visão do deck (o primeiro teste que bater vence). */
@@ -23,7 +23,7 @@ interface Tile {
   card: LegalCard;
   count: number;
   owned: boolean;
-  basic?: boolean;
+  basic?: BasicColor;
 }
 
 interface Props {
@@ -31,13 +31,14 @@ interface Props {
   ownedOf: (card: LegalCard) => number;
   onInspect: (card: LegalCard) => void;
   onRemove: (card: LegalCard) => void;
+  onSetBasic?: (color: BasicColor, count: number) => void;
   onAddCards?: () => void;
   /** Colunas da grade de cartas de cada grupo. */
   gridClassName?: string;
 }
 
 /** Deck da Forja em imagens inteiras, uma grade por tipo de carta. */
-export const ForgeDeckVisual: React.FC<Props> = ({ draft, ownedOf, onInspect, onRemove, onAddCards, gridClassName = 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6' }) => {
+export const ForgeDeckVisual: React.FC<Props> = ({ draft, ownedOf, onInspect, onRemove, onSetBasic, onAddCards, gridClassName = 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6' }) => {
   const sections = React.useMemo(() => {
     const byGroup = new Map<string, Tile[]>();
     const lands: Tile[] = [];
@@ -53,7 +54,7 @@ export const ForgeDeckVisual: React.FC<Props> = ({ draft, ownedOf, onInspect, on
     }
     for (const c of BASIC_COLORS) {
       const n = draft.basics[c] || 0;
-      if (n > 0) lands.push({ card: createBasicLandCard(c) as LegalCard, count: n, owned: true, basic: true });
+      if (n > 0) lands.push({ card: createBasicLandCard(c) as LegalCard, count: n, owned: true, basic: c });
     }
     const out: { id: string; label: string; tiles: Tile[]; total: number }[] = [];
     if (draft.commander) out.push({ id: 'commander', label: 'Comandante', tiles: [{ card: draft.commander, count: 1, owned: true }], total: 1 });
@@ -89,10 +90,32 @@ export const ForgeDeckVisual: React.FC<Props> = ({ draft, ownedOf, onInspect, on
                   >
                     <CardImage card={t.card} alt={t.card.name} version="normal" className="w-full aspect-[488/680] object-cover" />
                   </button>
-                  {t.count > 1 && (
-                    <span className="absolute bottom-[4%] right-[4%] px-1.5 rounded bg-zinc-950/90 border border-white/20 text-[11px] font-bold text-white tabular-nums pointer-events-none">
-                      ×{t.count}
-                    </span>
+                  {t.basic && onSetBasic ? (
+                    <div className="absolute bottom-1 right-1 flex items-center gap-0.5 rounded-full bg-zinc-950/95 border border-white/25 px-1 py-0.5 shadow">
+                      <button
+                        type="button"
+                        onClick={() => onSetBasic(t.basic!, Math.max(0, t.count - 1))}
+                        className="w-5 h-5 inline-flex items-center justify-center rounded-full text-zinc-200 hover:text-rose-300"
+                        aria-label={`Tirar ${t.card.name}`}
+                      >
+                        <Minus className="w-3 h-3" />
+                      </button>
+                      <span className="text-[11px] font-bold text-white tabular-nums px-0.5">{t.count}</span>
+                      <button
+                        type="button"
+                        onClick={() => onSetBasic(t.basic!, Math.min(99, t.count + 1))}
+                        className="w-5 h-5 inline-flex items-center justify-center rounded-full text-zinc-200 hover:text-emerald-300"
+                        aria-label={`Pôr ${t.card.name}`}
+                      >
+                        <Plus className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ) : (
+                    t.count > 1 && (
+                      <span className="absolute bottom-[4%] right-[4%] px-1.5 rounded bg-zinc-950/90 border border-white/20 text-[11px] font-bold text-white tabular-nums pointer-events-none">
+                        ×{t.count}
+                      </span>
+                    )
                   )}
                   {!t.owned && (
                     <span className="absolute bottom-[4%] left-[4%] px-1 rounded bg-rose-600/90 text-[9px] font-bold text-white pointer-events-none">Craftar</span>

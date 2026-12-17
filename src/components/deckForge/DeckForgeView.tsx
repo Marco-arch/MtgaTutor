@@ -62,6 +62,7 @@ import {
   recommendedBasics,
   basicsTotal,
   BASIC_LABEL,
+  basicColorOf,
   applyLandRules,
   FORGE_DRAFT_EVENT,
   leastImportantLand,
@@ -476,6 +477,20 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
       .join(', ');
 
   const addCard = (card: LegalCard) => {
+    const basic = basicColorOf(card);
+    if (basic) {
+      if (!draft.commander) {
+        setToast('Escolha um comandante primeiro');
+        return;
+      }
+      if (basic !== 'C' && !colors.includes(basic)) {
+        setToast('Fora da identidade de cor');
+        return;
+      }
+      if (draft.autoLands) setToast('Terrenos recomendados desligados: ajuste manual');
+      update((d) => ({ ...d, autoLands: false, basics: { ...d.basics, [basic]: (d.basics[basic] || 0) + 1 } }));
+      return;
+    }
     const check = canAddToDraft(draft, card);
     if (!check.ok) {
       setToast(check.reason || 'Não dá para adicionar');
@@ -537,6 +552,12 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
     if (lands.length) setToast(`${lands.length} terreno(s) da coleção adicionados para corrigir mana`);
   };
   const removeCard = (card: LegalCard) => {
+    const basic = basicColorOf(card);
+    if (basic) {
+      if (draft.autoLands) setToast('Terrenos recomendados desligados: ajuste manual');
+      update((d) => ({ ...d, autoLands: false, basics: { ...d.basics, [basic]: Math.max(0, (d.basics[basic] || 0) - 1) } }));
+      return;
+    }
     const k = poolKey(card.name);
     update((d) => ({ ...d, cards: d.cards.filter((c) => poolKey(c.name) !== k), autoLandNames: d.autoLandNames?.filter((n) => n !== k) }));
   };
@@ -1405,19 +1426,24 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
 
       {/* portal + z acima do painel móvel (também em portal), senão o modal fica por trás */}
       {inspected &&
-        createPortal(
-          <div className="relative z-[55]">
-            <CardDetailModal
-              card={inspected}
-              onClose={() => setInspected(null)}
-              inForge
-              countInDeck={draftHas(draft, inspected) ? 1 : 0}
-              onAddCard={draft.commander && poolKey(inspected.name) !== poolKey(draft.commander.name) ? (c) => addCard(c as LegalCard) : undefined}
-              onRemoveCard={draftHas(draft, inspected) ? (c) => removeCard(c as LegalCard) : undefined}
-            />
-          </div>,
-          document.body
-        )}
+        (() => {
+          const basicInspected = basicColorOf(inspected);
+          const countInDeck = basicInspected ? (draft.basics[basicInspected] || 0) : draftHas(draft, inspected) ? 1 : 0;
+          const canRemove = basicInspected ? countInDeck > 0 : draftHas(draft, inspected);
+          return createPortal(
+            <div className="relative z-[55]">
+              <CardDetailModal
+                card={inspected}
+                onClose={() => setInspected(null)}
+                inForge
+                countInDeck={countInDeck}
+                onAddCard={draft.commander && poolKey(inspected.name) !== poolKey(draft.commander.name) ? (c) => addCard(c as LegalCard) : undefined}
+                onRemoveCard={canRemove ? (c) => removeCard(c as LegalCard) : undefined}
+              />
+            </div>,
+            document.body
+          );
+        })()}
       {/* portal + z acima do painel móvel (também em portal), senão o modal fica por trás */}
       {exportDeck &&
         createPortal(

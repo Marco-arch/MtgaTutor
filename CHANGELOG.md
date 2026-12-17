@@ -1,5 +1,12 @@
 # Changelog
 
+## 9.47 — 2026-12-17
+
+### Fixed
+- **Deck Forge basic lands**:
+  - Adding/removing basic lands from the card grid or card detail modal now updates `draft.basics` instead of hitting the singleton limit.
+  - Added direct numeric input and larger `-`/`+` touch targets in the deck panel, plus `-`/`+` stepper controls directly on basic land tiles in the visual deck view.
+
 ## 9.46 — 2026-12-17
 
 ### Fixed

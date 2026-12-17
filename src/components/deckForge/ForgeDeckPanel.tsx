@@ -362,17 +362,34 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
           {basicColors.map((c) => {
             const n = draft.basics[c] || 0;
             return (
-              <div key={c} className="flex items-center gap-1.5 bg-zinc-950/60 border border-white/[0.06] rounded-lg px-2 py-1">
+              <div key={c} className="flex items-center gap-1 bg-zinc-950/60 border border-white/[0.06] rounded-lg px-2 py-1">
                 <ManaIcon color={c} size="xs" />
                 <span className="text-[11px] text-zinc-300 flex-1 truncate">{BASIC_LABEL[c]}</span>
-                <button type="button" onClick={() => onSetBasic(c, Math.max(0, n - 1))} className="p-0.5 text-zinc-400 hover:text-white" aria-label={`Tirar ${BASIC_LABEL[c]}`}>
-                  <Minus className="w-3.5 h-3.5" />
-                </button>
-                <span className="text-xs font-bold tabular-nums w-5 text-center">{n}</span>
                 <button
                   type="button"
-                  onClick={() => onSetBasic(c, n + 1)}
-                  className="p-0.5 text-zinc-400 hover:text-white disabled:opacity-30"
+                  onClick={() => onSetBasic(c, Math.max(0, n - 1))}
+                  className="w-7 h-7 inline-flex items-center justify-center rounded-md bg-white/[0.04] hover:bg-white/10 text-zinc-300 hover:text-white shrink-0"
+                  aria-label={`Tirar ${BASIC_LABEL[c]}`}
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                </button>
+                <input
+                  type="number"
+                  min={0}
+                  max={99}
+                  inputMode="numeric"
+                  value={n}
+                  onChange={(e) => {
+                    const v = parseInt(e.target.value, 10);
+                    onSetBasic(c, Number.isNaN(v) ? 0 : Math.max(0, Math.min(99, v)));
+                  }}
+                  aria-label={`Quantidade de ${BASIC_LABEL[c]}`}
+                  className="w-8 text-center text-xs font-bold tabular-nums bg-transparent text-white focus:outline-none focus:bg-zinc-900 rounded py-0.5 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => onSetBasic(c, Math.min(99, n + 1))}
+                  className="w-7 h-7 inline-flex items-center justify-center rounded-md bg-white/[0.04] hover:bg-white/10 text-zinc-300 hover:text-white shrink-0"
                   aria-label={`Pôr ${BASIC_LABEL[c]}`}
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -425,7 +442,7 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
         </div>
 
         {deckView === 'images' && (
-          <ForgeDeckVisual draft={draft} ownedOf={ownedOf} onInspect={onInspectCard} onRemove={onRemoveCard} gridClassName="grid-cols-3 sm:grid-cols-4 lg:grid-cols-2" />
+          <ForgeDeckVisual draft={draft} ownedOf={ownedOf} onInspect={onInspectCard} onRemove={onRemoveCard} onSetBasic={onSetBasic} gridClassName="grid-cols-3 sm:grid-cols-4 lg:grid-cols-2" />
         )}
 
         {deckView === 'list' && groups.length === 0 && (
