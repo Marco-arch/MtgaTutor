@@ -1,5 +1,13 @@
 # Changelog
 
+## 9.49 — 2026-12-19
+
+### Fixed
+- **Offline support in Deck Forge & Card Lookup**:
+  - `collectionCardPool`: checks the local offline Scryfall DB before hitting the network when resolving collection by card names, and no longer marks cards as missing/dead when offline or when network calls fail.
+  - `scryfall`: `getCardByName` and `getCardByArenaId` now fall back to the local offline DB when offline or when Scryfall is unreachable (fixing decklist pasting in Forge and ImportModal offline).
+  - `ForgeLoadDeckModal`: detects offline state in the Moxfield tab cleanly without firing failed requests, keeping My Decks, Meta Catalog, and Paste List usable offline.
+
 ## 9.48 — 2026-12-19
 
 ### Added

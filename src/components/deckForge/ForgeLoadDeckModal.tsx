@@ -10,6 +10,7 @@ import {
   Loader2,
   Search,
   Sparkles,
+  WifiOff,
   X,
 } from 'lucide-react';
 import type { Deck, MTGAFormat } from '../../types';
@@ -101,6 +102,7 @@ export const ForgeLoadDeckModal: React.FC<ForgeLoadDeckModalProps> = ({
   }, [metaQuery]);
 
   // Moxfield
+  const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
   const [moxUrl, setMoxUrl] = React.useState('');
   const [moxQuery, setMoxQuery] = React.useState('');
   const [moxFormat, setMoxFormat] = React.useState<MTGAFormat | 'all'>('brawl');
@@ -110,6 +112,10 @@ export const ForgeLoadDeckModal: React.FC<ForgeLoadDeckModalProps> = ({
   const [loadingMoxId, setLoadingMoxId] = React.useState<string | null>(null);
 
   const runMoxSearch = React.useCallback(async (q: string, fmt: MTGAFormat | 'all') => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setError('Sem conexão com a internet. A busca no Moxfield precisa de rede.');
+      return;
+    }
     setMoxLoading(true);
     setError(null);
     try {
@@ -131,10 +137,10 @@ export const ForgeLoadDeckModal: React.FC<ForgeLoadDeckModalProps> = ({
   }, []);
 
   React.useEffect(() => {
-    if (tab === 'moxfield' && !moxSearched && !moxLoading) {
+    if (tab === 'moxfield' && !moxSearched && !moxLoading && !isOffline) {
       runMoxSearch(moxQuery, moxFormat);
     }
-  }, [tab, moxSearched, moxLoading, runMoxSearch, moxQuery, moxFormat]);
+  }, [tab, moxSearched, moxLoading, isOffline, runMoxSearch, moxQuery, moxFormat]);
 
   // Colar lista
   const [pasteName, setPasteName] = React.useState('');
@@ -312,6 +318,15 @@ export const ForgeLoadDeckModal: React.FC<ForgeLoadDeckModalProps> = ({
               )}
             </>
           ) : tab === 'moxfield' ? (
+            isOffline && moxResults.length === 0 ? (
+              <div className="py-10 px-4 text-center space-y-2.5">
+                <WifiOff className="w-7 h-7 text-amber-400 mx-auto" />
+                <p className="text-xs font-semibold text-zinc-200">Você está sem internet</p>
+                <p className="text-[11px] text-zinc-400 max-w-sm mx-auto">
+                  A busca no Moxfield precisa de conexão, mas você pode carregar decks de Meus Decks, Catálogo Meta ou Colar lista normalmente offline.
+                </p>
+              </div>
+            ) : (
             <>
               <form onSubmit={handleImportMoxUrl} className="flex flex-wrap sm:flex-nowrap gap-2">
                 <div className="relative flex-1 min-w-[12rem]">
@@ -398,6 +413,7 @@ export const ForgeLoadDeckModal: React.FC<ForgeLoadDeckModalProps> = ({
                 )}
               </div>
             </>
+            )
           ) : tab === 'meta' ? (
             <>
               <div className="relative">

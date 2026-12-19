@@ -219,15 +219,17 @@ async function buildPool(
     let missing = 0;
     if (!need.length) return missing;
     const fetched = new Map<string, LegalCard>();
-    if (navigator.onLine !== false) {
-      for (let i = 0; i < need.length; i += 300) {
-        onProgress?.({ phase: 'names', done: nameTotal - need.length + i, total: nameTotal });
-        const part = await batchFetchScryfallCards(need.slice(i, i + 300)).catch(() => new Map<string, LegalCard>());
+    const offline = await getOfflineCardsBatch(need).catch(() => new Map());
+    for (const [k, v] of offline) fetched.set(k, v as LegalCard);
+    const needNet = need.filter((k) => !fetched.has(k) && !fetched.has(k.replace(/^a-/, '')));
+    let networkSucceeded = false;
+    if (needNet.length && navigator.onLine !== false) {
+      for (let i = 0; i < needNet.length; i += 300) {
+        onProgress?.({ phase: 'names', done: nameTotal - needNet.length + i, total: nameTotal });
+        const part = await batchFetchScryfallCards(needNet.slice(i, i + 300)).catch(() => new Map<string, LegalCard>());
+        if (part.size > 0) networkSucceeded = true;
         for (const [k, v] of part) fetched.set(k, v);
       }
-    } else {
-      const offline = await getOfflineCardsBatch(need).catch(() => new Map());
-      for (const [k, v] of offline) fetched.set(k, v as LegalCard);
     }
     const nextDead: Record<string, number> = Object.fromEntries(
       Object.entries(deadNames).filter(([, at]) => now - at < DEAD_ID_TTL_MS)
@@ -237,8 +239,8 @@ async function buildPool(
       const rk = card ? remember(card) : '';
       if (!rk) {
         missing++;
-        // Só marca como inexistente quando houve rede (offline, tenta de novo na próxima).
-        if (navigator.onLine !== false) nextDead[k] = now;
+        // Só marca como inexistente quando houve resposta da rede (offline, tenta de novo na próxima).
+        if (navigator.onLine !== false && networkSucceeded) nextDead[k] = now;
         continue;
       }
       if (rk !== k) aliases[k] = rk;
@@ -450,6 +452,9 @@ export async function searchCraftableByMechanic(
   const cacheKey = `${q}|${page}`;
   const hit = craftableCache.get(cacheKey);
   if (hit) return hit;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error('Sem conexão com a internet');
+  }
   const res = await scryfallFetch(
     `https://api.scryfall.com/cards/search?q=${encodeURIComponent(q)}&order=edhrec&page=${page}`
   );
