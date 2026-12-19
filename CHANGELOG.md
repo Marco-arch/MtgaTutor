@@ -1,5 +1,13 @@
 # Changelog
 
+## 9.48 — 2026-12-19
+
+### Added
+- **Deck Forge deck loading**:
+  - Added a **Load deck** modal in Deck Forge to start from any of your saved/synced decks, import or search decks on Moxfield, pick from the Meta catalog, or paste an MTGA/text decklist.
+  - Added an **Open in Forge** action button to the deck detail view so decks from any module (My Decks, Explore, Commanders, Deck Guides, Recommendations, Wildcard Planner, Set Impact) can be sent straight into Deck Forge.
+  - Lean Arena-synced cards are enriched automatically on load so mechanics, curve, and filters work immediately while preserving exact basic land counts.
+
 ## 9.47 — 2026-12-17
 
 ### Fixed

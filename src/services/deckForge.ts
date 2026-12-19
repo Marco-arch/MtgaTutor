@@ -2,7 +2,7 @@
  * Lógica da Forja de Deck (Brawl 100 montado a partir da coleção).
  * Sem React: rascunho, contagem por mecânica, metas, sugestões e conversão para Deck.
  */
-import type { Deck, DeckCard, MTGARarity, PlayerInventory } from '../types';
+import type { Card, Deck, DeckCard, MTGARarity, PlayerInventory } from '../types';
 import {
   BRAWL_COMPETITIVE_TARGETS,
   type CardMechanic,
@@ -10,10 +10,12 @@ import {
   type MechanicTarget,
 } from './cardMechanics';
 import {
+  batchFetchScryfallCards,
   getLandProducedColors,
   isColorlessOnlyLand,
   isPointlessMonoColorLand,
   isWithinColorIdentity,
+  normalizeDeckCardKey,
   type LegalCard,
 } from './deckLegality';
 import { createBasicLandCard, distributeBasicLandsByPips } from './deckValidator';
@@ -312,6 +314,113 @@ export function buildDeckFromDraft(draft: ForgeDraft): Deck {
     updatedAt: now,
     description: 'Montado na Forja de Deck a partir da coleção',
   };
+}
+
+const isLeanCard = (card: Card) => !card.oracle_text && !card.card_faces?.length;
+
+/**
+ * Completa em memória cartas sem texto de regras (ex.: decks sincronizados do Arena)
+ * para que mecânicas, curva e filtros da Forja funcionem corretamente.
+ */
+export async function enrichDeckForForge(deck: Deck): Promise<Deck> {
+  const missing = new Set<string>();
+  if (deck.commander && isLeanCard(deck.commander)) missing.add(deck.commander.name);
+  for (const dc of deck.cards) {
+    if (isLeanCard(dc.card)) missing.add(dc.card.name);
+  }
+  if (missing.size === 0) return deck;
+
+  let map: Map<string, Card>;
+  try {
+    map = await batchFetchScryfallCards([...missing]);
+  } catch {
+    return deck;
+  }
+
+  const enrich = (card: Card): Card => {
+    if (!isLeanCard(card)) return card;
+    const front = card.name.split(' // ')[0].trim();
+    const found = map.get(normalizeDeckCardKey(front)) || map.get(front.toLowerCase());
+    if (!found) return card;
+    return {
+      ...found,
+      id: card.id,
+      arena_id: card.arena_id ?? found.arena_id,
+      set: card.set || found.set,
+      collector_number: card.collector_number || found.collector_number,
+      image_uris: card.image_uris || found.image_uris,
+    };
+  };
+
+  return {
+    ...deck,
+    commander: deck.commander ? enrich(deck.commander) : deck.commander,
+    cards: deck.cards.map((dc) => (isLeanCard(dc.card) ? { ...dc, card: enrich(dc.card) } : dc)),
+  };
+}
+
+export interface LoadedDeckResult {
+  draft: ForgeDraft;
+  droppedDuplicates: number;
+  hadCommander: boolean;
+}
+
+/**
+ * Converte qualquer Deck (salvo, Moxfield, guia, meta, etc.) em um rascunho da Forja.
+ * Mantém os terrenos básicos exatos do deck (autoLands desligado) e deduplica não-básicos (singleton).
+ */
+export function draftFromDeck(deck: Deck): LoadedDeckResult {
+  const commanderEntry = deck.cards.find((dc) => dc.section === 'commander');
+  const commander: LegalCard | null = deck.commander || commanderEntry?.card || null;
+  const commanderKey = commander ? poolKey(commander.name) : null;
+
+  const cards: LegalCard[] = [];
+  const seen = new Set<string>();
+  const basics: Partial<Record<BasicColor, number>> = {};
+  let droppedDuplicates = 0;
+
+  for (const dc of deck.cards) {
+    if (dc.section === 'commander' || dc.section === 'sideboard') continue;
+    const basic = basicColorOf(dc.card);
+    if (basic) {
+      basics[basic] = (basics[basic] || 0) + (dc.count || 1);
+      continue;
+    }
+    const k = poolKey(dc.card.name);
+    if ((commanderKey && k === commanderKey) || seen.has(k)) {
+      droppedDuplicates += dc.count || 1;
+      continue;
+    }
+    seen.add(k);
+    cards.push(dc.card);
+    if ((dc.count || 1) > 1) {
+      droppedDuplicates += (dc.count || 1) - 1;
+    }
+  }
+
+  const draft: ForgeDraft = {
+    version: 1,
+    name: deck.name || '',
+    commander,
+    cards,
+    basics,
+    updatedAt: Date.now(),
+    autoLands: false,
+    keepLandCount: true,
+  };
+
+  return { draft, droppedDuplicates, hadCommander: Boolean(commander) };
+}
+
+/**
+ * Enriquece um Deck e grava como rascunho ativo da Forja, notificando a tela da Forja.
+ */
+export async function loadDeckIntoStoredDraft(deck: Deck): Promise<LoadedDeckResult> {
+  const enriched = await enrichDeckForForge(deck);
+  const result = draftFromDeck(enriched);
+  saveForgeDraft(result.draft);
+  window.dispatchEvent(new Event(FORGE_DRAFT_EVENT));
+  return result;
 }
 
 /**

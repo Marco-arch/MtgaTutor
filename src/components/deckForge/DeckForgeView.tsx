@@ -11,6 +11,7 @@ import {
   Check,
   Crosshair,
   Crown,
+  FolderOpen,
   Gauge,
   Gem,
   Hammer,
@@ -74,6 +75,7 @@ import {
   draftTotal,
   emptyDraft,
   isLandCard,
+  loadDeckIntoStoredDraft,
   loadForgeDraft,
   saveForgeDraft,
   suggestToMeetTargets,
@@ -90,6 +92,7 @@ import { OwnershipBadge } from '../OwnershipBadge';
 import { resolveNaturalOrScryfallQuery } from '../../services/naturalSearch';
 import { matchesScryfallCardQuery, type LocalCardEntry } from '../../services/scryfallCardFilter';
 import { ForgeDeckPanel } from './ForgeDeckPanel';
+import { ForgeLoadDeckModal } from './ForgeLoadDeckModal';
 
 interface DeckForgeViewProps {
   collection: PlayerCollection | null;
@@ -563,8 +566,22 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
   };
 
   // ---------------- comandante ----------------
+  const [showLoadDeck, setShowLoadDeck] = React.useState(false);
   const [pickingCommander, setPickingCommander] = React.useState(false);
   const showPicker = !draft.commander || pickingCommander;
+
+  const handleLoadDeck = async (deck: Deck) => {
+    const res = await loadDeckIntoStoredDraft(deck);
+    setPickingCommander(false);
+    setPanelOpen(false);
+    if (!res.hadCommander) {
+      setToast('Deck carregado — escolha um comandante para ele');
+    } else if (res.droppedDuplicates > 0) {
+      setToast(`«${deck.name}» carregado (${res.droppedDuplicates} cópias repetidas removidas no modo singleton)`);
+    } else {
+      setToast(`«${deck.name}» carregado na Forja`);
+    }
+  };
   const [cmdQuery, setCmdQuery] = React.useState('');
   const [cmdColors, setCmdColors] = React.useState<string[]>([]);
 
@@ -980,21 +997,44 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
   }
 
   // ---------------- escolha do comandante ----------------
+  const loadDeckModal = showLoadDeck && (
+    <ForgeLoadDeckModal
+      hasCurrentDraft={draftTotal(draft) > 0}
+      onClose={() => setShowLoadDeck(false)}
+      onLoadDeck={handleLoadDeck}
+    />
+  );
+
   if (showPicker) {
     return (
       <div className="space-y-4">
         <ScrollTopButton />
-        <ForgeHeader tagProgress={tagProgress} unresolved={pool.unresolved} owned={pool.entries.length} />
+        <ForgeHeader
+          tagProgress={tagProgress}
+          unresolved={pool.unresolved}
+          owned={pool.entries.length}
+          onOpenLoadDeck={() => setShowLoadDeck(true)}
+        />
         <div className="bg-surface border border-white/[0.07] rounded-2xl p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <Crown className="w-4 h-4 text-accent-400" /> Escolha o comandante
             </h3>
-            {draft.commander && (
-              <button type="button" onClick={() => setPickingCommander(false)} className="text-xs text-zinc-400 hover:text-white inline-flex items-center gap-1">
-                <X className="w-4 h-4" /> Cancelar
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowLoadDeck(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-accent-400/15 hover:bg-accent-400/25 border border-accent-400/35 text-accent-200 text-xs font-semibold transition-colors"
+              >
+                <FolderOpen className="w-3.5 h-3.5" />
+                Carregar deck (Meus Decks / Moxfield)
               </button>
-            )}
+              {draft.commander && (
+                <button type="button" onClick={() => setPickingCommander(false)} className="text-xs text-zinc-400 hover:text-white inline-flex items-center gap-1">
+                  <X className="w-4 h-4" /> Cancelar
+                </button>
+              )}
+            </div>
           </div>
           <p className="text-xs text-zinc-400">
             {commanderOptions.length} lendárias da sua coleção podem comandar um Brawl. A identidade de cor dele define quais cartas aparecem.
@@ -1088,6 +1128,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
             </div>
           )}
         </div>
+        {loadDeckModal}
       </div>
     );
   }
@@ -1099,7 +1140,12 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
   return (
     <div className="space-y-4">
       <ScrollTopButton />
-      <ForgeHeader tagProgress={tagProgress} unresolved={pool.unresolved} owned={pool.entries.length} />
+      <ForgeHeader
+        tagProgress={tagProgress}
+        unresolved={pool.unresolved}
+        owned={pool.entries.length}
+        onOpenLoadDeck={() => setShowLoadDeck(true)}
+      />
 
       <div className={`lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-4 items-start ${panelOpen ? 'pointer-events-none lg:pointer-events-auto' : ''}`}>
         <div className="space-y-3 min-w-0">
@@ -1453,6 +1499,8 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
           document.body
         )}
 
+      {loadDeckModal}
+
       {toast &&
         createPortal(
           <div className="fixed z-[60] left-1/2 -translate-x-1/2 top-4 px-4 py-2 rounded-xl bg-zinc-900 border border-white/10 text-xs text-zinc-100 shadow-lg" role="status">
@@ -1466,10 +1514,16 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
 
 // ---------------------------------------------------------------------------
 
-const ForgeHeader: React.FC<{ tagProgress: { loaded: number; total: number; stalled: boolean }; unresolved: number; owned: number }> = ({
+const ForgeHeader: React.FC<{
+  tagProgress: { loaded: number; total: number; stalled: boolean };
+  unresolved: number;
+  owned: number;
+  onOpenLoadDeck?: () => void;
+}> = ({
   tagProgress,
   unresolved,
   owned,
+  onOpenLoadDeck,
 }) => (
   <div className="bg-surface border border-white/[0.07] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
     <div>
@@ -1480,7 +1534,19 @@ const ForgeHeader: React.FC<{ tagProgress: { loaded: number; total: number; stal
         Brawl competitivo de 100 cartas montado com a sua coleção ({owned} cartas identificadas).
       </p>
     </div>
-    <div className="flex flex-col items-end gap-0.5 text-[11px]">
+    <div className="flex flex-wrap items-center gap-3">
+      {onOpenLoadDeck && (
+        <button
+          type="button"
+          onClick={onOpenLoadDeck}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-white/[0.08] text-xs font-semibold text-zinc-100 transition-colors"
+          title="Carregar um deck seu, do Moxfield, do catálogo Meta ou colar uma lista"
+        >
+          <FolderOpen className="w-3.5 h-3.5 text-accent-400" />
+          Carregar deck
+        </button>
+      )}
+      <div className="flex flex-col items-end gap-0.5 text-[11px]">
       {tagProgress.loaded < tagProgress.total && tagProgress.stalled ? (
         <span className="inline-flex items-center gap-1 text-amber-300/80" title="Sem conexão com o Scryfall agora; nova tentativa automática em instantes">
           Classificando pelo texto das cartas ({tagProgress.loaded}/{tagProgress.total} tags)
@@ -1499,6 +1565,7 @@ const ForgeHeader: React.FC<{ tagProgress: { loaded: number; total: number; stal
           {unresolved} itens não identificados
         </span>
       )}
+      </div>
     </div>
   </div>
 );

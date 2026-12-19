@@ -57,6 +57,7 @@ import { CommanderHubView } from './components/CommanderHubView';
 import { LoreView } from './components/LoreView';
 import { SidebarNav, type AppTabId } from './components/SidebarNav';
 import { DeckForgeView } from './components/deckForge/DeckForgeView';
+import { loadDeckIntoStoredDraft } from './services/deckForge';
 import { loadCollectionPool } from './services/collectionCardPool';
 import { MobileTabBar } from './components/MobileTabBar';
 import { CardHoverPreviewOverlay } from './components/CardHoverPreview';
@@ -684,6 +685,11 @@ export function App() {
                 setHubSeedCommander(name);
                 setActiveDeck(null);
                 setActiveTab('commanders_hub');
+              }}
+              onOpenInForge={async d => {
+                await loadDeckIntoStoredDraft(d);
+                setActiveDeck(null);
+                setActiveTab('deck_forge');
               }}
             />
           ) : (

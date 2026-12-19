@@ -46,7 +46,9 @@ import {
   Copy,
   Swords,
   Compass,
+  Hammer,
 } from 'lucide-react';
+import { draftTotal, loadForgeDraft } from '../services/deckForge';
 
 interface DeckViewProps {
   deck: Deck;
@@ -57,6 +59,7 @@ interface DeckViewProps {
   onUpdateDeck: (updated: Deck) => void;
   onDeleteDeck: (id: string) => void;
   onOpenCommanderHub?: (commanderName: string) => void;
+  onOpenInForge?: (deck: Deck) => Promise<void> | void;
 }
 
 type GroupByMode = 'type' | 'cmc' | 'rarity';
@@ -71,7 +74,10 @@ export const DeckView: React.FC<DeckViewProps> = ({
   onUpdateDeck,
   onDeleteDeck,
   onOpenCommanderHub,
+  onOpenInForge,
 }) => {
+  const [confirmForgeOpen, setConfirmForgeOpen] = React.useState(false);
+  const [openingForge, setOpeningForge] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState<'cards' | 'analysis' | 'suggestions' | 'matches'>('cards');
   const [matchTick, setMatchTick] = React.useState(0);
   React.useEffect(() => {
@@ -572,6 +578,29 @@ export const DeckView: React.FC<DeckViewProps> = ({
                 >
                   <Compass className="w-3.5 h-3.5 text-sky-400" />
                   <span>Hub EDHREC</span>
+                </button>
+              )}
+
+              {onOpenInForge && (
+                <button
+                  onClick={() => {
+                    if (draftTotal(loadForgeDraft()) > 0) {
+                      setConfirmForgeOpen(true);
+                    } else {
+                      setOpeningForge(true);
+                      Promise.resolve(onOpenInForge(fullDeck)).finally(() => setOpeningForge(false));
+                    }
+                  }}
+                  disabled={openingForge}
+                  className="px-3 py-1.5 bg-accent-400/15 hover:bg-accent-400/25 text-accent-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-accent-400/35 transition-colors disabled:opacity-50"
+                  title="Carregar este deck no modo Forja de Deck"
+                >
+                  {openingForge ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-accent-300" />
+                  ) : (
+                    <Hammer className="w-3.5 h-3.5 text-accent-400" />
+                  )}
+                  <span>Abrir na Forja</span>
                 </button>
               )}
 
@@ -1176,6 +1205,51 @@ export const DeckView: React.FC<DeckViewProps> = ({
                   Não encontramos substitutas automáticas para esta carta neste formato.
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmForgeOpen && onOpenInForge && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => !openingForge && setConfirmForgeOpen(false)}
+        >
+          <div
+            className="w-full max-w-sm bg-zinc-900 border border-white/[0.12] rounded-2xl p-4 space-y-3 shadow-2xl"
+            onClick={e => e.stopPropagation()}
+          >
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <Hammer className="w-4 h-4 text-accent-400" />
+              Substituir rascunho atual?
+            </h3>
+            <p className="text-xs text-zinc-400">
+              O rascunho atual da Forja será substituído por <strong className="text-zinc-200">{deck.name}</strong>. Decks já salvos não são afetados.
+            </p>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={openingForge}
+                onClick={() => setConfirmForgeOpen(false)}
+                className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={openingForge}
+                onClick={() => {
+                  setOpeningForge(true);
+                  Promise.resolve(onOpenInForge(fullDeck)).finally(() => {
+                    setOpeningForge(false);
+                    setConfirmForgeOpen(false);
+                  });
+                }}
+                className="px-3 py-1.5 rounded-xl bg-accent-400 hover:bg-accent-300 text-xs font-bold text-zinc-950 inline-flex items-center gap-1.5"
+              >
+                {openingForge && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                Carregar na Forja
+              </button>
             </div>
           </div>
         </div>
