@@ -1,5 +1,10 @@
 # Changelog
 
+## 9.51 — 2026-12-19
+
+### Fixed
+- **Natural-language / rules-text search**: phrases containing rules-text context words (such as `"all lands are island"`, `"target creature"`, `"lands you control"`, etc.) are no longer misconverted into card-type filters (`t:land`, `t:creature`), so cards like *Stormtide Leviathan* appear in search results as expected.
+
 ## 9.50 — 2026-12-19
 
 ### Fixed

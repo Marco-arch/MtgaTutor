@@ -103,6 +103,10 @@ const PHRASES: Rule[] = [
 
 const NEG = /\b(n[aã]o|not|sem|exceto|except|menos|without|non)\s+(?:s[aã]o\s+|is\s+|are\s+|tem\s+|t[eê]m\s+|have\s+)?$/;
 
+/** Frases que claramente buscam texto de regras (ex.: "all lands are island", "target creature"), não tipo da carta. */
+const RULES_TEXT_CONTEXT =
+  /\b(all|each|every|target|whenever|when|other|another|you|your|opponent|opponents|control|controls|controlled|enter|enters|entered|die|dies|died|become|becomes|became|instead|unless|addition|gains?|loses?|deals?|prevent|exile|destroy|return|sacrifice|discard|mill|cada|todos|todas|alvo|sempre|quando|outro|outra|outros|outras|oponente|oponentes|controla|controlam|entra|entram|morre|morrem|torna|tornam|causa|causam|recebe|recebem)\b/i;
+
 function norm(s: string): string {
   return s.toLowerCase().replace(/[“”"']/g, ' ').replace(/[,.;!?]/g, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -115,6 +119,7 @@ export function looksLikeScryfallSyntax(q: string): boolean {
 export function translateNaturalQuery(input: string): NaturalQueryResult | null {
   const raw = (input || '').trim();
   if (!raw || looksLikeScryfallSyntax(raw)) return null;
+  if (RULES_TEXT_CONTEXT.test(raw)) return null;
   let text = ` ${norm(raw)} `;
   const clauses: string[] = [];
   const push = (c: string, negated: boolean) => {
