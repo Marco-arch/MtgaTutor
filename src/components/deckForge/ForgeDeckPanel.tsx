@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  ArrowUp,
   Download,
   Eraser,
   Minus,
@@ -138,8 +139,17 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
   const [deckView, setDeckView] = React.useState<'images' | 'list'>(() =>
     localStorage.getItem(DECK_VIEW_KEY) === 'list' ? 'list' : 'images'
   );
+  const [quickRemove, setQuickRemove] = React.useState(false);
+  const topRef = React.useRef<HTMLDivElement>(null);
+  const targetsRef = React.useRef<HTMLDivElement>(null);
+  const curveRef = React.useRef<HTMLDivElement>(null);
+  const landsRef = React.useRef<HTMLDivElement>(null);
+  const cardsRef = React.useRef<HTMLDivElement>(null);
+  const jumpTo = (ref: React.RefObject<HTMLDivElement | null>) =>
+    ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const changeDeckView = (v: 'images' | 'list') => {
     setDeckView(v);
+    if (v === 'list') setQuickRemove(false);
     localStorage.setItem(DECK_VIEW_KEY, v);
   };
   const total = draftTotal(draft);
@@ -167,7 +177,7 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
   const basicColors = BASIC_COLORS.filter((c) => (c === 'C' ? colors.length === 0 : colors.includes(c)));
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={topRef} className="flex flex-col gap-3 scroll-mt-4">
       {/* Comandante + nome */}
       <div className="flex items-start gap-3">
         {draft.commander ? (
@@ -237,26 +247,66 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
         </button>
       </div>
 
-      {/* Contador */}
-      <div>
-        <div className="flex items-baseline justify-between">
-          <span className="text-xs font-semibold text-zinc-400">Cartas</span>
-          <span className={`text-lg font-bold tabular-nums ${total === FORGE_DECK_SIZE ? 'text-emerald-400' : free < 0 ? 'text-red-400' : 'text-white'}`}>
+      {/* Contador fixo ao rolar o deck + atalhos de seção */}
+      <div className="sticky top-0 z-20 -mx-4 px-4 lg:-mx-3.5 lg:px-3.5 py-2 bg-surface/95 backdrop-blur-md border-b border-white/[0.07] space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-xs font-semibold text-zinc-400">Cartas</span>
+            <span
+              className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                total === FORGE_DECK_SIZE
+                  ? 'bg-emerald-500/15 text-emerald-300'
+                  : free < 0
+                    ? 'bg-red-500/15 text-red-300'
+                    : 'bg-white/[0.06] text-zinc-400'
+              }`}
+            >
+              {total === FORGE_DECK_SIZE ? 'No limite' : free < 0 ? `${-free} acima` : `Faltam ${free}`}
+            </span>
+          </div>
+          <span className={`text-lg font-bold tabular-nums leading-none ${total === FORGE_DECK_SIZE ? 'text-emerald-400' : free < 0 ? 'text-red-400' : 'text-white'}`}>
             {total}
             <span className="text-zinc-500 text-sm">/{FORGE_DECK_SIZE}</span>
           </span>
         </div>
-        {free < 0 && <p className="text-[11px] text-red-300 mb-1">{-free} carta(s) acima do limite: remova para fechar em {FORGE_DECK_SIZE}.</p>}
+        {free < 0 && <p className="text-[11px] text-red-300">{-free} carta(s) acima do limite: remova para fechar em {FORGE_DECK_SIZE}.</p>}
         <div className="h-1.5 rounded-full bg-zinc-800 overflow-hidden">
           <div
             className={`h-full transition-all ${total === FORGE_DECK_SIZE ? 'bg-emerald-400' : free < 0 ? 'bg-red-400' : 'bg-accent-400'}`}
             style={{ width: `${Math.min(100, (total / FORGE_DECK_SIZE) * 100)}%` }}
           />
         </div>
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pt-0.5">
+          <button
+            type="button"
+            onClick={() => jumpTo(topRef)}
+            className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/[0.04] hover:bg-white/[0.09] text-[10px] font-semibold text-zinc-400 hover:text-white"
+            title="Voltar ao topo do deck"
+          >
+            <ArrowUp className="w-2.5 h-2.5" /> Topo
+          </button>
+          {(
+            [
+              ['Metas', targetsRef],
+              ['Curva', curveRef],
+              ['Terrenos', landsRef],
+              ['Cartas', cardsRef],
+            ] as const
+          ).map(([label, ref]) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => jumpTo(ref)}
+              className="shrink-0 px-2 py-0.5 rounded-md bg-white/[0.04] hover:bg-accent-400/15 text-[10px] font-semibold text-zinc-400 hover:text-accent-200 transition-colors"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Metas por função */}
-      <div className="space-y-1.5">
+      <div ref={targetsRef} className="space-y-1.5 scroll-mt-28">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-zinc-400 inline-flex items-center gap-1">
             <Target className="w-3.5 h-3.5" /> Metas competitivas
@@ -300,7 +350,7 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
       </div>
 
       {/* Curva */}
-      <div>
+      <div ref={curveRef} className="scroll-mt-28">
         <div className="flex items-center justify-between text-xs mb-1">
           <span className="font-semibold text-zinc-400">Curva de mana</span>
           <span className="text-zinc-500 tabular-nums">média {avg.toFixed(2)}</span>
@@ -317,7 +367,7 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
       </div>
 
       {/* Terrenos */}
-      <div className="space-y-1.5">
+      <div ref={landsRef} className="space-y-1.5 scroll-mt-28">
         {draft.commander && (
           <div className="space-y-1">
             <LandToggle
@@ -418,31 +468,62 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
       )}
 
       {/* Cartas do deck */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
+      <div ref={cardsRef} className="space-y-2 scroll-mt-28">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Cartas</span>
-          <div className="flex p-0.5 rounded-lg bg-zinc-950/70 border border-white/[0.07]" role="group" aria-label="Visualização do deck">
-            {(
-              [
-                ['images', 'Imagens'],
-                ['list', 'Lista'],
-              ] as const
-            ).map(([id, label]) => (
+          <div className="flex items-center gap-1.5">
+            {deckView === 'images' && draft.cards.length > 0 && (
               <button
-                key={id}
                 type="button"
-                aria-pressed={deckView === id}
-                onClick={() => changeDeckView(id)}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors ${deckView === id ? 'bg-accent-400 text-zinc-950' : 'text-zinc-400 hover:text-white'}`}
+                aria-pressed={quickRemove}
+                onClick={() => setQuickRemove((v) => !v)}
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                  quickRemove
+                    ? 'bg-rose-500/20 border-rose-400/50 text-rose-200'
+                    : 'bg-zinc-950/70 border-white/[0.07] text-zinc-400 hover:text-rose-200'
+                }`}
+                title="Ativar remoção rápida com 1 toque na carta"
               >
-                {label}
+                <Trash2 className="w-3 h-3" /> Remover rápido
               </button>
-            ))}
+            )}
+            <div className="flex p-0.5 rounded-lg bg-zinc-950/70 border border-white/[0.07]" role="group" aria-label="Visualização do deck">
+              {(
+                [
+                  ['images', 'Imagens'],
+                  ['list', 'Lista'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={deckView === id}
+                  onClick={() => changeDeckView(id)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors ${deckView === id ? 'bg-accent-400 text-zinc-950' : 'text-zinc-400 hover:text-white'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
+        {quickRemove && deckView === 'images' && draft.cards.length > 0 && (
+          <p className="text-[11px] text-rose-200 bg-rose-500/10 border border-rose-400/25 rounded-lg px-2.5 py-1.5">
+            Modo remoção rápida ativo: toque em qualquer carta abaixo para remover do deck.
+          </p>
+        )}
+
         {deckView === 'images' && (
-          <ForgeDeckVisual draft={draft} ownedOf={ownedOf} onInspect={onInspectCard} onRemove={onRemoveCard} onSetBasic={onSetBasic} gridClassName="grid-cols-3 sm:grid-cols-4 lg:grid-cols-2" />
+          <ForgeDeckVisual
+            draft={draft}
+            ownedOf={ownedOf}
+            onInspect={onInspectCard}
+            onRemove={onRemoveCard}
+            onSetBasic={onSetBasic}
+            quickRemove={quickRemove}
+            gridClassName="grid-cols-3 sm:grid-cols-4 lg:grid-cols-2"
+          />
         )}
 
         {deckView === 'list' && groups.length === 0 && (
@@ -464,7 +545,7 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
                       </span>
                     </button>
                     <span className="text-[10px] text-zinc-500 tabular-nums">{c.cmc || 0}</span>
-                    <button type="button" onClick={() => onRemoveCard(c)} className="p-1 text-zinc-500 hover:text-rose-300" aria-label={`Remover ${c.name}`}>
+                    <button type="button" onClick={() => onRemoveCard(c)} className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-300 hover:bg-rose-500/15" aria-label={`Remover ${c.name}`}>
                       <Minus className="w-3.5 h-3.5" />
                     </button>
                   </li>

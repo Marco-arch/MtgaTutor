@@ -1,5 +1,12 @@
 # Changelog
 
+## 9.53 — 2026-12-19
+
+### Improved
+- **Deck Forge card removal**: replaced the small corner `X` button on visual deck tiles with a dedicated full-width **Remove** bar below each card image (and moved basic land `-`/`+` controls below the art) to prevent accidental card opens, plus a **Quick remove** 1-tap toggle in the deck cards header.
+- **Deck Forge sticky total & limit status**: pinned the card counter (`total/100`), progress bar, and limit badge (`At limit` / `X left` / `X over`) at the top of the deck panel while scrolling, and added the limit status badge to the collapsed mobile deck bar.
+- **Deck Forge smart scroll navigation**: added section quick-jump pills (`Top`, `Targets`, `Curve`, `Lands`, `Cards`) inside the deck panel and a floating scroll control bar (`Filters`, `Missing` when active, `Top`, and live `total/100` count on desktop) that appears when scrolling down the Forge catalog.
+
 ## 9.52 — 2026-12-19
 
 ### Fixed

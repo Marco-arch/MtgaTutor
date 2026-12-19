@@ -1,5 +1,5 @@
 import React from 'react';
-import { Crown, Minus, Plus, X } from 'lucide-react';
+import { Crown, Minus, Plus, Trash2 } from 'lucide-react';
 import type { LegalCard } from '../../services/deckLegality';
 import { createBasicLandCard } from '../../services/deckValidator';
 import { BASIC_COLORS, isLandCard, type BasicColor, type ForgeDraft } from '../../services/deckForge';
@@ -33,12 +33,14 @@ interface Props {
   onRemove: (card: LegalCard) => void;
   onSetBasic?: (color: BasicColor, count: number) => void;
   onAddCards?: () => void;
+  /** Quando ativo, tocar na carta remove direto sem precisar mirar no botão. */
+  quickRemove?: boolean;
   /** Colunas da grade de cartas de cada grupo. */
   gridClassName?: string;
 }
 
 /** Deck da Forja em imagens inteiras, uma grade por tipo de carta. */
-export const ForgeDeckVisual: React.FC<Props> = ({ draft, ownedOf, onInspect, onRemove, onSetBasic, onAddCards, gridClassName = 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6' }) => {
+export const ForgeDeckVisual: React.FC<Props> = ({ draft, ownedOf, onInspect, onRemove, onSetBasic, onAddCards, quickRemove = false, gridClassName = 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6' }) => {
   const sections = React.useMemo(() => {
     const byGroup = new Map<string, Tile[]>();
     const lands: Tile[] = [];
@@ -78,60 +80,80 @@ export const ForgeDeckVisual: React.FC<Props> = ({ draft, ownedOf, onInspect, on
               {s.label} <span className="text-zinc-500">({s.total})</span>
             </h3>
             <div className={`grid ${gridClassName} gap-2`}>
-              {s.tiles.map((t) => (
-                <div key={t.card.name} className="relative">
-                  <button
-                    type="button"
-                    onClick={() => onInspect(t.card)}
-                    className={`block w-full rounded-[4.5%/3.2%] overflow-hidden shadow-md ${
-                      s.id === 'commander' ? 'ring-2 ring-accent-400/70' : t.owned ? '' : 'ring-2 ring-rose-500/80'
+              {s.tiles.map((t) => {
+                const removable = s.id !== 'commander' && !t.basic;
+                const tapToRemove = quickRemove && removable;
+                return (
+                  <div
+                    key={t.card.name}
+                    className={`flex flex-col rounded-xl overflow-hidden bg-zinc-950/75 shadow-md ring-1 transition-all ${
+                      s.id === 'commander'
+                        ? 'ring-2 ring-accent-400/70'
+                        : tapToRemove
+                          ? 'ring-rose-500/60 hover:ring-rose-400'
+                          : t.owned
+                            ? 'ring-white/[0.08]'
+                            : 'ring-2 ring-rose-500/80'
                     }`}
-                    title={t.owned ? t.card.name : `${t.card.name}: precisa craftar`}
                   >
-                    <CardImage card={t.card} alt={t.card.name} version="normal" className="w-full aspect-[488/680] object-cover" />
-                  </button>
-                  {t.basic && onSetBasic ? (
-                    <div className="absolute bottom-1 right-1 flex items-center gap-0.5 rounded-full bg-zinc-950/95 border border-white/25 px-1 py-0.5 shadow">
-                      <button
-                        type="button"
-                        onClick={() => onSetBasic(t.basic!, Math.max(0, t.count - 1))}
-                        className="w-5 h-5 inline-flex items-center justify-center rounded-full text-zinc-200 hover:text-rose-300"
-                        aria-label={`Tirar ${t.card.name}`}
-                      >
-                        <Minus className="w-3 h-3" />
-                      </button>
-                      <span className="text-[11px] font-bold text-white tabular-nums px-0.5">{t.count}</span>
-                      <button
-                        type="button"
-                        onClick={() => onSetBasic(t.basic!, Math.min(99, t.count + 1))}
-                        className="w-5 h-5 inline-flex items-center justify-center rounded-full text-zinc-200 hover:text-emerald-300"
-                        aria-label={`Pôr ${t.card.name}`}
-                      >
-                        <Plus className="w-3 h-3" />
-                      </button>
-                    </div>
-                  ) : (
-                    t.count > 1 && (
-                      <span className="absolute bottom-[4%] right-[4%] px-1.5 rounded bg-zinc-950/90 border border-white/20 text-[11px] font-bold text-white tabular-nums pointer-events-none">
-                        ×{t.count}
-                      </span>
-                    )
-                  )}
-                  {!t.owned && (
-                    <span className="absolute bottom-[4%] left-[4%] px-1 rounded bg-rose-600/90 text-[9px] font-bold text-white pointer-events-none">Craftar</span>
-                  )}
-                  {s.id !== 'commander' && !t.basic && (
                     <button
                       type="button"
-                      onClick={() => onRemove(t.card)}
-                      className="absolute bottom-1 right-1 w-6 h-6 inline-flex items-center justify-center rounded-full bg-zinc-900 border border-white/25 text-zinc-300 hover:text-rose-300 shadow"
-                      aria-label={`Remover ${t.card.name}`}
+                      onClick={() => (tapToRemove ? onRemove(t.card) : onInspect(t.card))}
+                      className="relative block w-full overflow-hidden"
+                      title={tapToRemove ? `Remover ${t.card.name}` : t.owned ? t.card.name : `${t.card.name}: precisa craftar`}
+                      aria-label={tapToRemove ? `Remover ${t.card.name}` : `Ver ${t.card.name}`}
                     >
-                      <X className="w-3 h-3" />
+                      <CardImage card={t.card} alt={t.card.name} version="normal" className="w-full aspect-[488/680] object-cover" />
+                      {!t.owned && (
+                        <span className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-rose-600/95 text-[9px] font-bold text-white pointer-events-none shadow">
+                          Craftar
+                        </span>
+                      )}
+                      {!t.basic && t.count > 1 && (
+                        <span className="absolute bottom-1.5 right-1.5 px-1.5 rounded bg-zinc-950/90 border border-white/20 text-[11px] font-bold text-white tabular-nums pointer-events-none">
+                          ×{t.count}
+                        </span>
+                      )}
+                      {tapToRemove && (
+                        <span className="absolute top-1.5 right-1.5 p-1 rounded-full bg-rose-600/95 text-white shadow pointer-events-none">
+                          <Trash2 className="w-3 h-3" />
+                        </span>
+                      )}
                     </button>
-                  )}
-                </div>
-              ))}
+                    {t.basic && onSetBasic && (
+                      <div className="flex items-center justify-between gap-1 bg-zinc-900/95 border-t border-white/[0.07] px-1.5 py-1">
+                        <button
+                          type="button"
+                          onClick={() => onSetBasic(t.basic!, Math.max(0, t.count - 1))}
+                          className="w-6 h-6 inline-flex items-center justify-center rounded-md bg-white/[0.05] hover:bg-rose-500/20 text-zinc-200 hover:text-rose-200"
+                          aria-label={`Tirar ${t.card.name}`}
+                        >
+                          <Minus className="w-3 h-3" />
+                        </button>
+                        <span className="text-xs font-bold text-white tabular-nums">{t.count}</span>
+                        <button
+                          type="button"
+                          onClick={() => onSetBasic(t.basic!, Math.min(99, t.count + 1))}
+                          className="w-6 h-6 inline-flex items-center justify-center rounded-md bg-white/[0.05] hover:bg-emerald-500/20 text-zinc-200 hover:text-emerald-200"
+                          aria-label={`Pôr ${t.card.name}`}
+                        >
+                          <Plus className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
+                    {removable && (
+                      <button
+                        type="button"
+                        onClick={() => onRemove(t.card)}
+                        className="w-full py-1.5 px-2 inline-flex items-center justify-center gap-1 bg-zinc-900/95 hover:bg-rose-500/20 text-[11px] font-semibold text-zinc-300 hover:text-rose-200 border-t border-white/[0.07] transition-colors"
+                        aria-label={`Remover ${t.card.name}`}
+                      >
+                        <Trash2 className="w-3 h-3" /> Remover
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </section>
         ))}

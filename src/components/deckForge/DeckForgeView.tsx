@@ -319,18 +319,69 @@ function anyMatches<T extends string>(card: LegalCard, value: string, test: (c: 
   return list.length === 0 || list.some((v) => test(card, v));
 }
 
-/** Botão fixo para voltar ao topo da página da Forja. */
-const ScrollTopButton: React.FC = () => (
-  <button
-    type="button"
-    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-    aria-label="Voltar ao topo"
-    title="Voltar ao topo"
-    className="fixed z-30 right-3 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] md:bottom-20 lg:bottom-6 lg:right-6 p-3 rounded-full bg-zinc-900/95 backdrop-blur-md border border-accent-500/40 text-accent-300 hover:text-white hover:bg-accent-600 shadow-[0_8px_24px_rgba(0,0,0,0.6)] transition-colors"
-  >
-    <ArrowUp className="w-5 h-5" />
-  </button>
-);
+/** Controles flutuantes de scroll da Forja (aparecem após rolar a página). */
+const ForgeScrollControls: React.FC<{
+  total?: number;
+  onJumpFilters?: () => void;
+  onJumpCraft?: () => void;
+}> = ({ total, onJumpFilters, onJumpCraft }) => {
+  const [visible, setVisible] = React.useState(false);
+  React.useEffect(() => {
+    const onScroll = () => setVisible(window.scrollY > 240);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  if (!visible) return null;
+  const free = total !== undefined ? FORGE_DECK_SIZE - total : 0;
+  return (
+    <div className="fixed z-30 right-3 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] md:bottom-20 lg:bottom-6 lg:right-6 flex items-center gap-1.5 px-2 py-1.5 rounded-full bg-zinc-900/95 backdrop-blur-md border border-accent-500/40 shadow-[0_8px_28px_rgba(0,0,0,0.65)]">
+      {total !== undefined && (
+        <span
+          className={`hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold tabular-nums ${
+            total === FORGE_DECK_SIZE
+              ? 'bg-emerald-500/15 text-emerald-300'
+              : free < 0
+                ? 'bg-red-500/15 text-red-300'
+                : 'bg-white/[0.06] text-accent-200'
+          }`}
+          title={total === FORGE_DECK_SIZE ? 'Deck no limite' : free < 0 ? `${-free} acima do limite` : `Faltam ${free}`}
+        >
+          {total}/{FORGE_DECK_SIZE}
+        </span>
+      )}
+      {onJumpFilters && (
+        <button
+          type="button"
+          onClick={onJumpFilters}
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
+          title="Ir para busca e filtros"
+        >
+          <Search className="w-3.5 h-3.5 text-accent-300" /> Filtros
+        </button>
+      )}
+      {onJumpCraft && (
+        <button
+          type="button"
+          onClick={onJumpCraft}
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-rose-200 hover:bg-rose-500/20 transition-colors"
+          title="Ir para cartas que você não tem"
+        >
+          <Hammer className="w-3.5 h-3.5" /> Não tenho
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        aria-label="Voltar ao topo"
+        title="Voltar ao topo"
+        className="p-1.5 rounded-full bg-accent-400/15 text-accent-300 hover:text-white hover:bg-accent-600 transition-colors"
+      >
+        <ArrowUp className="w-4 h-4" />
+      </button>
+    </div>
+  );
+};
 
 function toFilterEntry(card: LegalCard, owned = 0, hasOtag?: (otag: string) => boolean): LocalCardEntry {
   return {
@@ -811,6 +862,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
   }, [craftKey, craft.key, loadCraftPage]);
 
   const craftRef = React.useRef<HTMLDivElement>(null);
+  const filtersRef = React.useRef<HTMLDivElement>(null);
   const craftSentinel = React.useRef<HTMLDivElement>(null);
   const craftMore = React.useRef<() => void>(() => {});
   craftMore.current = () => {
@@ -1008,7 +1060,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
   if (showPicker) {
     return (
       <div className="space-y-4">
-        <ScrollTopButton />
+        <ForgeScrollControls />
         <ForgeHeader
           tagProgress={tagProgress}
           unresolved={pool.unresolved}
@@ -1136,10 +1188,17 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
   // ---------------- montagem ----------------
   const activeDef = mechanic ? MECHANICS_BY_ID[mechanic] : null;
   const total = draftTotal(draft);
+  const free = FORGE_DECK_SIZE - total;
 
   return (
     <div className="space-y-4">
-      <ScrollTopButton />
+      {!panelOpen && (
+        <ForgeScrollControls
+          total={total}
+          onJumpFilters={() => filtersRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          onJumpCraft={craftKey ? () => craftRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : undefined}
+        />
+      )}
       <ForgeHeader
         tagProgress={tagProgress}
         unresolved={pool.unresolved}
@@ -1208,7 +1267,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
           </div>
 
           {/* Filtros */}
-          <div className="bg-surface border border-white/[0.07] rounded-2xl p-3 space-y-2.5">
+          <div ref={filtersRef} className="bg-surface border border-white/[0.07] rounded-2xl p-3 space-y-2.5 scroll-mt-4">
             <div className="relative">
               <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -1327,7 +1386,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
         </div>
 
         {/* Painel desktop */}
-        <aside className="hidden lg:block sticky top-4 bg-surface border border-white/[0.07] rounded-2xl p-3.5 max-h-[calc(100vh-2rem)] overflow-y-auto">
+        <aside className="hidden lg:block sticky top-4 bg-surface border border-white/[0.07] rounded-2xl p-3.5 max-h-[calc(100vh-2rem)] overflow-y-auto scroll-smooth">
           {panel()}
         </aside>
       </div>
@@ -1347,8 +1406,13 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
             <span className="block text-[11px] text-zinc-400">Ver deck e metas</span>
           </span>
         </span>
-        <span className={`text-base font-bold tabular-nums ${total === FORGE_DECK_SIZE ? 'text-emerald-400' : total > FORGE_DECK_SIZE ? 'text-red-400' : 'text-accent-300'}`}>
-          {total}/{FORGE_DECK_SIZE}
+        <span className="text-right shrink-0">
+          <span className={`block text-base font-bold tabular-nums leading-tight ${total === FORGE_DECK_SIZE ? 'text-emerald-400' : total > FORGE_DECK_SIZE ? 'text-red-400' : 'text-accent-300'}`}>
+            {total}/{FORGE_DECK_SIZE}
+          </span>
+          <span className={`block text-[10px] font-semibold leading-tight ${total === FORGE_DECK_SIZE ? 'text-emerald-300' : free < 0 ? 'text-red-300' : 'text-zinc-400'}`}>
+            {total === FORGE_DECK_SIZE ? 'No limite' : free < 0 ? `${-free} acima` : `Faltam ${free}`}
+          </span>
         </span>
       </button>
       {panelOpen &&
@@ -1358,7 +1422,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
             onClick={() => setPanelOpen(false)}
           >
             <div
-              className="bg-surface border-t border-white/[0.08] rounded-t-2xl p-4 h-[94vh] overflow-y-auto overscroll-contain touch-pan-y pb-[calc(1rem+env(safe-area-inset-bottom))]"
+              className="bg-surface border-t border-white/[0.08] rounded-t-2xl p-4 h-[94vh] overflow-y-auto scroll-smooth overscroll-contain touch-pan-y pb-[calc(1rem+env(safe-area-inset-bottom))]"
               onClick={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
             >
