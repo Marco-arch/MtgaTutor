@@ -194,8 +194,8 @@ export const DeckView: React.FC<DeckViewProps> = ({
     return deck.cards.reduce((sum, c) => sum + c.count, 0);
   }, [deck.cards]);
 
-  const commanderCard = deck.commander || deck.cards.find(c => c.section === 'commander')?.card;
-  const heroCard = commanderCard || deck.cards[0]?.card;
+  const commanderCard = fullDeck.commander || fullDeck.cards.find(c => c.section === 'commander')?.card;
+  const heroCard = commanderCard || fullDeck.cards[0]?.card;
   const bannerArt = heroCard?.image_uris?.art_crop;
 
   const deckColors = React.useMemo(() => {
@@ -278,7 +278,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
       const categorized: Record<string, DeckCard[]> = {};
       order.forEach(t => (categorized[t] = []));
 
-      deck.cards.forEach(c => {
+      fullDeck.cards.forEach(c => {
         if (c.section === 'commander') {
           categorized['Commander'].push(c);
           return;
@@ -309,7 +309,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
       });
     } else if (groupBy === 'cmc') {
       const byCmc: Record<string, DeckCard[]> = {};
-      deck.cards.forEach(c => {
+      fullDeck.cards.forEach(c => {
         const isLand = (c.card.type_line || '').toLowerCase().includes('land');
         const key = isLand ? 'Terrenos' : `Custo ${c.card.cmc >= 7 ? '7+' : c.card.cmc}`;
         if (!byCmc[key]) byCmc[key] = [];
@@ -347,7 +347,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
         Comuns: [],
       };
 
-      deck.cards.forEach(c => {
+      fullDeck.cards.forEach(c => {
         const isBasic = (c.card.type_line || '').toLowerCase().includes('basic');
         if (isBasic) {
           if (!byRarity['Terrenos Básicos']) byRarity['Terrenos Básicos'] = [];
@@ -373,7 +373,7 @@ export const DeckView: React.FC<DeckViewProps> = ({
     }
 
     return groups;
-  }, [deck.cards, groupBy]);
+  }, [fullDeck.cards, groupBy]);
 
   return (
     <div className="space-y-4">

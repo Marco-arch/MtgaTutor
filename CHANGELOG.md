@@ -1,5 +1,13 @@
 # Changelog
 
+## 9.50 — 2026-12-19
+
+### Fixed
+- **Card image loading performance across all modules**:
+  - `offlineDb`: `getOfflineImageUrl` now caches the set of stored image keys in memory (`getAllKeys()` once) and reads matching records in a single parallel IndexedDB transaction instead of 4 sequential transactions per card.
+  - `CardImage`: prioritizes `card.image_uris` / Scryfall CDN URLs before falling back to `/cards/arena/:id`, eliminating sequential 100ms-per-card API delays on synced Arena decks.
+  - `DeckView`: renders `fullDeck.cards` and `fullDeck.commander` so enriched cards use their batched CDN URLs immediately.
+
 ## 9.49 — 2026-12-19
 
 ### Fixed

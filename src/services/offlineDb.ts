@@ -50,6 +50,30 @@ const STORE_API_CACHE = 'api_cache';
 let dbPromise: Promise<IDBDatabase> | null = null;
 const blobUrlMemoryCache = new Map<string, string>();
 const inFlightImageCache = new Set<string>();
+let knownImageKeys: Set<string> | null = null;
+let knownImageKeysPromise: Promise<Set<string>> | null = null;
+
+async function getKnownImageKeys(db: IDBDatabase): Promise<Set<string>> {
+  if (knownImageKeys) return knownImageKeys;
+  if (knownImageKeysPromise) return knownImageKeysPromise;
+  knownImageKeysPromise = new Promise<Set<string>>((resolve) => {
+    try {
+      const tx = db.transaction(STORE_IMAGES, 'readonly');
+      const req = tx.objectStore(STORE_IMAGES).getAllKeys();
+      req.onsuccess = () => {
+        const set = new Set<string>(Array.isArray(req.result) ? req.result.map(String) : []);
+        knownImageKeys = set;
+        resolve(set);
+      };
+      req.onerror = () => resolve(new Set<string>());
+    } catch {
+      resolve(new Set<string>());
+    }
+  }).finally(() => {
+    knownImageKeysPromise = null;
+  });
+  return knownImageKeysPromise;
+}
 
 function openOfflineDb(): Promise<IDBDatabase> {
   if (typeof indexedDB === 'undefined') {
@@ -576,7 +600,10 @@ async function downloadImagesBulk(
     await new Promise<void>((resolve) => {
       const tx = db.transaction(STORE_IMAGES, 'readwrite');
       const st = tx.objectStore(STORE_IMAGES);
-      for (const rec of batch) st.put(rec);
+      for (const rec of batch) {
+        st.put(rec);
+        knownImageKeys?.add(rec.key);
+      }
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
       tx.onabort = () => resolve();
@@ -762,18 +789,35 @@ export async function getOfflineImageUrl(keys: string[]): Promise<string | null>
     const mem = blobUrlMemoryCache.get(k);
     if (mem) return mem;
   }
+  if (!keys.length) return null;
   try {
     const db = await openOfflineDb();
-    for (const k of keys) {
-      const rec = await new Promise<StoredImageRecord | undefined>((resolve) => {
-        const tx = db.transaction(STORE_IMAGES, 'readonly');
-        const req = tx.objectStore(STORE_IMAGES).get(k);
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => resolve(undefined);
+    const known = await getKnownImageKeys(db);
+    const candidates = keys.filter((k) => known.has(k));
+    if (!candidates.length) return null;
+
+    const records = await new Promise<(StoredImageRecord | undefined)[]>((resolve) => {
+      const tx = db.transaction(STORE_IMAGES, 'readonly');
+      const st = tx.objectStore(STORE_IMAGES);
+      const out: (StoredImageRecord | undefined)[] = new Array(candidates.length);
+      let done = 0;
+      candidates.forEach((k, idx) => {
+        const req = st.get(k);
+        req.onsuccess = () => {
+          out[idx] = req.result as StoredImageRecord | undefined;
+          if (++done === candidates.length) resolve(out);
+        };
+        req.onerror = () => {
+          if (++done === candidates.length) resolve(out);
+        };
       });
+    });
+
+    for (let i = 0; i < candidates.length; i++) {
+      const rec = records[i];
       if (rec?.blob && (isFreshImage(rec) || isDeviceOffline())) {
         const objUrl = URL.createObjectURL(rec.blob);
-        blobUrlMemoryCache.set(k, objUrl);
+        blobUrlMemoryCache.set(candidates[i], objUrl);
         return objUrl;
       }
     }
@@ -814,6 +858,7 @@ export async function cacheImageUrlOffline(key: string, imageUrl: string): Promi
       tx.onerror = () => resolve();
     });
 
+    knownImageKeys?.add(key);
     blobUrlMemoryCache.set(key, URL.createObjectURL(blob));
     return true;
   } catch {
@@ -1023,6 +1068,7 @@ export async function clearOfflineData(): Promise<void> {
     }
   }
   blobUrlMemoryCache.clear();
+  knownImageKeys = null;
   try {
     const db = await openOfflineDb();
     await new Promise<void>((resolve) => {

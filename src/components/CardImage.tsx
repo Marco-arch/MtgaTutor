@@ -56,11 +56,6 @@ function buildImageCandidates({
 
   add(src);
 
-  // Prioritize exact MTGA printing by arena_id when available
-  if (card?.arena_id && Number(card.arena_id) > 0) {
-    add(`https://api.scryfall.com/cards/arena/${card.arena_id}?format=image&version=${scryVer}`);
-  }
-
   if (card) {
     if (version === 'art_crop') {
       add(card.image_uris?.art_crop);
@@ -81,6 +76,11 @@ function buildImageCandidates({
 
   if (resolvedId && UUID_REGEX.test(resolvedId)) {
     add(scryfallCdnUrlFromId(resolvedId, scryVer));
+  }
+
+  // Fallback to exact MTGA printing by arena_id when CDN URLs are not yet on the card object
+  if (card?.arena_id && Number(card.arena_id) > 0) {
+    add(`https://api.scryfall.com/cards/arena/${card.arena_id}?format=image&version=${scryVer}`);
   }
 
   if (card?.set && card?.collector_number && card.set.toUpperCase() !== 'MTGA') {
