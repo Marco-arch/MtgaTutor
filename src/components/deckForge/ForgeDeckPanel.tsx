@@ -140,13 +140,21 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
     localStorage.getItem(DECK_VIEW_KEY) === 'list' ? 'list' : 'images'
   );
   const [quickRemove, setQuickRemove] = React.useState(false);
+  const [showFloatingCount, setShowFloatingCount] = React.useState(false);
   const topRef = React.useRef<HTMLDivElement>(null);
-  const targetsRef = React.useRef<HTMLDivElement>(null);
-  const curveRef = React.useRef<HTMLDivElement>(null);
-  const landsRef = React.useRef<HTMLDivElement>(null);
-  const cardsRef = React.useRef<HTMLDivElement>(null);
-  const jumpTo = (ref: React.RefObject<HTMLDivElement | null>) =>
-    ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const counterRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    const el = counterRef.current;
+    if (!el) return;
+    const root = el.closest('.overflow-y-auto');
+    const obs = new IntersectionObserver(
+      ([entry]) => setShowFloatingCount(!entry.isIntersecting),
+      { root, threshold: 0.1 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
   const changeDeckView = (v: 'images' | 'list') => {
     setDeckView(v);
     if (v === 'list') setQuickRemove(false);
@@ -247,66 +255,26 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
         </button>
       </div>
 
-      {/* Contador fixo ao rolar o deck + atalhos de seção */}
-      <div className="sticky top-0 z-20 -mx-4 px-4 lg:-mx-3.5 lg:px-3.5 py-2 bg-surface/95 backdrop-blur-md border-b border-white/[0.07] space-y-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xs font-semibold text-zinc-400">Cartas</span>
-            <span
-              className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
-                total === FORGE_DECK_SIZE
-                  ? 'bg-emerald-500/15 text-emerald-300'
-                  : free < 0
-                    ? 'bg-red-500/15 text-red-300'
-                    : 'bg-white/[0.06] text-zinc-400'
-              }`}
-            >
-              {total === FORGE_DECK_SIZE ? 'No limite' : free < 0 ? `${-free} acima` : `Faltam ${free}`}
-            </span>
-          </div>
-          <span className={`text-lg font-bold tabular-nums leading-none ${total === FORGE_DECK_SIZE ? 'text-emerald-400' : free < 0 ? 'text-red-400' : 'text-white'}`}>
+      {/* Contador */}
+      <div ref={counterRef}>
+        <div className="flex items-baseline justify-between">
+          <span className="text-xs font-semibold text-zinc-400">Cartas</span>
+          <span className={`text-lg font-bold tabular-nums ${total === FORGE_DECK_SIZE ? 'text-emerald-400' : free < 0 ? 'text-red-400' : 'text-white'}`}>
             {total}
             <span className="text-zinc-500 text-sm">/{FORGE_DECK_SIZE}</span>
           </span>
         </div>
-        {free < 0 && <p className="text-[11px] text-red-300">{-free} carta(s) acima do limite: remova para fechar em {FORGE_DECK_SIZE}.</p>}
+        {free < 0 && <p className="text-[11px] text-red-300 mb-1">{-free} carta(s) acima do limite: remova para fechar em {FORGE_DECK_SIZE}.</p>}
         <div className="h-1.5 rounded-full bg-zinc-800 overflow-hidden">
           <div
             className={`h-full transition-all ${total === FORGE_DECK_SIZE ? 'bg-emerald-400' : free < 0 ? 'bg-red-400' : 'bg-accent-400'}`}
             style={{ width: `${Math.min(100, (total / FORGE_DECK_SIZE) * 100)}%` }}
           />
         </div>
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pt-0.5">
-          <button
-            type="button"
-            onClick={() => jumpTo(topRef)}
-            className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/[0.04] hover:bg-white/[0.09] text-[10px] font-semibold text-zinc-400 hover:text-white"
-            title="Voltar ao topo do deck"
-          >
-            <ArrowUp className="w-2.5 h-2.5" /> Topo
-          </button>
-          {(
-            [
-              ['Metas', targetsRef],
-              ['Curva', curveRef],
-              ['Terrenos', landsRef],
-              ['Cartas', cardsRef],
-            ] as const
-          ).map(([label, ref]) => (
-            <button
-              key={label}
-              type="button"
-              onClick={() => jumpTo(ref)}
-              className="shrink-0 px-2 py-0.5 rounded-md bg-white/[0.04] hover:bg-accent-400/15 text-[10px] font-semibold text-zinc-400 hover:text-accent-200 transition-colors"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* Metas por função */}
-      <div ref={targetsRef} className="space-y-1.5 scroll-mt-28">
+      <div className="space-y-1.5">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-zinc-400 inline-flex items-center gap-1">
             <Target className="w-3.5 h-3.5" /> Metas competitivas
@@ -350,7 +318,7 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
       </div>
 
       {/* Curva */}
-      <div ref={curveRef} className="scroll-mt-28">
+      <div>
         <div className="flex items-center justify-between text-xs mb-1">
           <span className="font-semibold text-zinc-400">Curva de mana</span>
           <span className="text-zinc-500 tabular-nums">média {avg.toFixed(2)}</span>
@@ -367,7 +335,7 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
       </div>
 
       {/* Terrenos */}
-      <div ref={landsRef} className="space-y-1.5 scroll-mt-28">
+      <div className="space-y-1.5">
         {draft.commander && (
           <div className="space-y-1">
             <LandToggle
@@ -468,7 +436,7 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
       )}
 
       {/* Cartas do deck */}
-      <div ref={cardsRef} className="space-y-2 scroll-mt-28">
+      <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Cartas</span>
           <div className="flex items-center gap-1.5">
@@ -555,6 +523,30 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
           </div>
         ))}
       </div>
+
+      {showFloatingCount && (
+        <div className="sticky bottom-2 z-20 self-center inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-950/90 backdrop-blur-md border border-white/15 shadow-[0_8px_24px_rgba(0,0,0,0.7)]">
+          <span className={`text-xs font-bold tabular-nums ${total === FORGE_DECK_SIZE ? 'text-emerald-400' : free < 0 ? 'text-red-400' : 'text-white'}`}>
+            {total}/{FORGE_DECK_SIZE}
+          </span>
+          <span
+            className={`text-[11px] font-semibold ${
+              total === FORGE_DECK_SIZE ? 'text-emerald-300' : free < 0 ? 'text-red-300' : 'text-zinc-400'
+            }`}
+          >
+            {total === FORGE_DECK_SIZE ? 'No limite' : free < 0 ? `${-free} acima` : `Faltam ${free}`}
+          </span>
+          <button
+            type="button"
+            onClick={() => topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="p-1 rounded-full bg-white/[0.08] hover:bg-accent-400/25 text-zinc-300 hover:text-white transition-colors"
+            aria-label="Voltar ao topo do deck"
+            title="Voltar ao topo do deck"
+          >
+            <ArrowUp className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,5 +1,10 @@
 # Changelog
 
+## 9.56 — 2026-12-19
+
+### Improved
+- **Deck Forge deck panel counter**: replaced the sticky top bar in the deck panel with a compact floating pill (`total/100` + limit status + back-to-top button) at the bottom of the panel that only appears when you scroll past the main counter, keeping the top of the panel clean and unobstructed.
+
 ## 9.55 — 2026-12-19
 
 ### Fixed
