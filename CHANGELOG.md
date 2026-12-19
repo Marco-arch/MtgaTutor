@@ -5,6 +5,16 @@
 ### Improved
 - **Deck Forge deck panel counter**: replaced the sticky top bar in the deck panel with a compact floating pill (`total/100` + limit status + back-to-top button) at the bottom of the panel that only appears when you scroll past the main counter, keeping the top of the panel clean and unobstructed.
 
+## 9.57 — 2026-12-19
+
+### Added
+- **Deck Forge full analysis & optimization suite**:
+  - **Smart Trim (`Cortar p/ 100` / `Trim to 100`)**: when a Forge draft exceeds 100 cards, a prominent trim button opens `DeckOptimizerModal` (`trim_brawl`) to suggest cuts by role, mana curve, mechanic tags, card locks, and EDHREC benchmarks, applying the cuts directly to the active Forge draft.
+  - **Improve Deck (`Melhorar` / `Improve`)**: opens `DeckOptimizerModal` (`improve_deck`) directly inside Deck Forge to replace missing or weak cards with owned alternatives from your collection.
+  - **Full Deck Analysis (`Analisar` / `Analyze`)**: opens the complete `DeckAnalysis` modal (mana curve, mana base, combos, synergy clusters, legality audit, and upgrade path) for the active Forge draft, with 1-click card additions back into the draft.
+  - **Playtest (`Playtest`)**: opens `PlaytestModal` (Bo1 opening hand & turn simulator) directly from Deck Forge.
+  - **Single-card Swap (`Trocar`)**: added a swap button on list items in `ForgeDeckPanel` and wired `onFindSubstitutions` inside `CardDetailModal` to find similar cards in the same role and color identity (prioritizing owned cards).
+
 ## 9.55 — 2026-12-19
 
 ### Fixed

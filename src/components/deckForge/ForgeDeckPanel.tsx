@@ -1,6 +1,9 @@
 import React from 'react';
 import {
+  ArrowLeftRight,
   ArrowUp,
+  BarChart3,
+  Dice6,
   Download,
   Eraser,
   Minus,
@@ -8,6 +11,7 @@ import {
   Plus,
   Repeat2,
   Save,
+  Scissors,
   Sparkles,
   Target,
   Trash2,
@@ -82,6 +86,7 @@ interface ForgeDeckPanelProps {
   onSelectMechanic: (id: MechanicId) => void;
   onRename: (name: string) => void;
   onRemoveCard: (card: LegalCard) => void;
+  onSwapCard?: (card: LegalCard) => void;
   onInspectCard: (card: LegalCard) => void;
   onChangeCommander: () => void;
   onSetBasic: (color: BasicColor, count: number) => void;
@@ -89,6 +94,10 @@ interface ForgeDeckPanelProps {
   onSetAutoLands: (on: boolean) => void;
   onSetKeepLandCount: (on: boolean) => void;
   onSuggest: () => void;
+  onTrim?: () => void;
+  onImprove?: () => void;
+  onAnalyze?: () => void;
+  onPlaytest?: () => void;
   onSave: () => void;
   onExport: () => void;
   onClear: () => void;
@@ -124,6 +133,7 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
   onSelectMechanic,
   onRename,
   onRemoveCard,
+  onSwapCard,
   onInspectCard,
   onChangeCommander,
   onSetBasic,
@@ -131,6 +141,10 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
   onSetAutoLands,
   onSetKeepLandCount,
   onSuggest,
+  onTrim,
+  onImprove,
+  onAnalyze,
+  onPlaytest,
   onSave,
   onExport,
   onClear,
@@ -255,6 +269,48 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
         </button>
       </div>
 
+      {/* Análise, Melhorar & Playtest */}
+      {(onAnalyze || onImprove || onPlaytest) && (
+        <div className="flex gap-1.5">
+          {onAnalyze && (
+            <button
+              type="button"
+              onClick={onAnalyze}
+              disabled={!draft.commander || total === 0}
+              className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-xl bg-zinc-900/90 border border-white/[0.08] hover:border-accent-400/40 text-zinc-200 text-[11px] font-semibold disabled:opacity-40 transition-colors"
+              title="Análise completa do deck (curva, mana, combos, sinergias e validação)"
+            >
+              <BarChart3 className="w-3.5 h-3.5 text-accent-400 shrink-0" />
+              <span>Analisar</span>
+            </button>
+          )}
+          {onImprove && (
+            <button
+              type="button"
+              onClick={onImprove}
+              disabled={!draft.commander || draft.cards.length === 0}
+              className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 text-emerald-300 text-[11px] font-semibold disabled:opacity-40 transition-colors"
+              title="Substituir cartas que faltam ou fracas por alternativas da sua coleção"
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span>Melhorar</span>
+            </button>
+          )}
+          {onPlaytest && (
+            <button
+              type="button"
+              onClick={onPlaytest}
+              disabled={!draft.commander || total < 7}
+              className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-xl bg-zinc-900/90 border border-white/[0.08] hover:border-accent-400/40 text-zinc-200 text-[11px] font-semibold disabled:opacity-40 transition-colors"
+              title="Simulador de mão inicial e turnos (Bo1)"
+            >
+              <Dice6 className="w-3.5 h-3.5 text-accent-400 shrink-0" />
+              <span>Playtest</span>
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Contador */}
       <div ref={counterRef}>
         <div className="flex items-baseline justify-between">
@@ -264,7 +320,24 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
             <span className="text-zinc-500 text-sm">/{FORGE_DECK_SIZE}</span>
           </span>
         </div>
-        {free < 0 && <p className="text-[11px] text-red-300 mb-1">{-free} carta(s) acima do limite: remova para fechar em {FORGE_DECK_SIZE}.</p>}
+        {free < 0 && (
+          <div className="flex items-center justify-between gap-2 mb-1.5 mt-0.5">
+            <p className="text-[11px] text-red-300 leading-snug">
+              {-free} carta(s) acima do limite: remova para fechar em {FORGE_DECK_SIZE}.
+            </p>
+            {onTrim && draft.commander && (
+              <button
+                type="button"
+                onClick={onTrim}
+                className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent-400 hover:bg-accent-300 text-zinc-950 text-[11px] font-bold transition-colors"
+                title="Sugerir cortes inteligentes por função, curva e sinergia"
+              >
+                <Scissors className="w-3.5 h-3.5" />
+                <span>Cortar p/ {FORGE_DECK_SIZE}</span>
+              </button>
+            )}
+          </div>
+        )}
         <div className="h-1.5 rounded-full bg-zinc-800 overflow-hidden">
           <div
             className={`h-full transition-all ${total === FORGE_DECK_SIZE ? 'bg-emerald-400' : free < 0 ? 'bg-red-400' : 'bg-accent-400'}`}
@@ -513,6 +586,17 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
                       </span>
                     </button>
                     <span className="text-[10px] text-zinc-500 tabular-nums">{c.cmc || 0}</span>
+                    {onSwapCard && (
+                      <button
+                        type="button"
+                        onClick={() => onSwapCard(c)}
+                        className="p-1.5 rounded-lg text-zinc-400 hover:text-accent-300 hover:bg-accent-500/15"
+                        aria-label={`Trocar ${c.name}`}
+                        title="Substituir por alternativa similar"
+                      >
+                        <ArrowLeftRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     <button type="button" onClick={() => onRemoveCard(c)} className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-300 hover:bg-rose-500/15" aria-label={`Remover ${c.name}`}>
                       <Minus className="w-3.5 h-3.5" />
                     </button>

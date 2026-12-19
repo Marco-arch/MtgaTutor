@@ -3,9 +3,11 @@ import { createPortal } from 'react-dom';
 import { useModalScrollLock } from '../../hooks/useModalScrollLock';
 import {
   ArrowDownAZ,
+  ArrowLeftRight,
   ArrowUp,
   ArrowUpNarrowWide,
   Ban,
+  BarChart3,
   BookOpen,
   Bomb,
   Check,
@@ -71,6 +73,7 @@ import {
   buildDeckFromDraft,
   canAddToDraft,
   commanderColors,
+  draftFromDeck,
   draftHas,
   draftTotal,
   emptyDraft,
@@ -84,7 +87,11 @@ import {
 } from '../../services/deckForge';
 import { CardImage } from '../CardImage';
 import { CardDetailModal } from '../CardDetailModal';
+import { DeckAnalysis } from '../DeckAnalysis';
+import { DeckOptimizerModal } from '../DeckOptimizerModal';
 import { ExportModal } from '../ExportModal';
+import { PlaytestModal } from '../PlaytestModal';
+import { findSimilarCardSubstitutions, type CardSubstitutionSuggestion } from '../../services/cardSubstitutions';
 import { ManaIcon, ManaSymbols } from '../ManaSymbols';
 import { CustomSelect, parseMulti, type SelectOption } from '../CustomSelect';
 import { MTGA_CARD_TYPES } from '../MtgaTypeIcons';
@@ -522,6 +529,61 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
   const update = (fn: (d: ForgeDraft) => ForgeDraft) =>
     setDraft((d) => applyLandRules({ ...fn(d), updatedAt: Date.now() }));
 
+  // ---------------- análise, trim, substituições e playtest ----------------
+  const [optimizerMode, setOptimizerMode] = React.useState<'trim_brawl' | 'improve_deck' | null>(null);
+  const [showAnalysis, setShowAnalysis] = React.useState(false);
+  const [showPlaytest, setShowPlaytest] = React.useState(false);
+  const [swapTarget, setSwapTarget] = React.useState<LegalCard | null>(null);
+  const [swapSuggestions, setSwapSuggestions] = React.useState<CardSubstitutionSuggestion[]>([]);
+  const [loadingSwap, setLoadingSwap] = React.useState(false);
+
+  useModalScrollLock(showAnalysis);
+
+  const forgeDeck = React.useMemo(
+    () => (optimizerMode || showAnalysis || showPlaytest || swapTarget ? buildDeckFromDraft(draft) : null),
+    [draft, optimizerMode, showAnalysis, showPlaytest, swapTarget]
+  );
+
+  const applyUpdatedDeckToDraft = (updated: Deck, preserveLandRules: boolean) => {
+    const { draft: next } = draftFromDeck(updated);
+    update((prev) => ({
+      ...next,
+      name: prev.name,
+      autoLands: preserveLandRules ? prev.autoLands : false,
+      keepLandCount: preserveLandRules ? prev.keepLandCount : true,
+    }));
+    setToast(preserveLandRules ? 'Substituições aplicadas ao rascunho' : 'Cortes aplicados ao rascunho');
+  };
+
+  const openSwapForCard = (card: LegalCard) => {
+    setSwapTarget(card);
+    setSwapSuggestions([]);
+    setLoadingSwap(true);
+    findSimilarCardSubstitutions(card, buildDeckFromDraft(draft), collection)
+      .then((res) => setSwapSuggestions(res))
+      .catch(() => setSwapSuggestions([]))
+      .finally(() => setLoadingSwap(false));
+  };
+
+  const handleReplaceCard = (replacement: Card) => {
+    if (!swapTarget) return;
+    const oldKey = poolKey(swapTarget.name);
+    const rep = replacement as LegalCard;
+    if (draftHas(draft, rep)) {
+      setToast(`${replacement.name} já está no deck`);
+      return;
+    }
+    update((d) => {
+      const idx = d.cards.findIndex((c) => poolKey(c.name) === oldKey);
+      if (idx === -1) return d;
+      const cards = [...d.cards];
+      cards[idx] = rep;
+      return { ...d, cards };
+    });
+    setToast(`Trocado: ${swapTarget.name.split(' // ')[0]} → ${replacement.name.split(' // ')[0]}`);
+    setSwapTarget(null);
+  };
+
   /** Texto do que saiu dos básicos entre dois estados (ex.: "1 Floresta"). */
   const basicsDropped = (before: ForgeDraft, after: ForgeDraft) =>
     (Object.keys(before.basics) as (keyof ForgeDraft['basics'])[])
@@ -958,6 +1020,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
       }}
       onRename={(name) => update((d) => ({ ...d, name }))}
       onRemoveCard={removeCard}
+      onSwapCard={openSwapForCard}
       onInspectCard={setInspected}
       onChangeCommander={() => {
         setPickingCommander(true);
@@ -976,6 +1039,10 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
         setToast('Básicos redistribuídos');
       }}
       onSuggest={openSuggestions}
+      onTrim={() => setOptimizerMode('trim_brawl')}
+      onImprove={() => setOptimizerMode('improve_deck')}
+      onAnalyze={() => setShowAnalysis(true)}
+      onPlaytest={() => setShowPlaytest(true)}
       onSave={() => {
         const deck = buildDeckFromDraft(draft);
         if (draftTotal(draft) !== FORGE_DECK_SIZE) {
@@ -1549,6 +1616,14 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
                 countInDeck={countInDeck}
                 onAddCard={draft.commander && poolKey(inspected.name) !== poolKey(draft.commander.name) ? (c) => addCard(c as LegalCard) : undefined}
                 onRemoveCard={canRemove ? (c) => removeCard(c as LegalCard) : undefined}
+                onFindSubstitutions={
+                  draft.commander && draftHas(draft, inspected) && poolKey(inspected.name) !== poolKey(draft.commander.name)
+                    ? (c) => {
+                        setInspected(null);
+                        openSwapForCard(c as LegalCard);
+                      }
+                    : undefined
+                }
               />
             </div>,
             document.body
@@ -1564,6 +1639,171 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
         )}
 
       {loadDeckModal}
+
+      {optimizerMode &&
+        forgeDeck &&
+        createPortal(
+          <div className="relative z-[55]">
+            <DeckOptimizerModal
+              deck={forgeDeck}
+              collection={collection}
+              mode={optimizerMode}
+              onClose={() => setOptimizerMode(null)}
+              onSaveDeck={(updated) => applyUpdatedDeckToDraft(updated, optimizerMode === 'improve_deck')}
+            />
+          </div>,
+          document.body
+        )}
+
+      {showAnalysis &&
+        forgeDeck &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[55] flex items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4"
+            onClick={() => setShowAnalysis(false)}
+          >
+            <div
+              className="bg-surface border border-white/[0.1] rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <BarChart3 className="w-4 h-4 text-accent-400 shrink-0" />
+                  <h3 className="text-sm font-bold text-white truncate">
+                    Análise do Deck — {forgeDeck.name}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAnalysis(false)}
+                  className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800"
+                  aria-label="Fechar análise"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-3 sm:p-5">
+                <DeckAnalysis
+                  deck={forgeDeck}
+                  collection={collection}
+                  onAddCard={(c) => addCard(c as LegalCard)}
+                />
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {showPlaytest &&
+        forgeDeck &&
+        createPortal(
+          <div className="relative z-[55]">
+            <PlaytestModal
+              deck={forgeDeck}
+              onClose={() => setShowPlaytest(false)}
+              onSelectCard={(card) => setInspected(card as LegalCard)}
+            />
+          </div>,
+          document.body
+        )}
+
+      {swapTarget &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[55] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+            onClick={() => setSwapTarget(null)}
+          >
+            <div
+              className="bg-surface border border-white/[0.1] rounded-2xl w-full max-w-lg max-h-[85vh] overflow-hidden flex flex-col shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between">
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                    <ArrowLeftRight className="w-4 h-4 text-accent-400 shrink-0" />
+                    <span className="truncate">Substituir: {swapTarget.name}</span>
+                  </h3>
+                  <p className="text-[11px] text-zinc-400 mt-0.5">
+                    Cartas parecidas na mesma função e identidade de cor (priorizando seu acervo)
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSwapTarget(null)}
+                  className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800"
+                  aria-label="Fechar"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-4 overflow-y-auto space-y-2.5">
+                {loadingSwap ? (
+                  <div className="py-10 flex flex-col items-center justify-center gap-2 text-zinc-400 text-xs">
+                    <Loader2 className="w-5 h-5 animate-spin text-accent-400" />
+                    <span>Analisando função da carta e buscando substitutas no Arena...</span>
+                  </div>
+                ) : swapSuggestions.length > 0 ? (
+                  swapSuggestions.map((sug) => {
+                    const img = sug.card.image_uris?.small || sug.card.image_uris?.normal;
+                    return (
+                      <div
+                        key={sug.card.id}
+                        className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-zinc-900/70 border border-white/[0.07] hover:border-accent-500/40 transition-colors"
+                      >
+                        <div
+                          className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer"
+                          onClick={() => setInspected(sug.card as LegalCard)}
+                        >
+                          <div className="w-10 h-14 rounded overflow-hidden bg-zinc-950 shrink-0">
+                            <CardImage
+                              card={sug.card}
+                              src={img}
+                              alt={sug.card.name}
+                              version="normal"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs font-bold text-white truncate">
+                                {sug.card.name}
+                              </span>
+                              <ManaSymbols manaCost={sug.card.mana_cost} size="sm" />
+                            </div>
+                            <span className="text-[11px] text-zinc-400 block truncate mt-0.5">
+                              {sug.card.type_line}
+                            </span>
+                            <span
+                              className={`inline-block mt-1 px-1.5 py-0.5 rounded text-[11px] font-semibold ${
+                                sug.ownedCount > 0
+                                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                                  : 'bg-accent-500/15 text-accent-300 border border-accent-500/30'
+                              }`}
+                            >
+                              {sug.reason}
+                            </span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleReplaceCard(sug.card)}
+                          className="px-3 py-1.5 bg-accent-400 hover:bg-accent-300 text-zinc-950 rounded-lg text-xs font-semibold shrink-0 transition-colors"
+                        >
+                          Trocar
+                        </button>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="py-8 text-center text-xs text-zinc-400">
+                    Não encontramos substitutas automáticas para esta carta neste formato.
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {toast &&
         createPortal(
