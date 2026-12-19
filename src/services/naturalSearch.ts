@@ -167,6 +167,13 @@ export function translateNaturalQuery(input: string): NaturalQueryResult | null 
   }
   if (colors.length) clauses.unshift(`c:${colors.join('')}`);
   if (!clauses.length) return null;
+  // Uma única palavra de tipo/tribo (ex.: "planeswalker", "dragon") sem outros filtros:
+  // busca também no texto de regras (o:), não só no tipo (t:), para não esconder cartas que citam o termo.
+  if (clauses.length === 1 && !ignored.length && /^t:[a-z]+$/.test(clauses[0])) {
+    const term = clauses[0].slice(2);
+    if (norm(raw) === term) return null;
+    return { query: `(t:${term} OR o:${term})`, ignored };
+  }
   return { query: clauses.join(' '), ignored };
 }
 

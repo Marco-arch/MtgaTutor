@@ -1,5 +1,10 @@
 # Changelog
 
+## 9.52 — 2026-12-19
+
+### Fixed
+- **Deck Forge standalone type/tribe search**: typing a single type or tribe word (such as `planeswalker`, `dragon`, `artifact`) now searches both card type and rules text (`o:` / full-text match) instead of restricting to `t:...` only, so cards that reference planeswalkers or other types in their rules text also appear. Use `t:planeswalker` or the **Card type** filter for type-only, and `o:planeswalker` for text-only.
+
 ## 9.51 — 2026-12-19
 
 ### Fixed
