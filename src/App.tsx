@@ -12,6 +12,8 @@ import {
   searchMoxfieldDecks,
   fetchFullMoxfieldDeck,
   searchMoxfieldCardId,
+  moxfieldCooldownRemainingMs,
+  MOXFIELD_STALE_NOTICE,
   type MoxfieldDeckSummary,
 } from './services/moxfieldSearch';
 import {
@@ -56,6 +58,13 @@ import { DeckGuidesView } from './components/DeckGuidesView';
 import { CommanderHubView } from './components/CommanderHubView';
 import { LoreView } from './components/LoreView';
 import { SidebarNav, type AppTabId } from './components/SidebarNav';
+import { consumeLangSwitchTab, rememberActiveTab } from './i18n/lang';
+
+const RESTORABLE_TABS = new Set<AppTabId>([
+  'explore', 'my_decks', 'cards', 'favorites', 'collection', 'recommend', 'deck_guides',
+  'commanders_hub', 'deck_forge', 'lore', 'wildcard_planner', 'account_dashboard',
+  'life_counter', 'syntax', 'sync_offline', 'support',
+]);
 import { DeckForgeView } from './components/deckForge/DeckForgeView';
 import { loadDeckIntoStoredDraft } from './services/deckForge';
 import { loadCollectionPool } from './services/collectionCardPool';
@@ -72,7 +81,14 @@ export function App() {
   const [showSetImpact, setShowSetImpact] = React.useState(false);
   const [activeDeck, setActiveDeck] = React.useState<Deck | null>(null);
 
-  const [activeTab, setActiveTab] = React.useState<AppTabId>('explore');
+  // Ao trocar o idioma o app recarrega: volta para a mesma aba em vez do Explorar.
+  const [activeTab, setActiveTab] = React.useState<AppTabId>(() => {
+    const restored = consumeLangSwitchTab();
+    return restored && RESTORABLE_TABS.has(restored as AppTabId) ? (restored as AppTabId) : 'explore';
+  });
+  React.useEffect(() => {
+    rememberActiveTab(activeTab);
+  }, [activeTab]);
   const [hubSeedCommander, setHubSeedCommander] = React.useState<string | null>(null);
   const [loreSeedPlaneswalker, setLoreSeedPlaneswalker] = React.useState<string | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
@@ -106,6 +122,11 @@ export function App() {
   const [isLoadingMore, setIsLoadingMore] = React.useState(false);
   const [moxfieldError, setMoxfieldError] = React.useState<string | null>(null);
   const [moxfieldFallbackNotice, setMoxfieldFallbackNotice] = React.useState<string | null>(null);
+  // Resultado salvo no aparelho, mostrado porque o Moxfield limitou as buscas (429).
+  const [moxfieldStale, setMoxfieldStale] = React.useState(false);
+  // Segundos até a próxima tentativa automática após um 429 (null = sem tentativa agendada).
+  const [moxfieldRetryIn, setMoxfieldRetryIn] = React.useState<number | null>(null);
+  const moxfieldAutoRetriesRef = React.useRef(0);
   const [loadingDeckId, setLoadingDeckId] = React.useState<string | null>(null);
 
   // Collection & modals
@@ -379,8 +400,10 @@ export function App() {
         setIsLoadingMoxfield(true);
         setMoxfieldDecks([]);
         setMoxfieldFallbackNotice(null);
+        setMoxfieldStale(false);
       }
       setMoxfieldError(null);
+      setMoxfieldRetryIn(null);
 
       try {
         const baseTerm =
@@ -431,11 +454,24 @@ export function App() {
         setHasMore(res.hasMore);
         if (!append) {
           setMoxfieldFallbackNotice(res.fallbackNotice || null);
+          setMoxfieldStale(Boolean(res.stale));
+        }
+        // Resultado salvo: tenta buscar o atual quando a pausa do Moxfield acabar.
+        if (res.stale && !append && moxfieldAutoRetriesRef.current < 3) {
+          moxfieldAutoRetriesRef.current++;
+          setMoxfieldRetryIn(Math.ceil(Math.max(moxfieldCooldownRemainingMs(), 30_000) / 1000));
+        } else if (!res.stale) {
+          moxfieldAutoRetriesRef.current = 0;
         }
       } catch (err: any) {
         if (reqId !== latestRequestRef.current) return;
         if (!append) {
           setMoxfieldError(err?.message || 'Erro ao carregar decks do Moxfield.');
+          setMoxfieldStale(false);
+          if (err?.status === 429 && moxfieldAutoRetriesRef.current < 3) {
+            moxfieldAutoRetriesRef.current++;
+            setMoxfieldRetryIn(Math.ceil(Math.max(moxfieldCooldownRemainingMs(), 30_000) / 1000));
+          }
         }
       } finally {
         if (reqId === latestRequestRef.current) {
@@ -462,6 +498,18 @@ export function App() {
       arenaOnly,
     ]
   );
+
+  // Contagem regressiva da nova tentativa automática após um 429.
+  React.useEffect(() => {
+    if (moxfieldRetryIn === null || activeTab !== 'explore') return;
+    if (moxfieldRetryIn <= 0) {
+      setMoxfieldRetryIn(null);
+      fetchExplore(1, false);
+      return;
+    }
+    const t = setTimeout(() => setMoxfieldRetryIn((s) => (s === null ? null : s - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [moxfieldRetryIn, activeTab, fetchExplore]);
 
   React.useEffect(() => {
     if (activeTab !== 'explore') return;
@@ -945,11 +993,17 @@ export function App() {
               ) : moxfieldError ? (
                 <div className="p-6 bg-zinc-900/40 border border-white/[0.06] rounded-xl text-center space-y-2.5">
                   <p className="text-xs text-red-300">{moxfieldError}</p>
+                  {moxfieldRetryIn !== null && (
+                    <p className="text-[11px] text-zinc-400 tabular-nums">{`Nova tentativa em ${moxfieldRetryIn}s`}</p>
+                  )}
                   <button
-                    onClick={() => fetchExplore(1, false)}
+                    onClick={() => {
+                      moxfieldAutoRetriesRef.current = 0;
+                      fetchExplore(1, false);
+                    }}
                     className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-white rounded-lg text-xs font-medium"
                   >
-                    Tentar novamente
+                    Tentar agora
                   </button>
                 </div>
               ) : effectiveCriteria.craftableOnly && !collection ? (
@@ -990,6 +1044,15 @@ export function App() {
                       <span className="text-[11px] font-semibold text-accent-300 shrink-0">
                         {filteredMoxfieldDecks.length} craftáveis
                       </span>
+                    </div>
+                  )}
+
+                  {moxfieldStale && (
+                    <div className="px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-400/25 text-xs text-amber-200 space-y-0.5">
+                      <p>{MOXFIELD_STALE_NOTICE}</p>
+                      {moxfieldRetryIn !== null && (
+                        <p className="text-[11px] text-amber-300/80 tabular-nums">{`Atualizando em ${moxfieldRetryIn}s`}</p>
+                      )}
                     </div>
                   )}
 

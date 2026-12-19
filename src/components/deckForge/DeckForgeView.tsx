@@ -1650,6 +1650,7 @@ export const DeckForgeView: React.FC<DeckForgeViewProps> = ({ collection, onOpen
               mode={optimizerMode}
               onClose={() => setOptimizerMode(null)}
               onSaveDeck={(updated) => applyUpdatedDeckToDraft(updated, optimizerMode === 'improve_deck')}
+              applyTarget="draft"
             />
           </div>,
           document.body

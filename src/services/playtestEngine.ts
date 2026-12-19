@@ -49,6 +49,53 @@ export function isFrontFaceLand(card: Card): boolean {
   return frontType.includes('land');
 }
 
+function frontOracle(card: Card): string {
+  return (card.card_faces?.[0]?.oracle_text || card.oracle_text || '').toLowerCase();
+}
+
+const BASIC_TYPES = ['plains', 'island', 'swamp', 'mountain', 'forest'];
+
+/**
+ * Se um terreno entra virado, pelo texto da carta e pelo que já está em jogo (Brawl 1x1).
+ * Cobre os ciclos comuns do Arena: terrenos sempre virados, "unless you control two or more
+ * other lands", fastlands, checklands, "unless you control a legendary creature" e afins.
+ * Shocklands e similares (pagar vida) entram desvirados: assume que o jogador paga.
+ */
+export function landEntersTapped(card: Card, state: PlaytestState): boolean {
+  const text = frontOracle(card);
+  const m = text.match(/enters(?: the battlefield)? tapped(?:\s+unless ([^.]*))?/);
+  if (!m) return false;
+  if (/pay \d+ life/.test(text)) return false;
+  const cond = (m[1] || '').trim();
+  if (!cond) return true;
+
+  const lands = state.battlefieldLands;
+  const typeLines = lands.map((l) => (l.card.type_line || '').toLowerCase());
+  const nums: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, a: 1, an: 1 };
+
+  let r = cond.match(/control (\w+) or more other lands/);
+  if (r) return lands.length < (nums[r[1]] ?? 2);
+  r = cond.match(/control (\w+) or fewer other lands/);
+  if (r) return lands.length > (nums[r[1]] ?? 2);
+  r = cond.match(/control (\w+) or more basic lands/);
+  if (r) return typeLines.filter((t) => t.includes('basic')).length < (nums[r[1]] ?? 2);
+  if (/legendary creature/.test(cond)) {
+    return !state.battlefieldPermanents.some((p) => /legendary.*creature/i.test(p.card.type_line || ''));
+  }
+  if (/opponents/.test(cond)) return true; // Brawl no Arena é 1x1
+  const types = BASIC_TYPES.filter((t) => cond.includes(t));
+  if (types.length > 0 && /control/.test(cond)) {
+    return !typeLines.some((t) => types.some((ty) => t.includes(ty)));
+  }
+  if (types.length > 0 && /reveal/.test(cond)) {
+    return !state.hand.some(
+      (h) => h.card !== card && types.some((ty) => (h.card.type_line || '').toLowerCase().includes(ty))
+    );
+  }
+  // Condição que o simulador não sabe avaliar: favorece o jogador.
+  return false;
+}
+
 export function isPermanentCard(card: Card): boolean {
   const frontType = (card.type_line || '').split('//')[0].toLowerCase();
   return (
@@ -282,10 +329,11 @@ export function playCardFromHand(
   const nextHand = state.hand.filter((c) => c.uid !== uid);
 
   if (asLand) {
+    const tapped = !forceAsLand && landEntersTapped(cardInst.card, state);
     const moved: PlaytestCardInstance = {
       ...cardInst,
       zone: 'battlefieldLands',
-      tapped: false,
+      tapped,
     };
     const nextDrops = Math.max(0, state.landDropsRemaining - 1);
     return {
@@ -293,7 +341,10 @@ export function playCardFromHand(
       hand: nextHand,
       battlefieldLands: [...state.battlefieldLands, moved],
       landDropsRemaining: nextDrops,
-      log: appendLog(state.log, `Baixou terreno: ${cardInst.card.name}.`),
+      log: appendLog(
+        state.log,
+        tapped ? `Baixou terreno virado: ${cardInst.card.name}.` : `Baixou terreno: ${cardInst.card.name}.`
+      ),
     };
   }
 

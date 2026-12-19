@@ -101,7 +101,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <Dice6 className="w-5 h-5 text-accent-400 shrink-0" />
-              <h2 className="text-sm sm:text-base font-bold text-white truncate">
+              <h2 className="text-sm sm:text-base font-bold text-white leading-tight">
                 Playtest Turno a Turno (Goldfish)
               </h2>
               <span className="px-2 py-0.5 rounded-full bg-accent-600/20 border border-accent-500/40 text-accent-300 text-[11px] font-bold">
@@ -391,7 +391,7 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
             {state.commandZone.length > 0 && (
               <div className="lg:col-span-3 p-3 rounded-xl bg-accent-950/20 border border-accent-700/30 space-y-2">
-                <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-accent-300">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 text-[11px] font-bold uppercase tracking-wider text-accent-300">
                   <span className="flex items-center gap-1">
                     <Crown className="w-3.5 h-3.5" />
                     Zona de Comando
@@ -440,9 +440,9 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
                 state.commandZone.length > 0 ? 'lg:col-span-9' : 'lg:col-span-12'
               } p-3 rounded-xl bg-neutral-950/50 border border-neutral-800 space-y-2`}
             >
-              <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
                 <span>Campo de Batalha — Permanentes ({state.battlefieldPermanents.length})</span>
-                <span className="text-[11px] font-normal text-neutral-500">
+                <span className="text-[11px] font-normal normal-case tracking-normal text-neutral-500">
                   Toque na carta para virar/desvirar • Toque em "Ações" para mover/marcadores
                 </span>
               </div>
@@ -569,9 +569,9 @@ export const PlaytestModal: React.FC<PlaytestModalProps> = ({ deck, onClose, onS
 
           {/* Battlefield Lands */}
           <div className="p-3 rounded-xl bg-emerald-950/15 border border-emerald-800/30 space-y-2">
-            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
               <span>Terrenos ({state.battlefieldLands.length})</span>
-              <span className="text-[11px] font-normal text-emerald-400/80">
+              <span className="text-[11px] font-normal normal-case tracking-normal text-emerald-400/80">
                 Toque no terreno para virar/desvirar mana
               </span>
             </div>

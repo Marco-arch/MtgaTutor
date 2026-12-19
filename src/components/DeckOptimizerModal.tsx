@@ -25,6 +25,8 @@ interface DeckOptimizerModalProps {
   mode: 'trim_brawl' | 'improve_deck';
   onClose: () => void;
   onSaveDeck: (updated: Deck) => void;
+  /** 'draft': o resultado vai para um rascunho (Forja), não grava o deck salvo. */
+  applyTarget?: 'deck' | 'draft';
 }
 
 interface UpgradeSuggestion {
@@ -39,6 +41,7 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
   mode,
   onClose,
   onSaveDeck,
+  applyTarget = 'deck',
 }) => {
   useModalScrollLock(true);
   const [ownedOnly, setOwnedOnly] = useState<boolean>(Boolean(collection));
@@ -347,7 +350,7 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
 
   return (
     <div onClick={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4 touch-none">
-      <div onClick={e => e.stopPropagation()} className="bg-surface border border-white/[0.1] rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden overscroll-contain touch-pan-y">
+      <div onClick={e => e.stopPropagation()} className="bg-surface border border-white/[0.1] rounded-2xl w-full max-w-2xl h-[85vh] sm:h-auto max-h-[85vh] flex flex-col shadow-2xl overflow-hidden overscroll-contain touch-pan-y">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.08]">
           <div className="flex items-center gap-2.5">
@@ -732,11 +735,13 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
           {mode === 'trim_brawl' ? (
             <button
               onClick={handleApplyBrawlTrim}
-              disabled={!trimReady}
+              disabled={!trimReady || !brawlTrim}
               className="px-4 py-2 rounded-xl text-xs font-bold bg-accent-400 hover:bg-accent-300 disabled:opacity-40 text-zinc-950 flex items-center gap-1.5 transition-colors"
             >
               <Save className="w-3.5 h-3.5" />
-              <span>Aplicar e Salvar ({brawlTrim?.target ?? 100} cartas)</span>
+              <span>
+                {applyTarget === 'draft' ? 'Aplicar ao rascunho' : 'Aplicar e Salvar'} ({brawlTrim?.target ?? 100} cartas)
+              </span>
             </button>
           ) : (
             <button
@@ -745,7 +750,7 @@ export const DeckOptimizerModal: React.FC<DeckOptimizerModalProps> = ({
               className="px-4 py-2 rounded-xl text-xs font-bold bg-accent-400 hover:bg-accent-300 disabled:opacity-40 text-zinc-950 flex items-center gap-1.5 transition-colors"
             >
               <Save className="w-3.5 h-3.5" />
-              <span>Salvar Deck Otimizado</span>
+              <span>{applyTarget === 'draft' ? 'Aplicar trocas ao rascunho' : 'Salvar Deck Otimizado'}</span>
             </button>
           )}
         </div>

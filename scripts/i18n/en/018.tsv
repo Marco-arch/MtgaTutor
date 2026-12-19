@@ -1,0 +1,19 @@
+!Moxfield limitou temporariamente as buscas (429). Tentando de novo automaticamente.	Moxfield temporarily rate-limited searches (429). Retrying automatically.
+!Moxfield limitou as buscas: mostrando os últimos resultados salvos no aparelho.	Moxfield rate-limited searches: showing the last results saved on this device.
+!Nova tentativa em {0}s	Retrying in {0}s
+!Atualizando em {0}s	Refreshing in {0}s
+!Tentar agora	Retry now
+!Aplicar ao rascunho	Apply to draft
+!Aplicar trocas ao rascunho	Apply swaps to draft
+!Baixou terreno virado: {0}.	Played land tapped: {0}.
+!«{0}» carregado na Forja	“{0}” loaded into the Forge
+!«{0}» carregado ({1} cópias repetidas removidas no modo singleton)	“{0}” loaded ({1} duplicate copies removed for singleton)
+!Trocado: {0} → {1}	Swapped: {0} → {1}
+!{0} já está no deck	{0} is already in the deck
+!{0} entrou; saiu {1}	{0} added; {1} removed
+!{0} entrou; saiu 1 {1}	{0} added; 1 {1} removed
+!{0} carta(s) acima do limite: remova para fechar em {1}.	{0} card(s) over the limit: remove to get to {1}.
+!Trocar {0}	Swap {0}
+!Quantidade de {0}	{0} count
+!Substituir:	Replace:
+!Carregar um deck seu, do Moxfield, do catálogo Meta ou colar uma lista	Load one of your decks, from Moxfield, the Meta catalog, or paste a list

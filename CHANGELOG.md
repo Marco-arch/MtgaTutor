@@ -1,9 +1,17 @@
 # Changelog
 
-## 9.56 — 2026-12-19
+## 9.58 — 2026-12-19
 
 ### Improved
-- **Deck Forge deck panel counter**: replaced the sticky top bar in the deck panel with a compact floating pill (`total/100` + limit status + back-to-top button) at the bottom of the panel that only appears when you scroll past the main counter, keeping the top of the panel clean and unobstructed.
+- **Explore and Moxfield rate limits (HTTP 429)**: when one endpoint is rate-limited, the app now tries the other proxies instead of giving up. The last good result list is kept on the device and shown with a notice when Moxfield is limiting searches, and the app retries automatically with a countdown (a "Retry now" button is still available). The background craftability scan now pauses while the main list loads or during the 429 cooldown, and retries the limited batch instead of skipping it.
+- **Changing the language keeps the current screen**: the reload after switching PT/EN now reopens the same tab instead of going back to Explore.
+
+### Fixed
+- **Playtest lands that enter tapped**: tapped lands (gainlands, triomes, "unless you control two or more other lands", fastlands, checklands, battlebond lands in 1v1) now enter tapped and no longer count as available mana on the turn they are played; shocklands are assumed to be paid.
+- **Deck Forge trim/improve buttons**: inside the Forge the buttons now say "Apply to draft" (they never touched the saved deck), the trim button stays disabled until the cuts are ready, and the modal keeps a fixed height on phones so the button no longer moves while it loads.
+- **Mobile layout**: the language menu no longer goes off the left edge of the screen, basic land names in the Forge panel are no longer truncated, and the Playtest title and zone headers no longer get squeezed.
+- **English translation**: added missing strings for Forge toasts, the over-limit warning, the swap dialog and the load-deck button.
+- Changelog order of 9.56 and 9.57.
 
 ## 9.57 — 2026-12-19
 
@@ -14,6 +22,11 @@
   - **Full Deck Analysis (`Analisar` / `Analyze`)**: opens the complete `DeckAnalysis` modal (mana curve, mana base, combos, synergy clusters, legality audit, and upgrade path) for the active Forge draft, with 1-click card additions back into the draft.
   - **Playtest (`Playtest`)**: opens `PlaytestModal` (Bo1 opening hand & turn simulator) directly from Deck Forge.
   - **Single-card Swap (`Trocar`)**: added a swap button on list items in `ForgeDeckPanel` and wired `onFindSubstitutions` inside `CardDetailModal` to find similar cards in the same role and color identity (prioritizing owned cards).
+
+## 9.56 — 2026-12-19
+
+### Improved
+- **Deck Forge deck panel counter**: replaced the sticky top bar in the deck panel with a compact floating pill (`total/100` + limit status + back-to-top button) at the bottom of the panel that only appears when you scroll past the main counter, keeping the top of the panel clean and unobstructed.
 
 ## 9.55 — 2026-12-19
 

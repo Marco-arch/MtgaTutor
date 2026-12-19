@@ -82,7 +82,7 @@ export const LanguageMenu: React.FC = () => {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full mt-2 w-44 p-1.5 rounded-2xl bg-zinc-950 border border-white/10 shadow-2xl z-50"
+          className="absolute left-1/2 -translate-x-1/2 sm:left-auto sm:right-0 sm:translate-x-0 top-full mt-2 w-44 p-1.5 rounded-2xl bg-zinc-950 border border-white/10 shadow-2xl z-50"
         >
           <p className="px-2.5 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
             Language / Idioma

@@ -11,6 +11,66 @@ const SCRYFALL_CMD_CACHE = new Map<string, string[]>();
 const FULL_DECK_CACHE = new Map<string, Deck>();
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
+// ---------------- limite de requisições (HTTP 429) ----------------
+// Um 429 do Moxfield costuma durar ~30 s. Durante esse tempo a varredura de custo em segundo
+// plano fica parada, para sobrar cota para a lista principal do Explorar.
+const RATE_LIMIT_COOLDOWN_MS = 30_000;
+let moxfieldCooldownUntil = 0;
+let listRequestsInFlight = 0;
+
+function registerMoxfieldRateLimit(): void {
+  moxfieldCooldownUntil = Date.now() + RATE_LIMIT_COOLDOWN_MS;
+}
+
+/** Milissegundos restantes da pausa após um 429 (0 = liberado). */
+export function moxfieldCooldownRemainingMs(): number {
+  return Math.max(0, moxfieldCooldownUntil - Date.now());
+}
+
+/** Verdadeiro enquanto a lista principal carrega ou o Moxfield pediu pausa: tarefas de fundo esperam. */
+export function shouldBackgroundMoxfieldWait(): boolean {
+  return listRequestsInFlight > 0 || moxfieldCooldownRemainingMs() > 0;
+}
+
+// Última página boa de cada busca fica guardada no aparelho: se o Moxfield limitar, mostramos ela.
+const STALE_STORE_KEY = 'mtgatutor_moxfield_pages_v1';
+const STALE_MAX_ENTRIES = 6;
+const STALE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+type PageData = { decks: MoxfieldDeckSummary[]; totalResults: number; totalPages: number };
+let staleServed = false;
+
+function readStaleStore(): Record<string, { ts: number; data: PageData }> {
+  try {
+    return JSON.parse(localStorage.getItem(STALE_STORE_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
+function saveStalePage(url: string, data: PageData): void {
+  try {
+    const store = readStaleStore();
+    store[url] = { ts: Date.now(), data };
+    const entries = Object.entries(store)
+      .sort((a, b) => b[1].ts - a[1].ts)
+      .slice(0, STALE_MAX_ENTRIES);
+    localStorage.setItem(STALE_STORE_KEY, JSON.stringify(Object.fromEntries(entries)));
+  } catch {
+    // armazenamento cheio: segue sem cache persistente
+  }
+}
+
+function loadStalePage(url: string): PageData | null {
+  const hit = readStaleStore()[url];
+  if (!hit || Date.now() - hit.ts > STALE_MAX_AGE_MS) return null;
+  return hit.data;
+}
+
+export const MOXFIELD_RATE_LIMIT_MESSAGE =
+  'Moxfield limitou temporariamente as buscas (429). Tentando de novo automaticamente.';
+export const MOXFIELD_STALE_NOTICE =
+  'Moxfield limitou as buscas: mostrando os últimos resultados salvos no aparelho.';
+
 export function getCachedMoxfieldDeck(publicId: string): Deck | undefined {
   return FULL_DECK_CACHE.get(publicId);
 }
@@ -261,6 +321,8 @@ export interface MoxfieldSearchResponse {
   totalResults: number;
   hasMore: boolean;
   fallbackNotice?: string;
+  /** Resultado salvo no aparelho, mostrado porque o Moxfield limitou as buscas. */
+  stale?: boolean;
 }
 
 function matchesExactColorIdentity(deckColors: string[], selectedColors: string[]): boolean {
@@ -336,35 +398,48 @@ async function fetchMoxfieldPage(
 
   let json: any = null;
   let rateLimited = false;
-  for (let i = 0; i < endpoints.length; i++) {
-    const ep = endpoints[i];
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 4500);
-      const res = await fetch(ep, {
-        headers: { Accept: 'application/json' },
-        signal: controller.signal,
-      }).finally(() => clearTimeout(timer));
+  listRequestsInFlight++;
+  try {
+    for (let i = 0; i < endpoints.length; i++) {
+      const ep = endpoints[i];
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 4500);
+        const res = await fetch(ep, {
+          headers: { Accept: 'application/json' },
+          signal: controller.signal,
+        }).finally(() => clearTimeout(timer));
 
-      if (res.status === 429) {
-        rateLimited = true;
-        break;
+        // Cada proxy sai por outro IP: um 429 em um deles não impede os demais.
+        if (res.status === 429) {
+          rateLimited = true;
+          continue;
+        }
+        if (res.ok) {
+          json = await res.json();
+          preferredWebEndpointIdx = i;
+          break;
+        }
+      } catch {
+        // try next fallback
       }
-      if (res.ok) {
-        json = await res.json();
-        preferredWebEndpointIdx = i;
-        break;
-      }
-    } catch {
-      // try next fallback
     }
-  }
-
-  if (rateLimited) {
-    throw new Error('Moxfield limitou temporariamente as buscas (429). Aguarde ~30s e toque em Tentar novamente.');
+  } finally {
+    listRequestsInFlight--;
   }
 
   if (!json || !Array.isArray(json.data)) {
+    if (rateLimited) registerMoxfieldRateLimit();
+    const stale = loadStalePage(targetUrl);
+    if (stale) {
+      staleServed = true;
+      return stale;
+    }
+    if (rateLimited) {
+      const err: any = new Error(MOXFIELD_RATE_LIMIT_MESSAGE);
+      err.status = 429;
+      throw err;
+    }
     throw new Error('Não foi possível conectar ao Moxfield no momento.');
   }
 
@@ -401,6 +476,7 @@ async function fetchMoxfieldPage(
 
   const result = { decks, totalResults, totalPages };
   PAGE_CACHE.set(targetUrl, { ts: Date.now(), data: result });
+  if (pageNum === 1) saveStalePage(targetUrl, result);
   return result;
 }
 
@@ -577,7 +653,20 @@ export function isValidMoxfieldSizeForFormat(mainboardCount: number, format: MTG
   return mainboardCount === 60;
 }
 
-export async function searchMoxfieldDecks(options: {
+/**
+ * Busca decks no Moxfield. Se o Moxfield limitar (429) e houver resultado salvo no aparelho,
+ * devolve esse resultado com `stale: true` (a tela mostra MOXFIELD_STALE_NOTICE), em vez de deixar a tela vazia.
+ */
+export async function searchMoxfieldDecks(
+  options: Parameters<typeof searchMoxfieldDecksLive>[0]
+): Promise<MoxfieldSearchResponse> {
+  staleServed = false;
+  const res = await searchMoxfieldDecksLive(options);
+  if (!staleServed) return res;
+  return { ...res, stale: true };
+}
+
+async function searchMoxfieldDecksLive(options: {
   format?: MTGAFormat | 'all';
   competitiveOnly?: boolean;
   commanderCardId?: string;
@@ -999,7 +1088,7 @@ export async function fetchFullMoxfieldDeck(publicId: string): Promise<Deck> {
       }).finally(() => clearTimeout(timer));
       if (res.status === 429) {
         rateLimited = true;
-        break;
+        continue;
       }
       if (res.ok) {
         data = await res.json();
@@ -1011,7 +1100,8 @@ export async function fetchFullMoxfieldDeck(publicId: string): Promise<Deck> {
     }
   }
 
-  if (rateLimited) {
+  if (!data && rateLimited) {
+    registerMoxfieldRateLimit();
     const err: any = new Error('Limite de requisições do Moxfield atingido (429).');
     err.status = 429;
     throw err;

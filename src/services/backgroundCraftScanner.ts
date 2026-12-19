@@ -3,6 +3,8 @@ import { compareDeckWithCollection, resolveCollectionCardNames } from './collect
 import {
   fetchFullMoxfieldDeck,
   getCachedMoxfieldDeck,
+  moxfieldCooldownRemainingMs,
+  shouldBackgroundMoxfieldWait,
   type MoxfieldDeckSummary,
 } from './moxfieldSearch';
 
@@ -109,8 +111,15 @@ export function startBackgroundCraftScan(
     const batchSize = prioritizeFast ? 4 : 3;
     let delayMs = prioritizeFast ? 80 : 160;
 
+    let retries = 0;
     for (let i = 0; i < pending.length; i += batchSize) {
       if (cancelled) return;
+      // A lista principal tem prioridade: espera ela carregar e a pausa pós-429 acabar.
+      while (shouldBackgroundMoxfieldWait()) {
+        if (cancelled) return;
+        callbacks.onRateLimited(moxfieldCooldownRemainingMs() > 0);
+        await new Promise((r) => setTimeout(r, Math.max(400, Math.min(moxfieldCooldownRemainingMs(), 5000))));
+      }
       const batch = pending.slice(i, i + batchSize);
       let hitRateLimit = false;
       const batchUpdates: Record<string, DeckCraftingReport> = {};
@@ -138,12 +147,16 @@ export function startBackgroundCraftScan(
 
       if (hitRateLimit) {
         callbacks.onRateLimited(true);
-        // Back off gently instead of aborting permanently
-        await new Promise((r) => setTimeout(r, 2500));
+        // Back off gently instead of aborting permanently; the cooldown wait above handles the pause.
         delayMs = Math.min(delayMs * 1.5, 1200);
-        callbacks.onRateLimited(false);
+        if (retries < 3) {
+          retries++;
+          i -= batchSize; // repete o mesmo lote depois da pausa
+        }
         continue;
       }
+      retries = 0;
+      callbacks.onRateLimited(false);
 
       if (i + batchSize < pending.length) {
         await new Promise((r) => setTimeout(r, delayMs));

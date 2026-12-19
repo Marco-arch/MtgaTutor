@@ -323,7 +323,7 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
         {free < 0 && (
           <div className="flex items-center justify-between gap-2 mb-1.5 mt-0.5">
             <p className="text-[11px] text-red-300 leading-snug">
-              {-free} carta(s) acima do limite: remova para fechar em {FORGE_DECK_SIZE}.
+              {`${-free} carta(s) acima do limite: remova para fechar em ${FORGE_DECK_SIZE}.`}
             </p>
             {onTrim && draft.commander && (
               <button
@@ -449,7 +449,7 @@ export const ForgeDeckPanel: React.FC<ForgeDeckPanelProps> = ({
             Redistribuir básicos
           </button>}
         </div>
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))] gap-1.5">
           {basicColors.map((c) => {
             const n = draft.basics[c] || 0;
             return (
