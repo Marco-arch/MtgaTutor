@@ -1,5 +1,10 @@
 # Changelog
 
+## 9.55 — 2026-12-19
+
+### Fixed
+- **Quick Deck Builder floating bar**: no longer appears automatically on app startup when an active builder deck was saved from a previous session; it now only appears during the current session after adding/removing a card, creating a deck, or selecting a builder deck, and stays hidden once dismissed.
+
 ## 9.54 — 2026-12-19
 
 ### Added
