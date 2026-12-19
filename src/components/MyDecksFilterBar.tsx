@@ -1,6 +1,7 @@
 import React from 'react';
-import { Search, X, Sparkles, RotateCcw, Trophy } from 'lucide-react';
+import { Search, X, Sparkles, RotateCcw, Trophy, List, LayoutGrid, CreditCard } from 'lucide-react';
 import type { MatchHistoryStoreData, MTGAFormat } from '../types';
+import type { MyDecksViewMode } from './DeckCardItem';
 import { ManaIcon } from './ManaSymbols';
 import { CustomSelect } from './CustomSelect';
 import { getSeasonConstructedWinrate, loadMatchHistoryStore } from '../services/matchHistoryStorage';
@@ -18,6 +19,8 @@ interface MyDecksFilterBarProps {
   onChange: (criteria: MyDecksFilterCriteria) => void;
   resultCount: number;
   arenaOnly?: boolean;
+  viewMode: MyDecksViewMode;
+  onViewModeChange: (mode: MyDecksViewMode) => void;
 }
 
 const MANA_COLORS: { id: string; label: string }[] = [
@@ -34,6 +37,8 @@ export const MyDecksFilterBar: React.FC<MyDecksFilterBarProps> = ({
   onChange,
   resultCount,
   arenaOnly = true,
+  viewMode,
+  onViewModeChange,
 }) => {
   const toggleColor = (color: string) => {
     let updated: string[];
@@ -218,29 +223,76 @@ export const MyDecksFilterBar: React.FC<MyDecksFilterBarProps> = ({
         </button>
       </div>
 
-      <div className="flex items-center justify-between text-[11px] text-zinc-500 pt-1 border-t border-white/[0.05]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 pt-1.5 border-t border-white/[0.05]">
         <span>
-          Mostrando <strong className="text-zinc-300">{resultCount}</strong> deck
-          {resultCount === 1 ? '' : 's'} salvo{resultCount === 1 ? '' : 's'}
+          Mostrando <strong className="text-zinc-300">{resultCount}</strong>{' '}
+          {resultCount === 1 ? 'deck salvo' : 'decks salvos'}
         </span>
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={() =>
-              onChange({
-                query: '',
-                format: 'all',
-                colors: [],
-                sortBy: 'recent',
-                craftableOnly: false,
-              })
-            }
-            className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-accent-300 hover:text-accent-200 font-semibold flex items-center gap-1 transition-colors"
+        <div className="flex items-center gap-2 ml-auto">
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={() =>
+                onChange({
+                  query: '',
+                  format: 'all',
+                  colors: [],
+                  sortBy: 'recent',
+                  craftableOnly: false,
+                })
+              }
+              className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-accent-300 hover:text-accent-200 font-semibold flex items-center gap-1 transition-colors"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>Resetar Filtros</span>
+            </button>
+          )}
+          <div
+            className="inline-flex items-center rounded-lg bg-zinc-900/90 border border-white/[0.08] p-0.5"
+            role="group"
+            aria-label="Modo de visualização"
           >
-            <RotateCcw className="w-3 h-3" />
-            <span>Resetar Filtros</span>
-          </button>
-        )}
+            <button
+              type="button"
+              onClick={() => onViewModeChange('list')}
+              className={`px-2 py-1 rounded-md text-[11px] font-medium flex items-center gap-1 transition-colors ${
+                viewMode === 'list'
+                  ? 'bg-accent-500/20 text-accent-300 border border-accent-500/30'
+                  : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+              }`}
+              title="Visualização em lista compacta"
+            >
+              <List className="w-3.5 h-3.5" />
+              <span>Lista</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onViewModeChange('compact')}
+              className={`px-2 py-1 rounded-md text-[11px] font-medium flex items-center gap-1 transition-colors ${
+                viewMode === 'compact'
+                  ? 'bg-accent-500/20 text-accent-300 border border-accent-500/30'
+                  : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+              }`}
+              title="Grade compacta"
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>Compacto</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onViewModeChange('cards')}
+              className={`px-2 py-1 rounded-md text-[11px] font-medium flex items-center gap-1 transition-colors ${
+                viewMode === 'cards'
+                  ? 'bg-accent-500/20 text-accent-300 border border-accent-500/30'
+                  : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+              }`}
+              title="Cartões detalhados"
+            >
+              <CreditCard className="w-3.5 h-3.5" />
+              <span>Cards</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

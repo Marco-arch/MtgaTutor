@@ -28,7 +28,7 @@ import {
 import { Header } from './components/Header';
 import { ScryfallFilterBar } from './components/ScryfallFilterBar';
 import { MyDecksFilterBar, type MyDecksFilterCriteria } from './components/MyDecksFilterBar';
-import { DeckCardItem } from './components/DeckCardItem';
+import { DeckCardItem, type MyDecksViewMode } from './components/DeckCardItem';
 import { MoxfieldDeckCard } from './components/MoxfieldDeckCard';
 import { DeckView } from './components/DeckView';
 import { ImportModal } from './components/ImportModal';
@@ -182,7 +182,8 @@ export function App() {
     activeDeck,
     activeTab,
   ]);
-  const [builderBarDismissed, setBuilderBarDismissed] = React.useState(false);
+  // Só exibe a barra flutuante após interação com o construtor rápido nesta sessão.
+  const [builderBarDismissed, setBuilderBarDismissed] = React.useState(true);
   // Aviso discreto de apoio: uma única vez, 180 dias após o primeiro uso.
   const [showSupportNudge, setShowSupportNudge] = React.useState(() => shouldShowSupportNudge());
   React.useEffect(() => {
@@ -250,11 +251,20 @@ export function App() {
       const deck = (e as CustomEvent<Deck>).detail;
       if (deck) setActiveDeck(deck);
     };
+    const onBuilderUpdate = (e: Event) => {
+      const detail = (e as CustomEvent<{ deckId?: string | null; toast?: string }>).detail;
+      if (detail?.toast || detail?.deckId) {
+        setBuilderBarDismissed(false);
+      } else if (detail && detail.deckId === null) {
+        setBuilderBarDismissed(true);
+      }
+    };
     window.addEventListener('mtga_collection_updated', onCollectionUpdate);
     window.addEventListener('mtga_decks_updated', onDecksUpdate);
     window.addEventListener('mtga_matches_updated', onMatchesUpdate);
     window.addEventListener(BUILDER_EVENTS.EXPORT_EVENT, onRequestExport);
     window.addEventListener(BUILDER_EVENTS.OPEN_DECK_EVENT, onRequestOpenDeck);
+    window.addEventListener(BUILDER_EVENTS.BUILDER_EVENT, onBuilderUpdate);
     const stopLiveQuickSync = startLiveQuickPairSync(() => {
       setCollection(getPlayerCollection());
       setDecks(loadSavedDecks());
@@ -268,6 +278,7 @@ export function App() {
       window.removeEventListener('mtga_matches_updated', onMatchesUpdate);
       window.removeEventListener(BUILDER_EVENTS.EXPORT_EVENT, onRequestExport);
       window.removeEventListener(BUILDER_EVENTS.OPEN_DECK_EVENT, onRequestOpenDeck);
+      window.removeEventListener(BUILDER_EVENTS.BUILDER_EVENT, onBuilderUpdate);
     };
   }, []);
 
@@ -304,6 +315,23 @@ export function App() {
     sortBy: 'recent',
     craftableOnly: false,
   });
+  const [myDecksViewMode, setMyDecksViewMode] = React.useState<MyDecksViewMode>(() => {
+    try {
+      const saved = localStorage.getItem('mtga_my_decks_view_mode');
+      if (saved === 'list' || saved === 'compact' || saved === 'cards') return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return 'list';
+  });
+  const handleMyDecksViewModeChange = React.useCallback((mode: MyDecksViewMode) => {
+    setMyDecksViewMode(mode);
+    try {
+      localStorage.setItem('mtga_my_decks_view_mode', mode);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
   const [recommendSeedCard, setRecommendSeedCard] = React.useState<Card | null>(null);
   const [collectionSeedQuery, setCollectionSeedQuery] = React.useState<string | undefined>(undefined);
   const [catalogSeedQuery, setCatalogSeedQuery] = React.useState<string | undefined>(undefined);
@@ -768,6 +796,8 @@ export function App() {
                 onChange={setMyDecksFilter}
                 resultCount={filteredLocalDecks.length}
                 arenaOnly={arenaOnly}
+                viewMode={myDecksViewMode}
+                onViewModeChange={handleMyDecksViewModeChange}
               />
             )}
 
@@ -1038,12 +1068,21 @@ export function App() {
                 </div>
               )
             ) : filteredLocalDecks.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-1">
+              <div
+                className={
+                  myDecksViewMode === 'list'
+                    ? 'flex flex-col gap-2 pt-1'
+                    : myDecksViewMode === 'compact'
+                      ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 pt-1'
+                      : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-1'
+                }
+              >
                 {filteredLocalDecks.map(deck => (
                   <DeckCardItem
                     key={deck.id}
                     deck={deck}
                     collection={collection}
+                    variant={myDecksViewMode}
                     onOpenDeck={d => setActiveDeck(d)}
                     onExportDeck={d => setExportTarget(d)}
                     onPlaytestDeck={d => setPlaytestTarget(d)}

@@ -1,5 +1,13 @@
 # Changelog
 
+## 9.54 — 2026-12-19
+
+### Added
+- **My Decks view modes**: added **List** (new default), **Compact** (2-column mobile / 4-column desktop grid), and **Cards** (detailed banner cards) view switcher in `MyDecksFilterBar`, persisted across sessions, making it much faster to scan large deck collections at a glance.
+
+### Fixed
+- **My Decks English pluralization**: fixed `"saved decks"` counter label in `MyDecksFilterBar` so it no longer renders `"decks saveds"` in English.
+
 ## 9.53 — 2026-12-19
 
 ### Improved
