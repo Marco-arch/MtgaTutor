@@ -17,6 +17,7 @@ export type MechanicId =
   | 'card_draw'
   | 'tutor'
   | 'protection'
+  | 'blink'
   | 'recursion'
   | 'tokens'
   | 'sac_outlet'
@@ -145,6 +146,19 @@ export const MECHANICS: MechanicDef[] = [
       { id: 'protection_from', label: 'Proteção de' },
       { id: 'phasing', label: 'Fase/Blink' },
       { id: 'team', label: 'Protege o time' },
+    ],
+  },
+  {
+    id: 'blink',
+    label: 'Blink / Flicker',
+    short: 'Blink',
+    otags: [],
+    subtypes: [
+      { id: 'instant', label: 'Retorno imediato' },
+      { id: 'delayed', label: 'Retorno no fim do turno' },
+      { id: 'repeatable', label: 'Recorrente / Engine' },
+      { id: 'other', label: 'Alvo / Outras permanentes' },
+      { id: 'self', label: 'Em si mesmo' },
     ],
   },
   {
@@ -479,6 +493,40 @@ function ruleProtection(sents: string[]): string[] | null {
   return subs.size ? Array.from(subs) : null;
 }
 
+function ruleBlink(sents: string[]): string[] | null {
+  const subs = new Set<string>();
+  const returnRe = /\breturn (?:it|them|that card|those cards|all cards exiled|each card exiled|the exiled cards?)\b[^.]*\bto the battlefield\b/;
+  const nonBlinkSource = /from (?:a|any|your|an opponent's) graveyard|from your hand|the top (?:\w+ )?cards? of|until [^.]* leaves the battlefield/;
+
+  for (let i = 0; i < sents.length; i++) {
+    const s = sents[i];
+    if (!/\bexile\b/.test(s) || nonBlinkSource.test(s)) continue;
+
+    // Blink na mesma frase ("exile ..., then return it to the battlefield")
+    // ou na frase imediatamente seguinte ("exile ... . return that card to the battlefield at the beginning of the next end step")
+    const next = sents[i + 1] || '';
+    const sameSentence = returnRe.test(s);
+    const nextSentence = !sameSentence && returnRe.test(next);
+    if (!sameSentence && !nextSentence) continue;
+
+    const combined = sameSentence ? s : `${s} ${next}`;
+    const isDelayed = /\b(?:next end step|end of turn|beginning of (?:the|your) next (?:end step|upkeep)|next turn)\b/.test(combined);
+    subs.add(isDelayed ? 'delayed' : 'instant');
+
+    if (/\b(?:whenever|at the beginning of)\b/.test(combined) || /:[^.]*\bexile\b/.test(s)) {
+      subs.add('repeatable');
+    }
+
+    const exilePart = s.slice(s.indexOf('exile'));
+    if (/\b(?:target|another|any number of|each|all)\b/.test(exilePart)) {
+      subs.add('other');
+    } else {
+      subs.add('self');
+    }
+  }
+  return subs.size ? Array.from(subs) : null;
+}
+
 function ruleRecursion(sents: string[]): string[] | null {
   const subs = new Set<string>();
   for (const s of sents) {
@@ -588,6 +636,7 @@ function analyzeRules(card: Card & { keywords?: string[] }): RuleAnalysis {
     rules.card_draw = ruleCardDraw(sents, text);
     rules.tutor = ruleTutor(sents);
     rules.protection = ruleProtection(sents);
+    rules.blink = ruleBlink(sents);
     rules.recursion = ruleRecursion(sents);
     rules.tokens = ruleTokens(sents);
     rules.sac_outlet = ruleSacOutlet(sents);

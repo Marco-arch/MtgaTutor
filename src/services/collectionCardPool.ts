@@ -400,6 +400,7 @@ async function buildPool(
 }
 
 const MECHANIC_QUERY_FALLBACK: Partial<Record<MechanicId, string>> = {
+  blink: '(o:exile o:return o:battlefield)',
   tokens: '(o:create o:token)',
   lifegain: '(o:"gain" o:"life" OR kw:lifelink)',
   lands: '(t:land -t:basic)',

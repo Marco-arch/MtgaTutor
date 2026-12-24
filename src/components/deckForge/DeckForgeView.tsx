@@ -115,6 +115,7 @@ const MECHANIC_ICON: Record<MechanicId, React.FC<{ className?: string }>> = {
   card_draw: BookOpen,
   tutor: Search,
   protection: Shield,
+  blink: Sparkles,
   recursion: RotateCcw,
   tokens: Users,
   sac_outlet: Skull,

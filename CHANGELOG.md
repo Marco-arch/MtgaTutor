@@ -1,5 +1,10 @@
 # Changelog
 
+## 9.59 — 2026-12-24
+
+### Added
+- **Deck Forge Blink / Flicker filter**: added a dedicated **Blink / Flicker** mechanic filter chip in Deck Forge (with subtypes for immediate return, end-step return, repeatable/engine, target/other permanents, and self-blink), craftable Scryfall fallback support, and `blink` / `flicker` natural-language search keywords.
+
 ## 9.58 — 2026-12-19
 
 ### Improved

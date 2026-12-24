@@ -70,6 +70,7 @@ const PHRASES: Rule[] = [
   { re: /\b(recurs[aã]o|reanima[mr]?|reanimation|recursion|do cemit[eé]rio|from (your )?graveyard)\b/, clause: 'otag:recursion', negatable: true },
   { re: /\b(sacrif[ií]cio|sacrificam?|sac outlets?|sacrifice)\b/, clause: 'o:sacrifice', negatable: true },
   { re: /\b(prote[cç][aã]o|protegem?|protection|hexproof|resist[eê]ncia)\b/, clause: '(otag:protection OR kw:hexproof)', negatable: true },
+  { re: /\b(blink(s|a|ar|am)?|flicker(s|ing)?)\b/, clause: '(o:exile o:return o:battlefield)', negatable: true },
   { re: /\b(voam?|voar|voadoras?|flying|fly(ers)?)\b/, clause: 'kw:flying', negatable: true },
   { re: /\b(atropelar|trample)\b/, clause: 'kw:trample', negatable: true },
   { re: /\b([ií]mpeto|pressa|haste)\b/, clause: 'kw:haste', negatable: true },
