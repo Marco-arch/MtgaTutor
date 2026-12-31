@@ -202,7 +202,8 @@ export function matchesColorIdentity(
   operator: ColorIdentityOperator = '<='
 ): boolean {
   const dSet = new Set(deckColors.map(c => c.toUpperCase()));
-  const tSet = new Set(targetColors.map(c => c.toUpperCase()));
+  // 'C' é o botão Incolor: identidade vazia, não uma sexta cor.
+  const tSet = new Set(targetColors.map(c => c.toUpperCase()).filter(c => c !== 'C'));
 
   if (operator === '=') {
     // Exact match
@@ -284,10 +285,10 @@ export function filterDecksWithScryfallEngine(
       if (!hasCard) return false;
     }
 
-    // 5. Craftable only filter (in Meus Decks: must be craftable AND actually missing at least 1 card)
+    // 5. Craftable only filter (inclui os que já estão completos)
     if (criteria.craftableOnly) {
       const report = compareDeckWithCollection(deck, collection);
-      if (!report.canCraft || report.missingDeckCards === 0) {
+      if (!report.canCraft) {
         return false;
       }
     }
@@ -325,13 +326,14 @@ export function filterDecksWithScryfallEngine(
       if (!hasAllTags) return false;
     }
 
-    // 7. Free text search (name, commander, description)
+    // 7. Free text search (name, commander, description, cards)
     if (criteria.textSearch) {
       const term = criteria.textSearch;
       const matchName = deck.name.toLowerCase().includes(term);
       const matchCmd = (deck.commander?.name || '').toLowerCase().includes(term);
       const matchDesc = (deck.description || '').toLowerCase().includes(term);
-      if (!matchName && !matchCmd && !matchDesc) {
+      const matchCard = () => deck.cards.some(c => c.card.name.toLowerCase().includes(term));
+      if (!matchName && !matchCmd && !matchDesc && !matchCard()) {
         return false;
       }
     }

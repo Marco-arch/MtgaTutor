@@ -171,8 +171,8 @@ export const DeckGuidesView: React.FC<DeckGuidesViewProps> = ({
   const listTab = tab !== 'beginner';
   const effectiveQuery = tab === 'budget' && !query.trim() ? 'budget' : query.trim();
 
-  // 1. Busca a lista no Moxfield. Ordenar por visualizações traz listas de anos atrás (já rotacionadas),
-  //    então pegamos as atualizadas recentemente e ordenamos por popularidade aqui.
+  // 1. Junta as mais curtidas e as atualizadas agora, corta as antigas (já rotacionadas) e ordena por
+  //    popularidade. Só as recentes traziam decks pessoais recém-editados como se fossem meta.
   React.useEffect(() => {
     if (!listTab) return;
     let cancelled = false;
@@ -183,17 +183,15 @@ export const DeckGuidesView: React.FC<DeckGuidesViewProps> = ({
     const run = async () => {
       const cutoff = Date.now() - RECENT_DAYS * 86400000;
       const search = async (q: string) => {
-        const res = await searchMoxfieldDecks({
-          format,
-          colors: colors.length ? colors : undefined,
-          query: q,
-          arenaOnly,
-          sortType: 'updated',
-          pageSize: 100,
-        });
+        const base = { format, colors: colors.length ? colors : undefined, query: q, arenaOnly, pageSize: 100 };
+        const [res, liked] = await Promise.all([
+          searchMoxfieldDecks({ ...base, sortType: 'updated' }),
+          searchMoxfieldDecks({ ...base, sortType: 'likes' }).catch(() => null),
+        ]);
+        const seen = new Set<string>();
         return {
           ...res,
-          decks: res.decks.filter(
+          decks: [...(liked?.decks || []), ...res.decks].filter((d) => !seen.has(d.publicId) && seen.add(d.publicId)).filter(
             (d) => Date.parse(d.lastUpdatedAtUtc) >= cutoff && isValidMoxfieldSizeForFormat(d.mainboardCount, format)
           ),
         };

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Card, Deck, DeckCraftingReport, PlayerCollection } from '../types';
 import {
   computeReportMetrics,
@@ -387,6 +387,8 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
   const [copied, setCopied] = useState(false);
 
   const spec = getFormatDeckSpec(format);
+  // Descarta o "Carregar mais" de filtros que já mudaram.
+  const colRequestRef = useRef(0);
 
   useEffect(() => {
     fetchAllMtgMechanics().then(setMechanicOptions);
@@ -435,6 +437,8 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
   useEffect(() => {
     if (mode !== 'collection') return;
     let cancelled = false;
+    colRequestRef.current++;
+    setIsLoadingMoreCol(false);
     setIsLoadingCol(true);
     setColError(null);
 
@@ -485,6 +489,7 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
 
   const handleLoadMoreCol = async () => {
     if (isLoadingMoreCol || !colHasMore) return;
+    const reqId = colRequestRef.current;
     setIsLoadingMoreCol(true);
     try {
       const res = await recommendDecksFromCollection(collection, {
@@ -498,6 +503,7 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
         arenaOnly,
         page: colNextPage,
       });
+      if (reqId !== colRequestRef.current) return;
       setColItems((prev) => {
         const seen = new Set(prev.map((x) => x.id));
         return [...prev, ...res.items.filter((x) => !seen.has(x.id))];
@@ -505,7 +511,7 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
       setColHasMore(res.hasMore);
       setColNextPage(res.nextPage);
     } finally {
-      setIsLoadingMoreCol(false);
+      if (reqId === colRequestRef.current) setIsLoadingMoreCol(false);
     }
   };
 
@@ -1164,12 +1170,13 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
           </div>
         ) : colError ? (
           <div className="py-10 text-center text-xs text-red-300">{colError}</div>
-        ) : visibleColItems.length === 0 ? (
-          <div className="py-14 text-center text-xs text-zinc-400">
-            Nenhum deck válido encontrado com esses filtros. Tente aliviar cor, orçamento ou carregar mais.
-          </div>
         ) : (
           <>
+            {visibleColItems.length === 0 && (
+              <div className="py-14 text-center text-xs text-zinc-400">
+                Nenhum deck válido encontrado com esses filtros. Tente aliviar cor, orçamento ou carregar mais.
+              </div>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
               {visibleColItems.map((item) => (
                 <RecommendationCardTile

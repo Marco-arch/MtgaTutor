@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { Card, Deck, MTGARarity, PlayerCollection } from '../types';
 import {
   computeWildcardRoiRanking,
@@ -18,6 +18,8 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
+
+const PAGE_SIZE = 60;
 
 interface WildcardPlannerViewProps {
   collection: PlayerCollection | null;
@@ -66,6 +68,9 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
     onlyUnlocksDeck,
     searchQuery,
   ]);
+
+  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
+  useEffect(() => setVisibleLimit(PAGE_SIZE), [rankedItems]);
 
   if (!collection) {
     return (
@@ -215,6 +220,7 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
             <button
               type="button"
               onClick={() => setOnlyCraftableNow((p) => !p)}
+              title="Só as cartas que cabem no seu saldo de curingas, gastando na ordem do ranking"
               className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
                 onlyCraftableNow
                   ? 'bg-emerald-500/20 border-emerald-500/45 text-emerald-200'
@@ -252,7 +258,7 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
       {/* Results Count */}
       <div className="flex items-center justify-between px-1 text-xs text-zinc-400">
         <span>
-          Mostrando <strong className="text-white">{Math.min(60, rankedItems.length)}</strong> de{' '}
+          Mostrando <strong className="text-white">{Math.min(visibleLimit, rankedItems.length)}</strong> de{' '}
           <strong className="text-white">{rankedItems.length}</strong> cartas ranqueadas por retorno por curinga
         </span>
       </div>
@@ -264,7 +270,7 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {rankedItems.slice(0, 60).map((item, idx) => {
+          {rankedItems.slice(0, visibleLimit).map((item, idx) => {
             const userUsages = item.usages.filter((u) => !u.isMetaCatalog);
             const metaUsages = item.usages.filter((u) => u.isMetaCatalog);
 
@@ -390,6 +396,18 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {rankedItems.length > visibleLimit && (
+        <div className="flex justify-center pt-1">
+          <button
+            type="button"
+            onClick={() => setVisibleLimit((n) => n + PAGE_SIZE)}
+            className="px-5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/[0.1] text-xs font-semibold text-zinc-200 transition-colors"
+          >
+            Carregar mais cartas
+          </button>
         </div>
       )}
 

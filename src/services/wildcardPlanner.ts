@@ -239,7 +239,6 @@ export function computeWildcardRoiRanking(
     const ownedCount = getOwnedCount(card, collection);
     const wcAvail = getAvailableWildcardsForRarity(collection, rarity);
     const canCraftOneNow = wcAvail >= 1;
-    if (onlyCraftableNow && !canCraftOneNow) continue;
 
     const usageList = Array.from(entry.usages.values()).sort((a, b) => {
       if (a.isMetaCatalog !== b.isMetaCatalog) return a.isMetaCatalog ? 1 : -1;
@@ -294,7 +293,17 @@ export function computeWildcardRoiRanking(
     });
   }
 
-  return results.sort((a, b) => b.roiScore - a.roiScore);
+  results.sort((a, b) => b.roiScore - a.roiScore);
+  if (!onlyCraftableNow) return results;
+
+  // Gasta o saldo na ordem do ranking: só fica o que dá para craftar junto hoje.
+  const left: Partial<Record<MTGARarity, number>> = {};
+  return results.filter((it) => {
+    const have = left[it.rarity] ?? getAvailableWildcardsForRarity(collection, it.rarity);
+    if (have < it.minCopiesToStart) return false;
+    left[it.rarity] = have - it.minCopiesToStart;
+    return true;
+  });
 }
 
 /**

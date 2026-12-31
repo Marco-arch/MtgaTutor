@@ -10,6 +10,7 @@ import {
 } from './deckCollectionAdapter';
 import {
   batchFetchScryfallCards,
+  fetchOwnedCommandersUpTo,
   fetchOwnedFilteredCommanders,
   fetchScryfallCardExact,
   getFormatDeckSpec,
@@ -294,6 +295,8 @@ async function tryFetchBestMoxfieldListForCommander(
   return { deck: fullDeck, summary: validSummary };
 }
 
+const COMMANDERS_PER_PAGE = 9;
+
 /**
  * Mode 1: Recommends cohesive, format-legal decks matched to the player's collection.
  * Supports both Brawl/Commander (100/60 singleton) and Constructed 60-card formats cleanly.
@@ -321,24 +324,20 @@ export async function recommendDecksFromCollection(
   const spec = getFormatDeckSpec(format);
 
   if (spec.hasCommander) {
-    const cmdRes = await fetchOwnedFilteredCommanders(collection, format, {
-      selectedColors,
-      mechanic,
-      cmc,
-      query,
-      arenaOnly,
-      page,
-    });
+    // `page` conta blocos de 9 comandantes possuídos (não páginas do Scryfall), para nenhum ser pulado.
+    const pf = partnerFilter.trim().toLowerCase();
+    const owned = await fetchOwnedCommandersUpTo(
+      collection,
+      format,
+      { selectedColors, mechanic, cmc, query, arenaOnly },
+      pf ? Infinity : page * COMMANDERS_PER_PAGE + 1
+    );
+    const candidates = pf
+      ? owned.commanders.filter((c) => `${c.name} ${c.oracle_text || ''}`.toLowerCase().includes(pf))
+      : owned.commanders;
 
-    let candidates = cmdRes.commanders;
-    if (partnerFilter.trim()) {
-      const pf = partnerFilter.trim().toLowerCase();
-      candidates = candidates.filter((c) =>
-        `${c.name} ${c.oracle_text || ''}`.toLowerCase().includes(pf)
-      );
-    }
-
-    const slice = candidates.slice(0, 9);
+    const slice = candidates.slice((page - 1) * COMMANDERS_PER_PAGE, page * COMMANDERS_PER_PAGE);
+    const hasMore = owned.hasMore || candidates.length > page * COMMANDERS_PER_PAGE;
     const items: DeckRecommendationItem[] = [];
 
     for (let i = 0; i < slice.length; i += 2) {
@@ -399,10 +398,15 @@ export async function recommendDecksFromCollection(
     const filteredByStyle =
       playStyle === 'all' ? items : items.filter((it) => it.health.playStyle === playStyle);
 
+    // Nenhum deste bloco tem o plano pedido: segue para o próximo (até 3 blocos por vez).
+    if (filteredByStyle.length === 0 && hasMore && page % 3 !== 0) {
+      return recommendDecksFromCollection(collection, { ...options, page: page + 1 });
+    }
+
     return {
       items: filteredByStyle.sort((a, b) => b.score - a.score),
-      hasMore: cmdRes.hasMore,
-      nextPage: cmdRes.nextPage,
+      hasMore,
+      nextPage: page + 1,
     };
   }
 

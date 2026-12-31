@@ -1,6 +1,7 @@
-import type { Deck, MatchHistoryStoreData, PlayerCollection } from '../types';
+import type { Card, Deck, MatchHistoryStoreData, PlayerCollection } from '../types';
 import { getPlayerCollection, savePlayerCollection } from './collectionStorage';
 import { loadSavedDecks, saveAllDecks } from './deckStorage';
+import { loadFavoriteCards, saveFavoriteCards } from './favoritesStorage';
 import { loadMatchHistoryStore, mergeIncomingMatchHistory } from './matchHistoryStorage';
 
 export interface FullBackupPayload {
@@ -16,14 +17,9 @@ export interface FullBackupPayload {
 
 export function buildFullBackupPayload(): FullBackupPayload {
   let deckNotes: Record<string, unknown> = {};
-  let favorites: unknown[] = [];
   try {
     const rawNotes = localStorage.getItem('mtgatutor_deck_notes_v1');
     if (rawNotes) deckNotes = JSON.parse(rawNotes);
-  } catch { /* ignore */ }
-  try {
-    const rawFavs = localStorage.getItem('mtga_favorite_cards_v1');
-    if (rawFavs) favorites = JSON.parse(rawFavs);
   } catch { /* ignore */ }
 
   return {
@@ -34,7 +30,7 @@ export function buildFullBackupPayload(): FullBackupPayload {
     decks: loadSavedDecks(),
     matchHistory: loadMatchHistoryStore(),
     deckNotes,
-    favorites,
+    favorites: loadFavoriteCards(),
   };
 }
 
@@ -72,8 +68,9 @@ export async function restoreFullBackupFromText(rawJson: string): Promise<{
   if (parsed.deckNotes && typeof parsed.deckNotes === 'object') {
     localStorage.setItem('mtgatutor_deck_notes_v1', JSON.stringify(parsed.deckNotes));
   }
-  if (Array.isArray(parsed.favorites)) {
-    localStorage.setItem('mtga_favorite_cards_v1', JSON.stringify(parsed.favorites));
+  // Backups até a v9.59 saíam sempre com a lista vazia: não apagar as favoritas atuais por causa disso.
+  if (Array.isArray(parsed.favorites) && parsed.favorites.length > 0) {
+    saveFavoriteCards(parsed.favorites as Card[]);
   }
 
   return {

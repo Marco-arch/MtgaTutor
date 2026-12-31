@@ -2,7 +2,7 @@ import type { Card, Deck, PlayerCollection } from '../types';
 import { getOwnedCount } from './collectionStorage';
 import {
   batchFetchScryfallCards,
-  fetchOwnedFilteredCommanders,
+  fetchOwnedCommandersUpTo,
   isCardLegalForFormat,
   normalizeDeckCardKey,
   type LegalCard,
@@ -10,6 +10,7 @@ import {
 import { getCachedCardImage } from './scryfallImageCache';
 import { fetchEdhrecPageJson, slugifyCardName } from './synergyService';
 import { scryfallFetch } from './scryfallClient';
+import { matchesColorIdentity } from './scryfallQueryEngine';
 import { scryfallCdnUrlFromId } from './scryfallImageResolver';
 
 export interface CommanderThemeTag {
@@ -171,6 +172,11 @@ const EDHREC_COLOR_SLUGS: Record<string, string> = {
   UBG: 'sultai',
   WBR: 'mardu',
   URG: 'temur',
+  WUBR: 'yore-tiller',
+  UBRG: 'glint-eye',
+  WBRG: 'dune-brood',
+  WURG: 'ink-treader',
+  WUBG: 'witch-maw',
   WUBRG: 'five-color',
 };
 
@@ -274,7 +280,8 @@ export async function fetchTopEdhrecCommandersPage(options: {
   const pagePath = morePath
     ? morePath.replace(/^\//, '').replace(/\.json$/i, '')
     : colorSlug
-      ? `commanders/${colorSlug}`
+      ? // O ranking geral por cor é a própria página da cor; só o do mês tem página à parte.
+        `commanders/${colorSlug}${timeframe === 'month' ? '/month' : ''}`
       : `commanders/${timeframe}`;
   const colSig = collection ? `${Object.keys(collection.cards || {}).length}` : '0';
   const cacheKey = `${pagePath}|${colors.slice().sort().join(',')}|${arenaOnly}|${colSig}|${decks.length}`;
@@ -387,8 +394,7 @@ export function getDecksCommanders(
   for (const { card, count } of grouped.values()) {
     if (colors.length > 0) {
       const id = card.color_identity || [];
-      if (colors.includes('C') && id.length !== 0) continue;
-      if (!colors.includes('C') && !colors.every((c) => id.includes(c))) continue;
+      if (!matchesColorIdentity(id, colors, '=')) continue;
     }
     const imgs = resolveCardImages(card.name, card);
     list.push({
@@ -469,10 +475,12 @@ export async function getOwnedCommandersForHub(
 ): Promise<CommanderShowcaseCard[]> {
   if (!collection) return [];
   try {
-    const res = await fetchOwnedFilteredCommanders(collection, 'brawl', {
-      arenaOnly,
-      selectedColors: colors.length > 0 ? colors : undefined,
-    });
+    const res = await fetchOwnedCommandersUpTo(
+      collection,
+      'brawl',
+      { arenaOnly, selectedColors: colors.length > 0 ? colors : undefined },
+      Infinity
+    );
     const deckUsage = buildDeckUsageMap(decks);
     return (res.commanders || []).map((cmd) => {
       const imgs = resolveCardImages(cmd.name, cmd);

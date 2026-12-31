@@ -258,6 +258,8 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
       }
 
       if (selectedColors.length > 0) {
+        // Dados ainda não carregados: não é o mesmo que incolor.
+        if (!item.meta) return false;
         const ci = item.meta?.color_identity || item.meta?.colors || [];
         if (selectedColors.includes('C')) {
           if (ci.length > 0) return false;

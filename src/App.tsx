@@ -631,16 +631,10 @@ export function App() {
       });
     }
     if (effectiveCriteria.commanderMissingOnly && collection) {
-      // Comandante não possuído; do resto do deck o jogador tem >= 80% (ou faltam <= 10 cartas).
+      // Mesmo critério do selo "Falta o comandante"; os mais perto de completos vêm primeiro.
       const othersMissing = (r: DeckCraftingReport) => r.missingDeckCards - (r.missingCommanders?.length ?? 0);
       list = list
-        .filter((d) => {
-          const rep = craftReports[d.publicId];
-          if (!rep?.missingCommanders?.length || rep.totalDeckCards === 0) return false;
-          const others = rep.totalDeckCards - rep.missingCommanders.length;
-          const ownedOthers = others > 0 ? (others - othersMissing(rep)) / others : 0;
-          return ownedOthers >= 0.8 || othersMissing(rep) <= 10;
-        })
+        .filter((d) => Boolean(craftReports[d.publicId]?.missingCommanders?.length))
         .sort((a, b) => othersMissing(craftReports[a.publicId]) - othersMissing(craftReports[b.publicId]));
     }
     return list;

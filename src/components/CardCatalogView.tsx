@@ -3,7 +3,7 @@ import type { Card } from '../types';
 import { CardImage } from './CardImage';
 import { CardDetailModal } from './CardDetailModal';
 import { ManaSymbols } from './ManaSymbols';
-import { loadFavoriteCards } from '../services/favoritesStorage';
+import { isArenaPlayableCard, loadFavoriteCards } from '../services/favoritesStorage';
 import { CustomSelect, parseMulti, type SelectOption } from './CustomSelect';
 import { MTG_MECHANICS, fetchAllMtgMechanics, mechanicToScryfallQuery } from '../services/mtgMechanics';
 import { fetchScryfallSets } from '../services/scryfallSets';
@@ -69,6 +69,37 @@ function normalizeCard(raw: any): Card {
     card_faces: raw.card_faces,
     legalities: raw.legalities,
   };
+}
+
+const RARITY_RANK: Record<string, number> = { common: 1, uncommon: 2, rare: 3, mythic: 4 };
+/** O Scryfall recusa consultas acima de ~1000 caracteres. */
+const MAX_QUERY_CHARS = 950;
+
+const frontKey = (name: string) => name.split(' // ')[0].trim().toLowerCase();
+
+/** Aplica a mesma consulta da tela só às favoritas, em lotes que cabem no limite do Scryfall. */
+async function filterFavoritesOnScryfall(favs: Card[], query: string): Promise<Card[]> {
+  const batches: string[][] = [];
+  let size = Infinity;
+  for (const f of favs) {
+    const clause = `!"${f.name.replace(/"/g, '')}"`;
+    if (size + clause.length + 4 > MAX_QUERY_CHARS) {
+      batches.push([]);
+      size = query.length + 3;
+    }
+    batches[batches.length - 1].push(clause);
+    size += clause.length + 4;
+  }
+  const matched = new Set<string>();
+  for (const batch of batches) {
+    const q = `(${query}) (${batch.join(' OR ')})`;
+    const res = await scryfallFetch(`${SCRYFALL_SEARCH}?q=${encodeURIComponent(q)}`);
+    if (res.status === 404) continue;
+    if (!res.ok) throw new Error(`Erro Scryfall (${res.status})`);
+    const data = await res.json();
+    for (const c of data.data || []) matched.add(frontKey(c.name));
+  }
+  return favs.filter((f) => matched.has(frontKey(f.name)));
 }
 
 interface CardCatalogViewProps {
@@ -171,10 +202,11 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
     }
     const rClause = anyOf(parseMulti(rarity).map((r) => `r:${r}`));
     if (rClause) parts.push(rClause);
-    if (partnerOnly) {
+    if (partnerOnly && companionOnly) {
+      parts.push('(is:partner OR is:companion)');
+    } else if (partnerOnly) {
       parts.push('is:partner');
-    }
-    if (companionOnly) {
+    } else if (companionOnly) {
       parts.push('is:companion');
     }
     if (selectedTypes.length > 0) {
@@ -216,7 +248,13 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
     });
   }, []);
 
+  // Respostas de filtros que já mudaram são descartadas.
+  const requestRef = React.useRef(0);
+
   const fetchCards = React.useCallback(async () => {
+    const reqId = ++requestRef.current;
+    const isStale = () => reqId !== requestRef.current;
+    setIsLoadingMore(false);
     setIsLoading(true);
     setErrorMsg(null);
     try {
@@ -234,6 +272,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
       }
 
       const res = await scryfallFetch(url);
+      if (isStale()) return;
       if (res.status === 404) {
         setCards([]);
         setTotalCards(0);
@@ -251,6 +290,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
       const total = data.total_cards || 0;
       const next = data.has_more ? data.next_page : null;
       SCRYFALL_CACHE.set(url, { cards: normalized, total, next });
+      if (isStale()) return;
       setCards(normalized);
       setTotalCards(total);
       setNextPageUrl(next);
@@ -262,6 +302,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
         rarity: parseMulti(rarity).length === 1 ? rarity : undefined,
         limit: 80,
       });
+      if (isStale()) return;
       if (offlineHits.length > 0) {
         setCards(offlineHits);
         setTotalCards(offlineHits.length);
@@ -271,7 +312,7 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
         setErrorMsg(err?.message || 'Erro ao buscar cartas (offline sem base local baixada).');
       }
     } finally {
-      setIsLoading(false);
+      if (!isStale()) setIsLoading(false);
     }
   }, [buildScryfallQuery, orderBy, nameQuery, query, selectedColors, selectedTypes, rarity]);
 
@@ -286,45 +327,75 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
     return () => window.removeEventListener('app:backButton', handleBack);
   }, [selectedCard]);
 
-  React.useEffect(() => {
-    if (favoritesOnly) {
-      const favs = loadFavoriteCards();
-      setCards(favs);
-      setTotalCards(favs.length);
-      setNextPageUrl(null);
+  const hasFavoriteFilters = Boolean(
+    nameQuery.trim() || query.trim() || activeFilterCount > (favoritesOnly ? 1 : 0)
+  );
+
+  const fetchFavorites = React.useCallback(async () => {
+    const reqId = ++requestRef.current;
+    const isStale = () => reqId !== requestRef.current;
+    setIsLoadingMore(false);
+    setErrorMsg(null);
+    setNextPageUrl(null);
+    const show = (list: Card[]) => {
+      if (isStale()) return;
+      const sorted = [...list];
+      if (orderBy === 'name') sorted.sort((a, b) => a.name.localeCompare(b.name));
+      if (orderBy === 'cmc') sorted.sort((a, b) => (a.cmc ?? 0) - (b.cmc ?? 0));
+      if (orderBy === 'rarity') sorted.sort((a, b) => (RARITY_RANK[a.rarity] || 1) - (RARITY_RANK[b.rarity] || 1));
+      setCards(sorted);
+      setTotalCards(sorted.length);
       setIsLoading(false);
+    };
+    const favs = loadFavoriteCards();
+    if (!hasFavoriteFilters || favs.length === 0) {
+      show(mtgaOnly ? favs.filter(isArenaPlayableCard) : favs);
       return;
     }
-    const timer = setTimeout(() => {
-      fetchCards();
-    }, 350);
+    setIsLoading(true);
+    try {
+      show(await filterFavoritesOnScryfall(favs, buildScryfallQuery()));
+    } catch (err: any) {
+      show([]);
+      if (!isStale()) setErrorMsg(err?.message || 'Erro ao buscar cartas (offline sem base local baixada).');
+    }
+  }, [buildScryfallQuery, hasFavoriteFilters, mtgaOnly, orderBy]);
+
+  React.useEffect(() => {
+    const timer = setTimeout(favoritesOnly ? fetchFavorites : fetchCards, favoritesOnly && !hasFavoriteFilters ? 0 : 350);
     return () => clearTimeout(timer);
-  }, [fetchCards, favoritesOnly]);
+  }, [fetchCards, fetchFavorites, favoritesOnly, hasFavoriteFilters]);
 
   const handleLoadMore = async () => {
     if (!nextPageUrl || isLoadingMore) return;
+    const reqId = requestRef.current;
     setIsLoadingMore(true);
     try {
       const res = await scryfallFetch(nextPageUrl);
       if (!res.ok) return;
       const data = await res.json();
+      if (reqId !== requestRef.current) return;
       setCards(prev => [...prev, ...(data.data || []).map(normalizeCard)]);
       setNextPageUrl(data.has_more ? data.next_page : null);
     } finally {
-      setIsLoadingMore(false);
+      if (reqId === requestRef.current) setIsLoadingMore(false);
     }
   };
 
-  const toggleColor = (c: string) => {
-    setSelectedColors(prev =>
-      prev.includes(c) ? prev.filter(x => x !== c) : [...prev, c]
-    );
+  const toggleColor = (code: string) => {
+    setSelectedColors(prev => {
+      // Incolor não combina com cores.
+      if (code === 'C') return prev.includes('C') ? [] : ['C'];
+      const withoutC = prev.filter(c => c !== 'C');
+      return withoutC.includes(code) ? withoutC.filter(c => c !== code) : [...withoutC, code];
+    });
   };
 
   const resetFilters = () => {
     setNameQuery('');
     setQuery('');
-    setMtgaOnly(true);
+    setMtgaOnly(arenaOnly);
+    setOrderBy('released');
     setSelectedColors([]);
     setRarity('');
     setSelectedTypes([]);

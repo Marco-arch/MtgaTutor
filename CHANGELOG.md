@@ -1,5 +1,20 @@
 # Changelog
 
+## 9.60 — 2026-12-31
+
+### Fixed
+- **Backup now includes favorites**: full backups were always saved with an empty favorites list. Restoring one of those older backups no longer erases the current favorites.
+- **Cards without data**: cards that had an image but no type, rarity, or color are now completed automatically. They no longer show up as colorless in the Collection filter.
+- **Mixed lists**: changing a filter while more results were loading no longer mixes the previous filter's results into the new list (Commanders, Recommended, and Card Search).
+- **My Decks**: search also finds decks by the cards inside them, "Craftable Now" includes complete decks, and the Colorless filter works.
+- **Explore**: "Missing commander" shows every deck that carries that badge, and "Reset Filters" only appears when something was changed.
+- **Card Search**: filters now apply to "Favorites Only", "Partner + Companion" returns both groups, Colorless no longer combines with colors, and reset restores the app mode and default order.
+- **Collection**: `is:companion` and `is:partner` searches are supported.
+- **Wildcards**: the list can be loaded in full, and "Have Wildcard Now" shows only what fits the current balance.
+- **Deck Guides**: the Meta tab ranks popular lists instead of recently edited personal decks.
+- **Recommended**: owned commanders are no longer skipped when loading more, and a rate-limited search is no longer remembered as empty.
+- **Commanders**: the monthly ranking works together with colors, four-color combinations are supported, colors always match the exact identity, My Collection lists every owned commander, and the screen follows the MTGA / Paper mode. Filters are hidden where they have no effect.
+
 ## 9.59 — 2026-12-24
 
 ### Added

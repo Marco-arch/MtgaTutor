@@ -186,8 +186,12 @@ export const ScryfallFilterBar: React.FC<ScryfallFilterBarProps> = ({
     });
   };
 
+  // Competitive Brawl é o padrão da tela: só conta como filtro quando muda.
+  const isDefaultFormat = criteria.format === 'brawl' && criteria.competitiveOnly === true;
+
   const hasActiveFilters =
-    (criteria.format && criteria.format !== 'all') ||
+    !isDefaultFormat ||
+    (criteria.sortType && criteria.sortType !== 'updated') ||
     (criteria.colors && criteria.colors.length > 0) ||
     criteria.craftableOnly ||
     criteria.substitutableOnly ||
@@ -203,7 +207,7 @@ export const ScryfallFilterBar: React.FC<ScryfallFilterBarProps> = ({
     (criteria.rawQuery && criteria.rawQuery.trim().length > 0);
 
   const activeFilterCount = [
-    criteria.format && criteria.format !== 'all',
+    !isDefaultFormat,
     (criteria.colors?.length ?? 0) > 0,
     criteria.craftableOnly,
     criteria.substitutableOnly,
@@ -704,7 +708,7 @@ export const ScryfallFilterBar: React.FC<ScryfallFilterBarProps> = ({
                 ? 'bg-amber-500/20 text-amber-300 font-semibold'
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
-            title="Decks em que você não tem o comandante, mas já tem quase todo o resto: crafte o comandante e monte"
+            title="Decks em que você não tem o comandante, começando pelos que falta menos do resto"
           >
             Falta o comandante
           </button>

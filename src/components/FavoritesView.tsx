@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Heart, Search, Crown, Sparkles, X, RotateCcw } from 'lucide-react';
 import type { Card } from '../types';
-import { loadFavoriteCards, toggleFavoriteCard } from '../services/favoritesStorage';
+import { loadFavoriteCards, toggleFavoriteCard, isArenaPlayableCard } from '../services/favoritesStorage';
 import { CardImage } from './CardImage';
 import { CardDetailModal } from './CardDetailModal';
 import { ManaIcon, ManaSymbols } from './ManaSymbols';
@@ -72,16 +72,7 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = favorites.filter((card) => {
-      if (arenaOnly && card.legalities) {
-        const arenaLegal =
-          card.legalities.historic === 'legal' ||
-          card.legalities.timeless === 'legal' ||
-          card.legalities.brawl === 'legal' ||
-          card.legalities.standard === 'legal' ||
-          card.legalities.alchemy === 'legal' ||
-          card.legalities.explorer === 'legal';
-        if (!arenaLegal) return false;
-      }
+      if (arenaOnly && !isArenaPlayableCard(card)) return false;
 
       if (q) {
         const inName = card.name.toLowerCase().includes(q);

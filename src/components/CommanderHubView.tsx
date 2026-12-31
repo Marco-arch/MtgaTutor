@@ -79,7 +79,7 @@ const COLOR_OPTIONS: { code: string; label: string }[] = [
 export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
   collection,
   decks,
-  arenaOnly: _arenaOnly,
+  arenaOnly = true,
   initialCommanderName,
   onClearInitialCommander,
   onInspectCard,
@@ -110,7 +110,9 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
     }
   }, [scope]);
   const [selectedColors, setSelectedColors] = React.useState<string[]>([]);
-  const [hubArenaFilter, setHubArenaFilter] = React.useState(false);
+  // Começa no modo do app (MTGA/Papel) e acompanha quando ele muda no menu.
+  const [hubArenaFilter, setHubArenaFilter] = React.useState(arenaOnly);
+  React.useEffect(() => setHubArenaFilter(arenaOnly), [arenaOnly]);
   const [showcaseCards, setShowcaseCards] = React.useState<CommanderShowcaseCard[]>([]);
   const [saltCards, setSaltCards] = React.useState<SaltCardItem[]>([]);
   const [loadingShowcase, setLoadingShowcase] = React.useState(false);
@@ -196,10 +198,16 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
     }
   }, [initialCommanderName, onClearInitialCommander]);
 
+  // Cada troca de aba/filtro abre um novo pedido; páginas de pedidos antigos são descartadas.
+  const galleryRequestRef = React.useRef(0);
+  const galleryReadyRef = React.useRef(-1);
+
   // Load Stage 1 gallery
   React.useEffect(() => {
     if (selectedCommander) return;
     let cancelled = false;
+    const reqId = ++galleryRequestRef.current;
+    setLoadingMoreShowcase(false);
     setLoadingShowcase(true);
     setExplorePage(1);
     setExploreHasMore(false);
@@ -274,7 +282,10 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
           setEdhrecMorePath(res.morePath);
         }
       } finally {
-        if (!cancelled) setLoadingShowcase(false);
+        if (!cancelled) {
+          galleryReadyRef.current = reqId;
+          setLoadingShowcase(false);
+        }
       }
     };
 
@@ -285,7 +296,10 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
   }, [selectedCommander, scope, selectedColors, hubArenaFilter, collection, decks, gemLevel]);
 
   const loadNextPage = React.useCallback(async () => {
-    if (loadingMoreShowcase) return;
+    const reqId = galleryRequestRef.current;
+    // A primeira página ainda não chegou: o cursor guardado é o da aba anterior.
+    if (loadingMoreShowcase || galleryReadyRef.current !== reqId) return;
+    const isStale = () => galleryRequestRef.current !== reqId;
     if (scope === 'explore') {
       if (!exploreHasMore) return;
       setLoadingMoreShowcase(true);
@@ -298,6 +312,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
           collection,
           decks,
         });
+        if (isStale()) return;
         setShowcaseCards((prev) => {
           const existing = new Set(prev.map((c) => c.name));
           const merged = [...prev];
@@ -309,7 +324,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
         setExplorePage(nextPage);
         setExploreHasMore(res.hasMore);
       } finally {
-        setLoadingMoreShowcase(false);
+        if (!isStale()) setLoadingMoreShowcase(false);
       }
       return;
     }
@@ -325,6 +340,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
           collection,
           decks,
         });
+        if (isStale()) return;
         gemCursorRef.current = res.cursor;
         setShowcaseCards((prev) => {
           const existing = new Set(prev.map((c) => c.name));
@@ -332,7 +348,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
         });
         setExploreHasMore(res.hasMore);
       } finally {
-        setLoadingMoreShowcase(false);
+        if (!isStale()) setLoadingMoreShowcase(false);
       }
       return;
     }
@@ -348,6 +364,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
           decks,
           morePath: edhrecMorePath,
         });
+        if (isStale()) return;
         setShowcaseCards((prev) => {
           const existing = new Set(prev.map((c) => c.name));
           const merged = [...prev];
@@ -358,7 +375,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
         });
         setEdhrecMorePath(res.morePath);
       } finally {
-        setLoadingMoreShowcase(false);
+        if (!isStale()) setLoadingMoreShowcase(false);
       }
       return;
     }
@@ -371,6 +388,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
           collection,
           morePath: edhrecMorePath,
         });
+        if (isStale()) return;
         setSaltCards((prev) => {
           const existing = new Set(prev.map((c) => c.name));
           const merged = [...prev];
@@ -381,7 +399,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
         });
         setEdhrecMorePath(res.morePath);
       } finally {
-        setLoadingMoreShowcase(false);
+        if (!isStale()) setLoadingMoreShowcase(false);
       }
     }
   }, [
@@ -444,6 +462,10 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
     return () => obs.disconnect();
   }, [selectedCommander, hasMoreForCurrentScope, loadNextPage]);
 
+  // Só mostra o filtro onde ele muda o resultado.
+  const colorFilterApplies = !selectedCommander && scope !== 'salt';
+  const arenaFilterApplies = Boolean(selectedCommander) || (scope !== 'gems' && scope !== 'my_decks');
+
   // Autocomplete search dropdown
   React.useEffect(() => {
     if (searchQuery.trim().length < 2) {
@@ -455,7 +477,11 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
     setSearching(true);
     const timer = setTimeout(async () => {
       try {
-        const res = await searchScryfallCommanders(searchQuery, selectedColors, hubArenaFilter);
+        const res = await searchScryfallCommanders(
+          searchQuery,
+          colorFilterApplies ? selectedColors : [],
+          hubArenaFilter
+        );
         if (!cancelled) setSearchResults(res);
       } finally {
         if (!cancelled) setSearching(false);
@@ -465,7 +491,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [searchQuery, selectedColors, hubArenaFilter]);
+  }, [searchQuery, selectedColors, hubArenaFilter, colorFilterApplies]);
 
   // Load Stage 2 EDHREC dossier
   const lastDossierCommanderRef = React.useRef<string | null>(null);
@@ -535,9 +561,11 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
   }, [selectedCommander, themeSlug, budgetOnly, hubArenaFilter, collection]);
 
   const toggleColor = (code: string) => {
-    setSelectedColors((prev) =>
-      prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]
-    );
+    setSelectedColors((prev) => {
+      if (code === 'C') return prev.includes('C') ? [] : ['C'];
+      const withoutC = prev.filter((c) => c !== 'C');
+      return withoutC.includes(code) ? withoutC.filter((c) => c !== code) : [...withoutC, code];
+    });
   };
 
   const openCommander = (name: string, card?: Card) => {
@@ -703,17 +731,21 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                 Todos os Comandantes
               </button>
             )}
+            {arenaFilterApplies && (
             <button
               type="button"
+              aria-pressed={hubArenaFilter}
               onClick={() => setHubArenaFilter((v) => !v)}
+              title="Mostra só comandantes e cartas que existem no Arena"
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                 hubArenaFilter
                   ? 'bg-accent-500/20 border-accent-400/50 text-accent-200'
                   : 'bg-zinc-950/70 border-white/[0.08] text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              {hubArenaFilter ? 'Só Arena: Ativo' : 'Commander Completo'}
+              {hubArenaFilter ? 'Só Arena (ON)' : 'Só Arena (OFF)'}
             </button>
+            )}
           </div>
         </div>
 
@@ -764,6 +796,7 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
             )}
           </div>
 
+          {colorFilterApplies && (
           <div className="flex items-center gap-1.5 bg-zinc-950/70 border border-white/[0.08] rounded-xl px-2.5 py-1.5 shrink-0">
             <span className="text-[11px] text-zinc-500 mr-1">Cores:</span>
             {COLOR_OPTIONS.map((c) => {
@@ -782,7 +815,17 @@ export const CommanderHubView: React.FC<CommanderHubViewProps> = ({
                 </button>
               );
             })}
+            {selectedColors.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSelectedColors([])}
+                className="text-[11px] text-zinc-400 hover:text-white ml-1"
+              >
+                Limpar
+              </button>
+            )}
           </div>
+          )}
         </div>
       </div>
 

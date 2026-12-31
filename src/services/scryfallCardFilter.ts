@@ -119,7 +119,12 @@ function matchesSingleToken(entry: LocalCardEntry, rawToken: string): boolean {
           (tl.includes('legendary') && (tl.includes('creature') || tl.includes('planeswalker') || tl.includes('vehicle')));
       } else if (val === 'legendary') matched = tl.includes('legendary');
       else if (val === 'alchemy' || val === 'rebalanced') matched = /^a-/i.test(entry.name);
-      else matched = tl.includes(val) || layout.includes(val);
+      else if (val === 'companion') matched = (meta?.keywords || []).some((k) => k.toLowerCase() === 'companion');
+      else if (val === 'partner') {
+        matched =
+          (meta?.keywords || []).some((k) => /^(partner|friends forever|choose a background|doctor's companion)/i.test(k)) ||
+          tl.includes('background');
+      } else matched = tl.includes(val) || layout.includes(val);
       break;
     }
     case 't':

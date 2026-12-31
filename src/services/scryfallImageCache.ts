@@ -564,6 +564,10 @@ export async function resolveCardImagesBatch(
   if (pending.length === 0) return false;
 
   let updatedAny = false;
+  // Falta imagem OU dados: só a imagem deixava cartas sem tipo/raridade/cor para sempre.
+  const isUnresolved = (p: { frontName: string; grpId?: string | number }) =>
+    !getCachedCardImage(p.frontName, p.grpId, 'normal', Boolean(p.grpId)) ||
+    !getCachedCardMeta(p.frontName, p.grpId, Boolean(p.grpId));
 
   for (let i = 0; i < pending.length; i += 75) {
     const rawChunk = pending.slice(i, i + 75);
@@ -598,9 +602,7 @@ export async function resolveCardImagesBatch(
       }
 
       // Stage 2A: Exact set + collector_number lookup from MTGA SQLite metadata (for printings missing arena_id in Scryfall)
-      const unresolvedAfterArenaId = activeChunk.filter(
-        (p) => !getCachedCardImage(p.frontName, p.grpId, 'normal', Boolean(p.grpId))
-      );
+      const unresolvedAfterArenaId = activeChunk.filter(isUnresolved);
       if (unresolvedAfterArenaId.length > 0) {
         const setCnIdentifiers: { set: string; collector_number: string }[] = [];
         const seenSetCn = new Set<string>();
@@ -637,9 +639,7 @@ export async function resolveCardImagesBatch(
       }
 
       // Stage 2B: Name + set lookup for any remaining printing where collector_number differed
-      const unresolvedAfterSetCn = activeChunk.filter(
-        (p) => !getCachedCardImage(p.frontName, p.grpId, 'normal', Boolean(p.grpId))
-      );
+      const unresolvedAfterSetCn = activeChunk.filter(isUnresolved);
       if (unresolvedAfterSetCn.length > 0) {
         const nameSetIdentifiers: { name: string; set: string }[] = [];
         const seenNameSet = new Set<string>();
@@ -680,9 +680,7 @@ export async function resolveCardImagesBatch(
       }
 
       // Stage 3: Final name fallback for A- Alchemy cards or Arena-exclusive set codes unindexed by Scryfall
-      const unresolvedFinal = activeChunk.filter(
-        (p) => !getCachedCardImage(p.frontName, p.grpId, 'normal', Boolean(p.grpId))
-      );
+      const unresolvedFinal = activeChunk.filter(isUnresolved);
       if (unresolvedFinal.length > 0) {
         const fallbackIdentifiers: { name: string }[] = [];
         const seenFallbackNames = new Set<string>();

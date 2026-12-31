@@ -13,6 +13,19 @@ export function loadFavoriteCards(): Card[] {
   }
 }
 
+export function saveFavoriteCards(cards: Card[]): void {
+  localStorage.setItem(FAVORITES_KEY, JSON.stringify(cards));
+}
+
+/** Sem dados de legalidade a carta não é escondida. */
+export function isArenaPlayableCard(card: Card): boolean {
+  const l = card.legalities;
+  if (!l) return true;
+  return ['historic', 'timeless', 'brawl', 'standard', 'alchemy', 'explorer'].some(
+    (f) => (l as Record<string, string>)[f] === 'legal'
+  );
+}
+
 export function isCardFavorite(cardName: string): boolean {
   const target = cardName.trim().toLowerCase();
   return loadFavoriteCards().some(c => c.name.trim().toLowerCase() === target);

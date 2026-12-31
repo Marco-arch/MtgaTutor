@@ -677,6 +677,8 @@ export async function fetchOwnedFilteredCommanders(
           );
           if (!res.ok) {
             pageData = { cards: [], hasMore: false };
+            // 429/5xx são passageiros: guardar o vazio faria a busca falhar até reabrir o app.
+            if (res.status === 404) cmdQueryCache.set(cacheKey, pageData);
           } else {
             const json = await res.json();
             const cards = (json.data || []).map(normalizeScryfallRaw) as LegalCard[];
@@ -685,8 +687,8 @@ export async function fetchOwnedFilteredCommanders(
               scryfallCardCache.set(normalizeDeckCardKey(c.name), c);
             }
             pageData = { cards, hasMore: Boolean(json.has_more) };
+            cmdQueryCache.set(cacheKey, pageData);
           }
-          cmdQueryCache.set(cacheKey, pageData);
         } catch {
           pageData = { cards: [], hasMore: false };
         }
@@ -784,4 +786,28 @@ export async function fetchOwnedFilteredCommanders(
   }
 
   return { commanders: ownedCommanders, hasMore: lastHasMore, nextPage: scannedLastPage + 1 };
+}
+
+/** Percorre as páginas do Scryfall até juntar `minCount` comandantes possuídos (ou acabar a lista). */
+export async function fetchOwnedCommandersUpTo(
+  collection: PlayerCollection,
+  format: RecommenderFormat,
+  options: Omit<Parameters<typeof fetchOwnedFilteredCommanders>[2], 'page'>,
+  minCount: number
+): Promise<{ commanders: LegalCard[]; hasMore: boolean }> {
+  const commanders: LegalCard[] = [];
+  const seen = new Set<string>();
+  let page = 1;
+  let hasMore = true;
+  while (hasMore && commanders.length < minCount && page <= 25) {
+    const res = await fetchOwnedFilteredCommanders(collection, format, { ...options, page });
+    for (const c of res.commanders) {
+      if (seen.has(c.id)) continue;
+      seen.add(c.id);
+      commanders.push(c);
+    }
+    hasMore = res.hasMore;
+    page = res.nextPage;
+  }
+  return { commanders, hasMore };
 }
