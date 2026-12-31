@@ -615,8 +615,8 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                     {owned > 0
                       ? `Na sua coleção: ${owned}x`
                       : wcAvail > 0
-                      ? `Falta na coleção — Você pode craftar (${wcAvail} coringa ${rLabel})`
-                      : `Falta na coleção — Sem coringa ${rLabel} disponível`}
+                      ? `Falta na coleção — Você pode craftar (${wcAvail} curinga ${rLabel})`
+                      : `Falta na coleção — Sem curinga ${rLabel} disponível`}
                   </span>
                   <MtgaRarityIcon rarity={r} className="w-3.5 h-4.5" />
                 </div>

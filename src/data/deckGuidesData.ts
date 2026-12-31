@@ -229,8 +229,8 @@ export const BUDGET_TIERS: BudgetTier[] = [
 
 export const GUIDE_FORMATS: { id: MTGAFormat; label: string }[] = [
   { id: 'standard', label: 'Standard' },
-  { id: 'historic', label: 'Histórico' },
-  { id: 'explorer', label: 'Explorer' },
+  { id: 'historic', label: 'Historic' },
+  { id: 'explorer', label: 'Pioneer / Explorer' },
   { id: 'timeless', label: 'Timeless' },
   { id: 'brawl', label: 'Brawl' },
   { id: 'standard_brawl', label: 'Standard Brawl' },

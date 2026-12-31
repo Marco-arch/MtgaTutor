@@ -22,7 +22,7 @@ const CORE_ROLE_DEFS: { id: string; mechanic: MechanicId; label: string; scryfal
   {
     id: 'board_wipe',
     mechanic: 'board_wipe',
-    label: 'Remoção Global (Board Wipe)',
+    label: 'Remoção em massa',
     scryfallClause: 'otag:sweeper',
   },
   {

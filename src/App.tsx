@@ -1106,7 +1106,7 @@ export function App() {
                         Nenhum deck 100% craftável nos {checkedExploreCount} analisados
                       </p>
                       <p className="text-xs text-zinc-400 max-w-md mx-auto">
-                        Com suas cartas e coringas atuais ({collection?.inventory.wcMythic ?? 0}M, {collection?.inventory.wcRare ?? 0}R, {collection?.inventory.wcUncommon ?? 0}U, {collection?.inventory.wcCommon ?? 0}C), estes decks ainda exigem mais coringas.
+                        Com suas cartas e curingas atuais ({collection?.inventory.wcMythic ?? 0}M, {collection?.inventory.wcRare ?? 0}R, {collection?.inventory.wcUncommon ?? 0}U, {collection?.inventory.wcCommon ?? 0}C), estes decks ainda exigem mais coringas.
                       </p>
                       <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                         <button

@@ -63,7 +63,7 @@ export const VaultOptimizerModal: React.FC<VaultOptimizerModalProps> = ({
             <KeyRound className="w-4 h-4 text-accent-400" />
             <div>
               <h2 className="text-sm font-bold text-white tracking-tight">
-                Otimizador de Vault (Cofre)
+                Otimizador do Cofre
               </h2>
               <p className="text-[11px] text-zinc-400">
                 Descubra qual coleção dá mais % de Cofre por pack aberto

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, X, Crown, Loader2, RotateCcw, Users, SlidersHorizontal } from 'lucide-react';
+import { X, Crown, Loader2, Users } from 'lucide-react';
 import type { MTGAFormat } from '../types';
 import type { ScryfallFilterCriteria } from '../services/scryfallQueryEngine';
 import {
@@ -7,7 +7,8 @@ import {
   searchPartnerOrCompanionCards,
   type MoxfieldCommanderOption,
 } from '../services/moxfieldSearch';
-import { ColorIdentityDots, ManaIcon } from './ManaSymbols';
+import { ColorIdentityDots } from './ManaSymbols';
+import { ColorFilter, FilterBar, SearchField, SegmentedFilter } from './FilterBar';
 import { CardImage } from './CardImage';
 import { CustomSelect, type SelectOption } from './CustomSelect';
 import { MTG_MECHANICS, fetchAllMtgMechanics } from '../services/mtgMechanics';
@@ -21,16 +22,6 @@ interface ScryfallFilterBarProps {
   arenaOnly?: boolean;
 }
 
-const MANA_COLORS: { id: string; label: string }[] = [
-  { id: 'W', label: 'Branco' },
-  { id: 'U', label: 'Azul' },
-  { id: 'B', label: 'Preto' },
-  { id: 'R', label: 'Vermelho' },
-  { id: 'G', label: 'Verde' },
-  { id: 'C', label: 'Incolor' },
-  { id: 'M', label: 'Multicolorido (Dourado)' },
-];
-
 export const ScryfallFilterBar: React.FC<ScryfallFilterBarProps> = ({
   criteria,
   onChange,
@@ -39,7 +30,6 @@ export const ScryfallFilterBar: React.FC<ScryfallFilterBarProps> = ({
   arenaOnly = true,
 }) => {
   const [rawText, setRawText] = React.useState(criteria.rawQuery || '');
-  const [mobileFiltersOpen, setMobileFiltersOpen] = React.useState(false);
 
   // Commander filter autocomplete state
   const [commanderQuery, setCommanderQuery] = React.useState('');
@@ -118,37 +108,6 @@ export const ScryfallFilterBar: React.FC<ScryfallFilterBarProps> = ({
     };
   }, [partnerQuery, arenaOnly]);
 
-  const handleTextSubmit = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    onChange({
-      ...criteria,
-      rawQuery: rawText,
-    });
-  };
-
-  const toggleColor = (color: string) => {
-    const current = criteria.colors || [];
-    let updated: string[];
-
-    if (color === 'C') {
-      // Colorless is mutually exclusive with WUBRG
-      updated = current.includes('C') ? [] : ['C'];
-    } else {
-      const withoutC = current.filter(c => c !== 'C');
-      if (withoutC.includes(color)) {
-        updated = withoutC.filter(c => c !== color);
-      } else {
-        updated = [...withoutC, color];
-      }
-    }
-
-    onChange({
-      ...criteria,
-      colors: updated.length > 0 ? updated : undefined,
-      colorOperator: '=',
-    });
-  };
-
   const setFormat = (fmt: MTGAFormat | 'all', competitive = false) => {
     onChange({
       ...criteria,
@@ -189,25 +148,9 @@ export const ScryfallFilterBar: React.FC<ScryfallFilterBarProps> = ({
   // Competitive Brawl é o padrão da tela: só conta como filtro quando muda.
   const isDefaultFormat = criteria.format === 'brawl' && criteria.competitiveOnly === true;
 
-  const hasActiveFilters =
-    !isDefaultFormat ||
-    (criteria.sortType && criteria.sortType !== 'updated') ||
-    (criteria.colors && criteria.colors.length > 0) ||
-    criteria.craftableOnly ||
-    criteria.substitutableOnly ||
-    criteria.commanderMissingOnly ||
-    criteria.easiestToCraft ||
-    criteria.partnerOnly ||
-    criteria.companionOnly ||
-    Boolean(criteria.partnerCompanionCardId) ||
-    Boolean(criteria.partnerCompanionName) ||
-    Boolean(criteria.mechanic) ||
-    Boolean(criteria.commanderCardId) ||
-    Boolean(criteria.commanderName) ||
-    (criteria.rawQuery && criteria.rawQuery.trim().length > 0);
-
   const activeFilterCount = [
     !isDefaultFormat,
+    Boolean(criteria.sortType) && criteria.sortType !== 'updated',
     (criteria.colors?.length ?? 0) > 0,
     criteria.craftableOnly,
     criteria.substitutableOnly,
@@ -221,59 +164,32 @@ export const ScryfallFilterBar: React.FC<ScryfallFilterBarProps> = ({
   ].filter(Boolean).length;
 
   return (
-    <div className="space-y-2.5 bg-surface border border-white/[0.08] rounded-2xl p-3 shadow-sm">
-      {/* Row 1: Search Deck / Card + Commander + Sort (Moxfield-style) */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-2 relative z-20">
-        {/* Deck / Name Search */}
-        <div className="md:col-span-5 flex items-center gap-2">
-        <form onSubmit={handleTextSubmit} className="relative flex-1 flex items-center">
-          <Search className="w-4 h-4 text-zinc-500 absolute left-3 pointer-events-none" />
-          <input
-            type="text"
-            value={rawText}
-            onChange={e => {
-              setRawText(e.target.value);
-              onChange({ ...criteria, rawQuery: e.target.value });
-            }}
-            placeholder="Buscar deck ou carta..."
-            className="w-full bg-elevated border border-white/[0.08] rounded-xl pl-9 pr-8 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-hidden focus:border-accent-500/60 transition-colors"
-          />
-          {rawText && (
-            <button
-              type="button"
-              onClick={() => {
-                setRawText('');
-                onChange({ ...criteria, rawQuery: '' });
-              }}
-              className="absolute right-2.5 p-1 text-zinc-500 hover:text-zinc-300 rounded"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </form>
-          {/* Mobile: os demais filtros ficam recolhidos atrás deste botão */}
-          <button
-            type="button"
-            onClick={() => setMobileFiltersOpen((v) => !v)}
-            aria-expanded={mobileFiltersOpen}
-            className={`md:hidden shrink-0 h-[34px] px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors ${
-              mobileFiltersOpen || activeFilterCount > 0
-                ? 'bg-accent-400/10 border-accent-400/40 text-accent-200'
-                : 'bg-elevated border-white/[0.08] text-zinc-300'
-            }`}
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            Filtros
-            {activeFilterCount > 0 && (
-              <span className="min-w-4 h-4 px-1 rounded-full bg-accent-400 text-zinc-950 text-[11px] font-bold leading-4 text-center">
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
-        </div>
-
+    <FilterBar
+      search={
+        <SearchField
+          value={rawText}
+          onChange={text => {
+            setRawText(text);
+            onChange({ ...criteria, rawQuery: text });
+          }}
+          placeholder="Buscar deck ou carta..."
+        />
+      }
+      activeCount={activeFilterCount}
+      canClear={Boolean(criteria.rawQuery?.trim())}
+      onClear={clearAllFilters}
+      summary={
+        <>
+          Mostrando <strong className="text-zinc-300">{resultCount}</strong>
+          {totalAvailable && totalAvailable > resultCount
+            ? ` de ${totalAvailable.toLocaleString(APP_LOCALE)}+`
+            : ''}{' '}
+          deck{resultCount === 1 ? '' : 's'}
+        </>
+      }
+    >
         {/* Commander Autocomplete */}
-        <div className={`relative md:col-span-7 ${mobileFiltersOpen ? '' : 'hidden md:block'}`}>
+        <div className="relative z-20">
           {criteria.commanderCardId ? (
             <div className="w-full px-2.5 py-1.5 bg-accent-500/10 border border-accent-500/30 rounded-xl flex items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -389,7 +305,7 @@ export const ScryfallFilterBar: React.FC<ScryfallFilterBarProps> = ({
         </div>
 
         {/* Row 2: Fixed-grid Dropdowns (Format + Sort + Theme + Partner/Companion) */}
-        <div className={`md:col-span-12 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 ${mobileFiltersOpen ? 'grid' : 'hidden md:grid'}`}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
           <CustomSelect
             value={
               criteria.format === 'brawl' && criteria.competitiveOnly
@@ -448,7 +364,7 @@ export const ScryfallFilterBar: React.FC<ScryfallFilterBarProps> = ({
               { value: 'updated', label: 'Mais recentes' },
               { value: 'likes', label: 'Mais curtidos' },
               { value: 'views', label: 'Mais vistos' },
-              { value: 'easiest', label: 'Menos coringas faltando' },
+              { value: 'easiest', label: 'Menos curingas faltando' },
             ]}
             className="w-full"
             title="Ordenação"
@@ -604,137 +520,51 @@ export const ScryfallFilterBar: React.FC<ScryfallFilterBarProps> = ({
             )}
           </div>
         </div>
-      </div>
-
-      {/* Row 3: Moxfield-Style Color Identity Symbols + Craftáveis Agora */}
-      <div className={`flex-wrap items-center justify-between gap-2 pt-0.5 ${mobileFiltersOpen ? 'flex' : 'hidden md:flex'}`}>
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-medium text-zinc-400">Cores:</span>
-          <div className="flex items-center gap-1.5">
-            {MANA_COLORS.map(c => {
-              const isSelected = (criteria.colors || []).includes(c.id);
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => toggleColor(c.id)}
-                  className={`rounded-full p-0.5 transition-all ${
-                    isSelected
-                      ? 'ring-2 ring-accent-400 scale-110 opacity-100 shadow-md'
-                      : 'opacity-45 hover:opacity-90'
-                  }`}
-                  title={c.label}
-                >
-                  <ManaIcon color={c.id} size="md" />
-                </button>
-              );
-            })}
-          </div>
-          {criteria.colors && criteria.colors.length > 0 && (
-            <button
-              type="button"
-              onClick={() => onChange({ ...criteria, colors: undefined })}
-              className="text-[11px] text-zinc-400 hover:text-white ml-1"
-            >
-              Limpar
-            </button>
-          )}
-        </div>
-
-        <div className="flex items-center bg-zinc-950 border border-white/[0.08] rounded-xl p-0.5 text-xs">
-          <button
-            type="button"
-            onClick={() =>
-              onChange({ ...criteria, craftableOnly: false, substitutableOnly: false, commanderMissingOnly: false })
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <ColorFilter
+            value={criteria.colors || []}
+            onChange={colors =>
+              onChange({ ...criteria, colors: colors.length > 0 ? colors : undefined, colorOperator: '=' })
             }
-            className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
-              !criteria.craftableOnly && !criteria.substitutableOnly && !criteria.commanderMissingOnly
-                ? 'bg-zinc-800 text-white'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            Todos
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              onChange({
-                ...criteria,
-                craftableOnly: !criteria.craftableOnly,
-                substitutableOnly: false,
-                commanderMissingOnly: false,
-              })
-            }
-            className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
+          />
+          <SegmentedFilter
+            value={
               criteria.craftableOnly
-                ? 'bg-accent-500/20 text-accent-300 font-semibold'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
-            title="Decks que você já consegue montar 100% agora com suas cartas + coringas"
-          >
-            Craftáveis Agora
-          </button>
-          <button
-            type="button"
-            onClick={() =>
+                ? 'craftable'
+                : criteria.substitutableOnly
+                  ? 'almost'
+                  : criteria.commanderMissingOnly
+                    ? 'commander'
+                    : 'all'
+            }
+            onChange={id =>
               onChange({
                 ...criteria,
-                substitutableOnly: !criteria.substitutableOnly,
-                craftableOnly: false,
-                commanderMissingOnly: false,
+                craftableOnly: id === 'craftable',
+                substitutableOnly: id === 'almost',
+                commanderMissingOnly: id === 'commander',
               })
             }
-            className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
-              criteria.substitutableOnly
-                ? 'bg-emerald-500/20 text-emerald-300 font-semibold'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
-            title="Decks onde você já possui 70% ou mais das cartas (fáceis de fechar com substituições)"
-          >
-            Quase completos (≥70%)
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              onChange({
-                ...criteria,
-                commanderMissingOnly: !criteria.commanderMissingOnly,
-                craftableOnly: false,
-                substitutableOnly: false,
-              })
-            }
-            className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
-              criteria.commanderMissingOnly
-                ? 'bg-amber-500/20 text-amber-300 font-semibold'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
-            title="Decks em que você não tem o comandante, começando pelos que falta menos do resto"
-          >
-            Falta o comandante
-          </button>
+            options={[
+              { id: 'all', label: 'Todos' },
+              {
+                id: 'craftable',
+                label: 'Craftáveis agora',
+                title: 'Mostra decks que você já consegue montar com suas cartas e curingas',
+              },
+              {
+                id: 'almost',
+                label: 'Quase completos (≥70%)',
+                title: 'Decks onde você já possui 70% ou mais das cartas (fáceis de fechar com substituições)',
+              },
+              {
+                id: 'commander',
+                label: 'Falta o comandante',
+                title: 'Decks em que você não tem o comandante, começando pelos que falta menos do resto',
+              },
+            ]}
+          />
         </div>
-      </div>
-
-      {/* Result Status Strip */}
-      <div className="flex items-center justify-between text-[11px] text-zinc-500 pt-1 border-t border-white/[0.05]">
-        <span>
-          Mostrando <strong className="text-zinc-300">{resultCount}</strong>
-          {totalAvailable && totalAvailable > resultCount
-            ? ` de ${totalAvailable.toLocaleString(APP_LOCALE)}+`
-            : ''}{' '}
-          deck{resultCount === 1 ? '' : 's'}
-        </span>
-        {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={clearAllFilters}
-            className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-accent-300 hover:text-accent-200 font-semibold flex items-center gap-1 transition-colors"
-          >
-            <RotateCcw className="w-3 h-3" />
-            <span>Resetar Filtros</span>
-          </button>
-        )}
-      </div>
-    </div>
+    </FilterBar>
   );
 };

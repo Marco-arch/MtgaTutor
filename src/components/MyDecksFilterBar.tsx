@@ -1,9 +1,9 @@
 import React from 'react';
-import { Search, X, Sparkles, RotateCcw, Trophy, List, LayoutGrid, CreditCard } from 'lucide-react';
+import { Trophy, List, LayoutGrid, CreditCard } from 'lucide-react';
 import type { MatchHistoryStoreData, MTGAFormat } from '../types';
 import type { MyDecksViewMode } from './DeckCardItem';
-import { ManaIcon } from './ManaSymbols';
 import { CustomSelect } from './CustomSelect';
+import { ColorFilter, FilterBar, FilterChip, SearchField } from './FilterBar';
 import { getSeasonConstructedWinrate, loadMatchHistoryStore } from '../services/matchHistoryStorage';
 
 export interface MyDecksFilterCriteria {
@@ -23,15 +23,6 @@ interface MyDecksFilterBarProps {
   onViewModeChange: (mode: MyDecksViewMode) => void;
 }
 
-const MANA_COLORS: { id: string; label: string }[] = [
-  { id: 'W', label: 'Branco' },
-  { id: 'U', label: 'Azul' },
-  { id: 'B', label: 'Preto' },
-  { id: 'R', label: 'Vermelho' },
-  { id: 'G', label: 'Verde' },
-  { id: 'C', label: 'Incolor' },
-];
-
 export const MyDecksFilterBar: React.FC<MyDecksFilterBarProps> = ({
   criteria,
   onChange,
@@ -40,25 +31,6 @@ export const MyDecksFilterBar: React.FC<MyDecksFilterBarProps> = ({
   viewMode,
   onViewModeChange,
 }) => {
-  const toggleColor = (color: string) => {
-    let updated: string[];
-    if (color === 'C') {
-      updated = criteria.colors.includes('C') ? [] : ['C'];
-    } else {
-      const withoutC = criteria.colors.filter(c => c !== 'C');
-      updated = withoutC.includes(color)
-        ? withoutC.filter(c => c !== color)
-        : [...withoutC, color];
-    }
-    onChange({ ...criteria, colors: updated });
-  };
-
-  const hasFilters =
-    criteria.query.trim().length > 0 ||
-    criteria.format !== 'all' ||
-    criteria.colors.length > 0 ||
-    criteria.craftableOnly;
-
   const [matchStore, setMatchStore] = React.useState<MatchHistoryStoreData>(() => loadMatchHistoryStore());
 
   React.useEffect(() => {
@@ -74,7 +46,7 @@ export const MyDecksFilterBar: React.FC<MyDecksFilterBarProps> = ({
   const seasonWr = getSeasonConstructedWinrate(seasonRank);
 
   return (
-    <div className="space-y-2.5 bg-surface border border-white/[0.06] rounded-2xl p-3">
+    <div className="space-y-2.5">
       {seasonRank && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-gradient-to-r from-accent-500/15 via-accent-500/10 to-zinc-900 border border-accent-500/30">
           <div className="flex items-center gap-2 text-xs">
@@ -108,145 +80,33 @@ export const MyDecksFilterBar: React.FC<MyDecksFilterBarProps> = ({
           </div>
         </div>
       )}
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-        <div className="relative sm:col-span-5 flex items-center">
-          <Search className="w-4 h-4 text-zinc-500 absolute left-3 pointer-events-none" />
-          <input
-            type="text"
+      <FilterBar
+        search={
+          <SearchField
             value={criteria.query}
-            onChange={e => onChange({ ...criteria, query: e.target.value })}
+            onChange={query => onChange({ ...criteria, query })}
             placeholder="Buscar deck salvo, comandante ou carta..."
-            className="w-full bg-elevated border border-white/[0.08] rounded-xl pl-9 pr-8 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-hidden focus:border-accent-500/60 transition-colors"
           />
-          {criteria.query && (
-            <button
-              type="button"
-              onClick={() => onChange({ ...criteria, query: '' })}
-              className="absolute right-2.5 p-1 text-zinc-500 hover:text-zinc-300 rounded"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-
-        <div className="sm:col-span-4">
-          <CustomSelect
-            multiple
-            value={criteria.format}
-            onChange={val => onChange({ ...criteria, format: val as MTGAFormat | 'all' })}
-            options={[
-              { value: 'all', label: 'Formato: Todos' },
-              { value: 'brawl', label: 'Formato: Brawl' },
-              { value: 'standard_brawl', label: 'Formato: Standard Brawl' },
-              { value: 'standard', label: 'Formato: Standard' },
-              { value: 'timeless', label: 'Formato: Timeless' },
-              { value: 'historic', label: 'Formato: Historic' },
-              { value: 'explorer', label: 'Formato: Pioneer / Explorer' },
-              { value: 'alchemy', label: 'Formato: Alchemy' },
-              ...(!arenaOnly
-                ? [
-                    { value: 'commander', label: 'Formato: Commander (Papel)' },
-                    { value: 'modern', label: 'Formato: Modern (Papel)' },
-                    { value: 'legacy', label: 'Formato: Legacy (Papel)' },
-                    { value: 'pauper', label: 'Formato: Pauper (Papel)' },
-                  ]
-                : []),
-            ]}
-            className="w-full"
-            title="Filtrar decks salvos por formato"
-          />
-        </div>
-
-        <div className="sm:col-span-3">
-          <CustomSelect
-            value={criteria.sortBy}
-            onChange={val =>
-              onChange({ ...criteria, sortBy: val as 'recent' | 'name' | 'completeness' })
-            }
-            options={[
-              { value: 'recent', label: 'Ordenar: Salvos recentemente' },
-              { value: 'name', label: 'Ordenar: Nome (A–Z)' },
-              { value: 'completeness', label: 'Ordenar: Mais completos' },
-            ]}
-            className="w-full"
-            title="Ordenar meus decks"
-          />
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-medium text-zinc-400">Cores:</span>
-          <div className="flex items-center gap-1.5">
-            {MANA_COLORS.map(c => {
-              const isSelected = criteria.colors.includes(c.id);
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => toggleColor(c.id)}
-                  className={`rounded-full p-0.5 transition-all ${
-                    isSelected
-                      ? 'ring-2 ring-accent-400 scale-110 opacity-100 shadow-md'
-                      : 'opacity-45 hover:opacity-90'
-                  }`}
-                  title={c.label}
-                >
-                  <ManaIcon color={c.id} size="md" />
-                </button>
-              );
-            })}
-          </div>
-          {criteria.colors.length > 0 && (
-            <button
-              type="button"
-              onClick={() => onChange({ ...criteria, colors: [] })}
-              className="text-[11px] text-zinc-400 hover:text-white ml-1"
-            >
-              Limpar
-            </button>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => onChange({ ...criteria, craftableOnly: !criteria.craftableOnly })}
-          className={`px-2.5 py-1 rounded-lg font-medium text-xs flex items-center gap-1.5 shrink-0 transition-colors border ${
-            criteria.craftableOnly
-              ? 'bg-accent-500/15 border-accent-500/40 text-accent-300'
-              : 'bg-zinc-900/70 border-white/[0.06] text-zinc-400 hover:text-zinc-300'
-          }`}
-          title="Mostra decks que você já consegue montar com suas cartas e coringas"
-        >
-          <Sparkles className="w-3.5 h-3.5 text-accent-400" />
-          <span>Craftáveis Agora</span>
-        </button>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 pt-1.5 border-t border-white/[0.05]">
-        <span>
-          Mostrando <strong className="text-zinc-300">{resultCount}</strong>{' '}
-          {resultCount === 1 ? 'deck salvo' : 'decks salvos'}
-        </span>
-        <div className="flex items-center gap-2 ml-auto">
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={() =>
-                onChange({
-                  query: '',
-                  format: 'all',
-                  colors: [],
-                  sortBy: 'recent',
-                  craftableOnly: false,
-                })
-              }
-              className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-accent-300 hover:text-accent-200 font-semibold flex items-center gap-1 transition-colors"
-            >
-              <RotateCcw className="w-3 h-3" />
-              <span>Resetar Filtros</span>
-            </button>
-          )}
+        }
+        activeCount={
+          [
+            criteria.format !== 'all',
+            criteria.colors.length > 0,
+            criteria.craftableOnly,
+            criteria.sortBy !== 'recent',
+          ].filter(Boolean).length
+        }
+        canClear={criteria.query.trim().length > 0}
+        onClear={() =>
+          onChange({ query: '', format: 'all', colors: [], sortBy: 'recent', craftableOnly: false })
+        }
+        summary={
+          <>
+            Mostrando <strong className="text-zinc-300">{resultCount}</strong>{' '}
+            {resultCount === 1 ? 'deck salvo' : 'decks salvos'}
+          </>
+        }
+        footerActions={
           <div
             className="inline-flex items-center rounded-lg bg-zinc-900/90 border border-white/[0.08] p-0.5"
             role="group"
@@ -292,8 +152,61 @@ export const MyDecksFilterBar: React.FC<MyDecksFilterBarProps> = ({
               <span>Cards</span>
             </button>
           </div>
+        }
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <CustomSelect
+            multiple
+            value={criteria.format}
+            onChange={val => onChange({ ...criteria, format: val as MTGAFormat | 'all' })}
+            prefix="Formato"
+            options={[
+              { value: 'all', label: 'Todos' },
+              { value: 'brawl', label: 'Brawl' },
+              { value: 'standard_brawl', label: 'Standard Brawl' },
+              { value: 'standard', label: 'Standard' },
+              { value: 'timeless', label: 'Timeless' },
+              { value: 'historic', label: 'Historic' },
+              { value: 'explorer', label: 'Pioneer / Explorer' },
+              { value: 'alchemy', label: 'Alchemy' },
+              ...(!arenaOnly
+                ? [
+                    { value: 'commander', label: 'Commander (Papel)' },
+                    { value: 'modern', label: 'Modern (Papel)' },
+                    { value: 'legacy', label: 'Legacy (Papel)' },
+                    { value: 'pauper', label: 'Pauper (Papel)' },
+                  ]
+                : []),
+            ]}
+            className="w-full"
+            title="Formato"
+          />
+          <CustomSelect
+            value={criteria.sortBy}
+            onChange={val =>
+              onChange({ ...criteria, sortBy: val as 'recent' | 'name' | 'completeness' })
+            }
+            prefix="Ordenar"
+            options={[
+              { value: 'recent', label: 'Mais recentes' },
+              { value: 'name', label: 'Nome (A–Z)' },
+              { value: 'completeness', label: 'Mais completos' },
+            ]}
+            className="w-full"
+            title="Ordenar"
+          />
         </div>
-      </div>
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <ColorFilter value={criteria.colors} onChange={colors => onChange({ ...criteria, colors })} />
+          <FilterChip
+            active={criteria.craftableOnly}
+            onClick={() => onChange({ ...criteria, craftableOnly: !criteria.craftableOnly })}
+            title="Mostra decks que você já consegue montar com suas cartas e curingas"
+          >
+            Craftáveis agora
+          </FilterChip>
+        </div>
+      </FilterBar>
     </div>
   );
 };

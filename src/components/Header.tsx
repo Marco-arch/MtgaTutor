@@ -54,10 +54,10 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             onClick={onOpenVault}
             className="px-2 py-1.5 sm:px-2.5 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 border border-white/[0.08] text-[11px] sm:text-xs font-semibold text-zinc-200 flex items-center gap-1 transition-colors whitespace-nowrap"
-            title="Otimizador de Vault (Cofre)"
+            title="Otimizador do Cofre"
           >
             <KeyRound className="w-3.5 h-3.5 text-accent-400 shrink-0" />
-            <span className="hidden sm:inline">Vault</span>
+            <span className="hidden sm:inline">Cofre</span>
             {collection && (
               <span className="text-[11px] font-bold text-accent-300 tabular-nums">
                 {collection.inventory.vaultProgress}%

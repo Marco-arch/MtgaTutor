@@ -28,8 +28,13 @@ import { compareDeckWithCollection } from '../services/collectionStorage';
 import { adaptDeckToCollection, type DeckAdaptationResult } from '../services/deckCollectionAdapter';
 import type { RecommenderFormat } from '../services/deckLegality';
 import { MoxfieldDeckCard } from './MoxfieldDeckCard';
+import { CustomSelect } from './CustomSelect';
+import { ColorFilter, FilterBar, FilterChip, SearchField, SegmentedFilter } from './FilterBar';
 import { ManaSymbols } from './ManaSymbols';
 import { MtgaRarityIcon } from './MtgaCurrencyIcons';
+
+const DEFAULT_FORMAT: MTGAFormat = 'standard';
+const DEFAULT_TIER = BUDGET_TIERS[1].id;
 
 type GuideTab = 'beginner' | 'meta' | 'budget' | 'collection';
 
@@ -148,10 +153,10 @@ export const DeckGuidesView: React.FC<DeckGuidesViewProps> = ({
   onOpenSync,
 }) => {
   const [tab, setTab] = React.useState<GuideTab>('beginner');
-  const [format, setFormat] = React.useState<MTGAFormat>('standard');
+  const [format, setFormat] = React.useState<MTGAFormat>(DEFAULT_FORMAT);
   const [colors, setColors] = React.useState<string[]>([]);
   const [query, setQuery] = React.useState('');
-  const [budgetTierId, setBudgetTierId] = React.useState(BUDGET_TIERS[1].id);
+  const [budgetTierId, setBudgetTierId] = React.useState(DEFAULT_TIER);
   const [collectionSource, setCollectionSource] = React.useState<'meta' | 'mine'>('meta');
 
   const [list, setList] = React.useState<MoxfieldDeckSummary[]>([]);
@@ -450,91 +455,64 @@ export const DeckGuidesView: React.FC<DeckGuidesViewProps> = ({
           </div>
         </div>
 
-        {listTab && !needsCollection && !(tab === 'collection' && collectionSource === 'mine') && (
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Formato"
-              value={format}
-              onChange={(e) => setFormat(e.target.value as MTGAFormat)}
-              className="bg-zinc-950 border border-white/[0.1] rounded-lg px-2.5 py-1.5 text-xs text-zinc-100"
-            >
-              {GUIDE_FORMATS.map((f) => (
-                <option key={f.id} value={f.id}>{f.label}</option>
-              ))}
-            </select>
-            <div className="flex items-center gap-1">
-              {['W', 'U', 'B', 'R', 'G'].map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  aria-pressed={colors.includes(c)}
-                  title={`Filtrar cor ${c}`}
-                  onClick={() => setColors((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]))}
-                  className={`rounded-full p-0.5 border transition-opacity ${colors.includes(c) ? 'border-accent-400' : 'border-transparent opacity-40 hover:opacity-80'}`}
-                >
-                  <ManaSymbols manaCost={`{${c}}`} />
-                </button>
-              ))}
-            </div>
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={tab === 'budget' ? 'Nome (padrão: budget)' : 'Nome do arquétipo'}
-              className="flex-1 min-w-[140px] bg-zinc-950 border border-white/[0.1] rounded-lg px-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500"
-            />
-            {(colors.length > 0 || query) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setColors([]);
-                  setQuery('');
-                }}
-                className="text-[11px] text-zinc-400 hover:text-white"
-              >
-                Limpar
-              </button>
-            )}
-          </div>
-        )}
-
-        {tab === 'budget' && (
-          <div className="flex flex-wrap gap-1.5">
-            {BUDGET_TIERS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                aria-pressed={budgetTierId === t.id}
-                onClick={() => setBudgetTierId(t.id)}
-                title={t.description}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                  budgetTierId === t.id ? 'bg-accent-500/20 text-accent-100 border-accent-400/60' : 'text-zinc-400 border-white/[0.08] hover:text-white'
-                }`}
-              >
-                {t.label} <span className="font-normal text-zinc-500">· {t.description}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
         {tab === 'collection' && collection && (
-          <div className="flex gap-1.5">
-            {(['meta', 'mine'] as const).map((src) => (
-              <button
-                key={src}
-                type="button"
-                aria-pressed={collectionSource === src}
-                onClick={() => setCollectionSource(src)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                  collectionSource === src ? 'bg-accent-500/20 text-accent-100 border-accent-400/60' : 'text-zinc-400 border-white/[0.08] hover:text-white'
-                }`}
-              >
-                {src === 'meta' ? 'Decks populares mais próximos' : `Meus decks incompletos (${myDeckReports.length})`}
-              </button>
-            ))}
-          </div>
+          <SegmentedFilter
+            value={collectionSource}
+            onChange={setCollectionSource}
+            options={[
+              { id: 'meta', label: 'Decks populares mais próximos' },
+              { id: 'mine', label: `Meus decks incompletos (${myDeckReports.length})` },
+            ]}
+          />
         )}
       </div>
+
+      {listTab && !needsCollection && !(tab === 'collection' && collectionSource === 'mine') && (
+        <FilterBar
+          search={
+            <SearchField
+              value={query}
+              onChange={setQuery}
+              placeholder={tab === 'budget' ? 'Nome (padrão: budget)' : 'Nome do arquétipo'}
+            />
+          }
+          activeCount={
+            [
+              format !== DEFAULT_FORMAT,
+              colors.length > 0,
+              tab === 'budget' && budgetTierId !== DEFAULT_TIER,
+            ].filter(Boolean).length
+          }
+          canClear={query.trim().length > 0}
+          onClear={() => {
+            setFormat(DEFAULT_FORMAT);
+            setColors([]);
+            setQuery('');
+            setBudgetTierId(DEFAULT_TIER);
+          }}
+        >
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+            <CustomSelect
+              value={format}
+              onChange={(v) => setFormat(v as MTGAFormat)}
+              prefix="Formato"
+              options={GUIDE_FORMATS.map((f) => ({ value: f.id, label: f.label }))}
+              className="w-full sm:w-56"
+              title="Formato"
+            />
+            <ColorFilter value={colors} onChange={setColors} />
+          </div>
+          {tab === 'budget' && (
+            <div className="flex flex-wrap gap-1.5">
+              {BUDGET_TIERS.map((t) => (
+                <FilterChip key={t.id} active={budgetTierId === t.id} onClick={() => setBudgetTierId(t.id)}>
+                  {t.label} <span className="font-normal text-zinc-500">· {t.description}</span>
+                </FilterChip>
+              ))}
+            </div>
+          )}
+        </FilterBar>
+      )}
 
       {tab === 'beginner' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">

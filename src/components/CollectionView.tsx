@@ -1,20 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Search,
   Library,
   RefreshCw,
   LayoutGrid,
   BookOpen,
-  HelpCircle,
-  X,
-  RotateCcw,
 } from 'lucide-react';
 import type { Card, PlayerCollection } from '../types';
 import { CardImage } from './CardImage';
 import { CardDetailModal } from './CardDetailModal';
 import { CustomSelect, parseMulti, type SelectOption } from './CustomSelect';
-import { ManaIcon } from './ManaSymbols';
-import { MTGA_CARD_TYPES } from './MtgaTypeIcons';
+import { ColorFilter, CostFilter, FilterBar, RARITY_OPTIONS, SearchField, SyntaxGuideButton, TypeFilter } from './FilterBar';
+import { matchesCardColors } from '../services/scryfallQueryEngine';
 import { MtgaGoldIcon, MtgaGemIcon, MtgaRarityIcon } from './MtgaCurrencyIcons';
 import {
   cachedMetaToCard,
@@ -36,15 +32,6 @@ interface CollectionViewProps {
   onOpenSyntaxGuide?: () => void;
 }
 
-const MANA_COLORS = [
-  { id: 'W', label: 'Branco' },
-  { id: 'U', label: 'Azul' },
-  { id: 'B', label: 'Preto' },
-  { id: 'R', label: 'Vermelho' },
-  { id: 'G', label: 'Verde' },
-  { id: 'C', label: 'Incolor' },
-  { id: 'M', label: 'Multicolorido (Dourado)' },
-];
 
 const RARITY_RANK: Record<string, number> = {
   common: 1,
@@ -260,20 +247,8 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
       if (selectedColors.length > 0) {
         // Dados ainda não carregados: não é o mesmo que incolor.
         if (!item.meta) return false;
-        const ci = item.meta?.color_identity || item.meta?.colors || [];
-        if (selectedColors.includes('C')) {
-          if (ci.length > 0) return false;
-        } else if (selectedColors.includes('M')) {
-          const mc = item.meta?.mana_cost || '';
-          const nonHybridColors = new Set(
-            (mc.match(/\{([WUBRG])\}/gi) || []).map((s) => s.replace(/[{}]/g, '').toUpperCase())
-          );
-          if (nonHybridColors.size < 2) return false;
-          const specific = selectedColors.filter((c) => c !== 'M');
-          if (specific.length > 0 && !specific.every((c) => ci.includes(c))) return false;
-        } else {
-          if (!selectedColors.every((c) => ci.includes(c))) return false;
-        }
+        const ci = item.meta.color_identity || item.meta.colors || [];
+        if (!matchesCardColors(ci, item.meta.mana_cost, selectedColors)) return false;
       }
 
       return true;
@@ -347,34 +322,16 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
     return Object.values(collection.cards || {}).reduce((acc, n) => acc + (n || 0), 0);
   }, [collection]);
 
-  const toggleType = (id: string) => {
-    setSelectedTypes((prev) =>
-      prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]
-    );
-    setVisibleLimit(48);
-  };
-
-  const toggleColor = (c: string) => {
-    setSelectedColors((prev) => {
-      if (c === 'C') return prev.includes('C') ? [] : ['C'];
-      const withoutC = prev.filter((x) => x !== 'C');
-      return withoutC.includes(c)
-        ? withoutC.filter((x) => x !== c)
-        : [...withoutC, c];
-    });
-    setVisibleLimit(48);
-  };
-
-  const hasFilters =
-    nameSearch.trim().length > 0 ||
-    search.trim().length > 0 ||
-    qtyFilter !== 'all' ||
-    selectedColors.length > 0 ||
-    selectedTypes.length > 0 ||
-    Boolean(cmcFilter) ||
-    Boolean(setFilter) ||
-    Boolean(rarityFilter) ||
-    Boolean(layoutFilter);
+  const activeFilterCount = [
+    qtyFilter !== 'all',
+    selectedColors.length > 0,
+    selectedTypes.length > 0,
+    Boolean(cmcFilter),
+    Boolean(setFilter),
+    Boolean(rarityFilter),
+    Boolean(layoutFilter),
+    sortBy !== 'recent',
+  ].filter(Boolean).length;
 
   const resetAllFilters = () => {
     setNameSearch('');
@@ -386,6 +343,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
     setSetFilter('');
     setRarityFilter('');
     setLayoutFilter('');
+    setSortBy('recent');
     setVisibleLimit(48);
   };
 
@@ -454,7 +412,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
         </div>
 
         <div className="bg-zinc-900/80 border border-white/[0.08] rounded-xl p-3">
-          <div className="text-[11px] text-zinc-400 font-medium mb-1.5">Coringas (Wildcards)</div>
+          <div className="text-[11px] text-zinc-400 font-medium mb-1.5">Curingas</div>
           <div className="grid grid-cols-4 gap-2 text-sm font-bold tabular-nums">
             {([
               ['common', 'Comum', collection.inventory.wcCommon, 'text-zinc-200'],
@@ -517,82 +475,44 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
         }}
       />
 
-      {/* Full Search + Filters + View Mode Switcher */}
-      <div className="bg-surface border border-white/[0.06] rounded-2xl p-3 space-y-2.5">
-        {/* Row 1: Separate Name Search + General/Syntax Search + Syntax Guide + View Toggle */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
-          <div className="relative lg:col-span-4">
-            <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
+      <FilterBar
+        search={
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+            <SearchField
               value={nameSearch}
-              onChange={(e) => {
-                setNameSearch(e.target.value);
+              onChange={(v) => {
+                setNameSearch(v);
                 setVisibleLimit(48);
               }}
-              placeholder="Nome da carta (ex: Circuit Mender)..."
-              className="w-full pl-9 pr-7 py-2 bg-elevated border border-white/[0.08] rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-accent-500/50"
+              placeholder="Nome da carta (ex: Tamiyo)..."
             />
-            {nameSearch && (
-              <button
-                type="button"
-                onClick={() => {
-                  setNameSearch('');
-                  setVisibleLimit(48);
-                }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-zinc-300"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          <div className="relative lg:col-span-5">
-            <Search className="w-4 h-4 text-sky-400/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
+            <SearchField
               value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
+              onChange={(v) => {
+                setSearch(v);
                 setVisibleLimit(48);
               }}
-              placeholder='Busca geral / texto / sintaxe (ex: layout:transform, o:draw)...'
-              className="w-full pl-9 pr-7 py-2 bg-elevated border border-white/[0.08] rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-sky-500/50"
+              placeholder="Busca geral / texto / sintaxe (ex: layout:transform, o:draw)..."
             />
-            {search && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearch('');
-                  setVisibleLimit(48);
-                }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-zinc-300"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
           </div>
-
-          <div className="lg:col-span-3 flex items-center gap-2">
-            {onOpenSyntaxGuide && (
-              <button
-                type="button"
-                onClick={onOpenSyntaxGuide}
-                className="px-3 py-2 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 text-sky-300 text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0"
-                title="Abrir Guia de Pesquisa (Scryfall Syntax)"
-              >
-                <HelpCircle className="w-3.5 h-3.5" />
-                <span>Sintaxe</span>
-              </button>
-            )}
-
-            <div className="flex-1 flex items-center justify-center bg-zinc-950 border border-white/[0.08] rounded-xl p-0.5 text-xs">
+        }
+        actions={onOpenSyntaxGuide && <SyntaxGuideButton onClick={onOpenSyntaxGuide} />}
+        activeCount={activeFilterCount}
+        canClear={Boolean(nameSearch.trim() || search.trim())}
+        onClear={resetAllFilters}
+        summary={
+          <>
+            <strong className="text-zinc-300">{entries.length}</strong> cartas encontradas
+          </>
+        }
+        footerActions={
+            <div className="inline-flex items-center bg-zinc-950 border border-white/[0.08] rounded-xl p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setViewMode('grid')}
-                className={`flex-1 px-2 py-1.5 rounded-lg font-semibold flex items-center justify-center gap-1 transition-colors ${
+                className={`px-2 py-1 rounded-lg font-semibold flex items-center justify-center gap-1 transition-colors ${
                   viewMode === 'grid'
-                    ? 'bg-accent-600/30 text-white'
+                    ? 'bg-accent-500/20 text-accent-200'
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -602,9 +522,9 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
               <button
                 type="button"
                 onClick={() => setViewMode('binder')}
-                className={`flex-1 px-2 py-1.5 rounded-lg font-semibold flex items-center justify-center gap-1 transition-colors ${
+                className={`px-2 py-1 rounded-lg font-semibold flex items-center justify-center gap-1 transition-colors ${
                   viewMode === 'binder'
-                    ? 'bg-accent-600/30 text-accent-200'
+                    ? 'bg-accent-500/20 text-accent-200'
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -612,10 +532,8 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
                 <span>Fichário</span>
               </button>
             </div>
-          </div>
-        </div>
-
-        {/* Row 2: Dropdowns Grid (Rarity, Set with SVG icons, Layout, Quantity, Sort) */}
+        }
+      >
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
           <CustomSelect
             multiple
@@ -625,16 +543,10 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
               setVisibleLimit(48);
             }}
             prefix="Raridade"
-            options={[
-              { value: '', label: 'Todas' },
-              { value: 'common', label: 'Comum', iconNode: <MtgaRarityIcon rarity="common" className="w-3.5 h-4" /> },
-              { value: 'uncommon', label: 'Incomum', iconNode: <MtgaRarityIcon rarity="uncommon" className="w-3.5 h-4" /> },
-              { value: 'rare', label: 'Rara', iconNode: <MtgaRarityIcon rarity="rare" className="w-3.5 h-4" /> },
-              { value: 'mythic', label: 'Mítica', iconNode: <MtgaRarityIcon rarity="mythic" className="w-3.5 h-4" /> },
-            ]}
+            options={RARITY_OPTIONS}
             className="w-full"
+            title="Raridade"
           />
-
           <CustomSelect
             multiple
             value={setFilter}
@@ -642,11 +554,11 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
               setSetFilter(val);
               setVisibleLimit(48);
             }}
-            prefix="Coleção"
+            prefix="Edição"
             options={setOptions}
             searchable
             className="w-full"
-            title="Coleção / Pack (Set)"
+            title="Edição"
           />
 
           <CustomSelect
@@ -656,8 +568,9 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
               setLayoutFilter(val);
               setVisibleLimit(48);
             }}
+            prefix="Layout"
             options={[
-              { value: '', label: 'Especial / Layout: Todos' },
+              { value: '', label: 'Todos' },
               { value: 'transform', label: 'Transform (Dupla Face)' },
               { value: 'modal_dfc', label: 'Modal DFC (Terreno/Mágica)' },
               { value: 'dfc', label: 'Qualquer Dupla Face' },
@@ -672,8 +585,9 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
               setQtyFilter(val as 'all' | '4' | '1-3');
               setVisibleLimit(48);
             }}
+            prefix="Cópias"
             options={[
-              { value: 'all', label: 'Cópias: Todas' },
+              { value: 'all', label: 'Todas' },
               { value: '4', label: '4x (Playset)' },
               { value: '1-3', label: '1–3x' },
             ]}
@@ -683,108 +597,42 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
           <CustomSelect
             value={sortBy}
             onChange={(val) => setSortBy(val as 'recent' | 'name' | 'qty' | 'cmc' | 'rarity')}
+            prefix="Ordenar"
             options={[
-              { value: 'recent', label: 'Ordenar: Mais recentes' },
+              { value: 'recent', label: 'Mais recentes' },
               { value: 'name', label: 'Nome (A–Z)' },
               { value: 'qty', label: 'Quantidade' },
-              { value: 'cmc', label: 'Custo de Mana' },
+              { value: 'cmc', label: 'Custo de mana' },
               { value: 'rarity', label: 'Raridade' },
             ]}
-            className="w-full"
+            className="w-full col-span-2 sm:col-span-1"
           />
         </div>
-
-        {/* Row 3: Card Types with Official MTGA Icons */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {MTGA_CARD_TYPES.map(({ id, label, Icon }) => {
-            const active = selectedTypes.includes(id);
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => toggleType(id)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors ${
-                  active
-                    ? 'bg-accent-500/20 border-accent-500/40 text-accent-200'
-                    : 'bg-zinc-900/70 border-white/[0.06] text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{label}</span>
-              </button>
-            );
-          })}
+        <TypeFilter
+          value={selectedTypes}
+          onChange={(v) => {
+            setSelectedTypes(v);
+            setVisibleLimit(48);
+          }}
+        />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+          <ColorFilter
+            withMulti
+            value={selectedColors}
+            onChange={(v) => {
+              setSelectedColors(v);
+              setVisibleLimit(48);
+            }}
+          />
+          <CostFilter
+            value={parseMulti(cmcFilter)}
+            onChange={(v) => {
+              setCmcFilter(v.join(','));
+              setVisibleLimit(48);
+            }}
+          />
         </div>
-
-        {/* Row 4: Colors + MTGA Cost Pills + Count/Reset */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-medium text-zinc-400">Cores:</span>
-              {MANA_COLORS.map((c) => {
-                const isSelected = selectedColors.includes(c.id);
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => toggleColor(c.id)}
-                    className={`inline-flex items-center justify-center rounded-full p-0.5 transition-all ${
-                      isSelected
-                        ? 'ring-2 ring-accent-400 scale-110 opacity-100 shadow-md'
-                        : 'opacity-45 hover:opacity-90'
-                    }`}
-                    title={c.label}
-                  >
-                    <ManaIcon color={c.id} size="md" />
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex items-center gap-1">
-              <span className="text-[11px] font-medium text-zinc-400 mr-0.5">Custo:</span>
-              {['0', '1', '2', '3', '4', '5', '6', '7+', 'X'].map((cost) => {
-                const active = parseMulti(cmcFilter).includes(cost);
-                return (
-                  <button
-                    key={cost}
-                    type="button"
-                    onClick={() => {
-                      const cur = parseMulti(cmcFilter);
-                      setCmcFilter((active ? cur.filter((c) => c !== cost) : [...cur, cost]).join(','));
-                      setVisibleLimit(48);
-                    }}
-                    className={`w-6 h-6 rounded-full text-[11px] font-bold border flex items-center justify-center transition-all ${
-                      active
-                        ? 'bg-accent-500 text-zinc-950 border-accent-300 scale-110 shadow'
-                        : 'bg-zinc-900 border-white/[0.12] text-zinc-300 hover:border-accent-400/50'
-                    }`}
-                    title={`Custo de Mana ${cost}`}
-                  >
-                    {cost}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 text-[11px] text-zinc-400">
-            <span>
-              <strong className="text-zinc-200">{entries.length}</strong> cartas encontradas
-            </span>
-            {hasFilters && (
-              <button
-                type="button"
-                onClick={resetAllFilters}
-                className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-accent-300 hover:text-accent-200 font-semibold flex items-center gap-1 transition-colors"
-              >
-                <RotateCcw className="w-3 h-3" />
-                <span>Resetar Filtros</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
+      </FilterBar>
 
       {/* Cards Display: Infinite Grid or 3D Binder */}
       {entries.length === 0 ? (

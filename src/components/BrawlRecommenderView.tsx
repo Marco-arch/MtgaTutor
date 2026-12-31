@@ -15,7 +15,8 @@ import { fetchAllMtgMechanics, MTG_MECHANICS } from '../services/mtgMechanics';
 import { getCachedCardImage, resolveCardImagesBatch } from '../services/scryfallImageCache';
 import { CardImage } from './CardImage';
 import { CustomSelect, type SelectOption } from './CustomSelect';
-import { ColorIdentityDots, ManaIcon } from './ManaSymbols';
+import { ColorIdentityDots } from './ManaSymbols';
+import { ColorFilter, CostFilter, FilterBar, SearchField, SegmentedFilter } from './FilterBar';
 import { MtgaBrawlIcon } from './MtgaTypeIcons';
 import {
   AlertTriangle,
@@ -27,7 +28,6 @@ import {
   Eye,
   Layers,
   Loader2,
-  RotateCcw,
   Search,
   Sparkles,
   Users,
@@ -44,16 +44,6 @@ interface BrawlRecommenderViewProps {
   onOpenDeck?: (deck: Deck) => void;
 }
 
-const MANA_COLORS = [
-  { id: 'W', label: 'Branco' },
-  { id: 'U', label: 'Azul' },
-  { id: 'B', label: 'Preto' },
-  { id: 'R', label: 'Vermelho' },
-  { id: 'G', label: 'Verde' },
-  { id: 'C', label: 'Incolor' },
-  { id: 'M', label: 'Multicolorido (Dourado)' },
-];
-
 const FORMAT_LABELS: Record<RecommenderFormat, string> = {
   brawl: 'Competitive Brawl',
   standard_brawl: 'Standard Brawl',
@@ -67,7 +57,7 @@ const FORMAT_LABELS: Record<RecommenderFormat, string> = {
 };
 
 const PLAY_STYLE_OPTIONS: SelectOption[] = [
-  { value: 'all', label: 'Qualquer Plano' },
+  { value: 'all', label: 'Todos' },
   { value: 'aggro', label: 'Aggro (Rápido)' },
   { value: 'midrange', label: 'Midrange (Valor)' },
   { value: 'control', label: 'Control (Controle)' },
@@ -75,6 +65,12 @@ const PLAY_STYLE_OPTIONS: SelectOption[] = [
 ];
 
 type BudgetFilter = 'all' | 'craftable' | 'zero_wc';
+
+const BUDGET_OPTIONS: { id: BudgetFilter; label: string }[] = [
+  { id: 'all', label: 'Todos' },
+  { id: 'craftable', label: 'Craftáveis agora' },
+  { id: 'zero_wc', label: 'Sem gastar curingas' },
+];
 type DeckVariantMode = 'adapted' | 'original';
 
 interface RecCardTileProps {
@@ -177,7 +173,7 @@ const RecommendationCardTile: React.FC<RecCardTileProps> = ({
               </div>
               {totalMissingWc > 0 && (
                 <div className="text-[11px] text-zinc-400">
-                  Coringas: <span className="text-zinc-200 font-semibold">{m.mythic}M • {m.rare}R • {m.uncommon}U • {m.common}C</span>
+                  Curingas: <span className="text-zinc-200 font-semibold">{m.mythic}M • {m.rare}R • {m.uncommon}U • {m.common}C</span>
                 </div>
               )}
             </div>
@@ -657,16 +653,6 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
     [cardDeckResults, budgetFilter, sortBy, globalVariant, cardVariantOverrides]
   );
 
-  const toggleColor = (c: string) => {
-    setSelectedColors((prev) => {
-      if (c === 'C') return prev.includes('C') ? [] : ['C'];
-      const withoutC = prev.filter((x) => x !== 'C');
-      return withoutC.includes(c)
-        ? withoutC.filter((x) => x !== c)
-        : [...withoutC, c];
-    });
-  };
-
   const handleCopy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -761,31 +747,47 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
         </div>
       </div>
 
-      {/* Mode Filters */}
+      {/* Filtros por modo */}
       {mode === 'collection' ? (
-        <div className="bg-surface border border-white/[0.06] rounded-2xl p-3 space-y-2.5">
-          {/* Row 1 */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
-            <div className="relative">
-              <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={cmdSearch}
-                onChange={(e) => setCmdSearch(e.target.value)}
-                placeholder={spec.hasCommander ? 'Buscar comandante...' : 'Buscar deck ou carta...'}
-                className="w-full pl-9 pr-7 py-2 bg-elevated border border-white/[0.08] rounded-xl text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-accent-500/50"
-              />
-              {cmdSearch && (
-                <button
-                  type="button"
-                  onClick={() => setCmdSearch('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-zinc-300"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
+        <FilterBar
+          search={
+            <SearchField
+              value={cmdSearch}
+              onChange={setCmdSearch}
+              placeholder={spec.hasCommander ? 'Buscar comandante...' : 'Buscar deck ou carta...'}
+            />
+          }
+          activeCount={
+            [
+              format !== 'brawl',
+              Boolean(mechanic),
+              playStyle !== 'all',
+              sortBy !== 'score',
+              selectedColors.length > 0,
+              Boolean(cmdCmc),
+              Boolean(partnerFilter.trim()),
+              budgetFilter !== 'all',
+            ].filter(Boolean).length
+          }
+          canClear={cmdSearch.trim().length > 0}
+          onClear={() => {
+            setFormat('brawl');
+            setPlayStyle('all');
+            setBudgetFilter('all');
+            setMechanic('');
+            setSelectedColors([]);
+            setCmdSearch('');
+            setCmdCmc('');
+            setPartnerFilter('');
+            setSortBy('score');
+          }}
+          summary={
+            <>
+              <strong className="text-zinc-300">{visibleColItems.length}</strong> decks
+            </>
+          }
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
             <CustomSelect
               value={format}
               onChange={(val) => setFormat(val as RecommenderFormat)}
@@ -808,10 +810,10 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
             <CustomSelect
               value={playStyle}
               onChange={(val) => setPlayStyle(val as PlayStyle)}
-              prefix="Plano"
+              prefix="Estratégia"
               options={PLAY_STYLE_OPTIONS}
               className="w-full"
-              title="Estilo do deck"
+              title="Estratégia"
             />
 
             <CustomSelect
@@ -819,153 +821,44 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
               onChange={(val) => setSortBy(val as any)}
               prefix="Ordenar"
               options={[
-                { value: 'score', label: 'Melhor Score' },
-                { value: 'owned', label: 'Mais Completo (%)' },
-                { value: 'wildcards', label: 'Menos Coringas' },
-                { value: 'health', label: 'Maior Coesão' },
+                { value: 'score', label: 'Melhor pontuação' },
+                { value: 'owned', label: 'Mais completos' },
+                { value: 'wildcards', label: 'Menos curingas faltando' },
+                { value: 'health', label: 'Maior coesão' },
                 { value: 'name', label: 'Nome (A–Z)' },
               ]}
               className="w-full"
               title="Ordenar recomendações"
             />
           </div>
-
-          {/* Row 2 */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[11px] font-medium text-zinc-400">Cores:</span>
-                {MANA_COLORS.map((c) => {
-                  const isSelected = selectedColors.includes(c.id);
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => toggleColor(c.id)}
-                      className={`rounded-full p-0.5 transition-all ${
-                        isSelected
-                          ? 'ring-2 ring-accent-400 scale-110 opacity-100 shadow-md'
-                          : 'opacity-45 hover:opacity-90'
-                      }`}
-                      title={c.label}
-                    >
-                      <ManaIcon color={c.id} size="md" />
-                    </button>
-                  );
-                })}
-              </div>
-
-              {spec.hasCommander && (
-                <div className="flex items-center gap-1">
-                  <span className="text-[11px] font-medium text-zinc-400 mr-0.5">Custo:</span>
-                  {['0', '1', '2', '3', '4', '5', '6', '7+', 'X'].map((cost) => {
-                    const active = cmdCmc === cost;
-                    return (
-                      <button
-                        key={cost}
-                        type="button"
-                        onClick={() => setCmdCmc(active ? '' : cost)}
-                        className={`w-6 h-6 rounded-full text-[11px] font-bold border flex items-center justify-center transition-all ${
-                          active
-                            ? 'bg-accent-500 text-zinc-950 border-accent-300 scale-110 shadow'
-                            : 'bg-zinc-900 border-white/[0.12] text-zinc-300 hover:border-accent-400/50'
-                        }`}
-                        title={`Custo do Comandante ${cost}`}
-                      >
-                        {cost}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              {spec.hasCommander && (
-                <div className="relative w-full sm:w-44">
-                  <Users className="w-3.5 h-3.5 text-accent-400/80 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={partnerFilter}
-                    onChange={(e) => setPartnerFilter(e.target.value)}
-                    placeholder="Companion / Partner..."
-                    className="w-full pl-8 pr-6 py-1.5 bg-elevated border border-white/[0.08] rounded-xl text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-accent-500/60"
-                  />
-                  {partnerFilter && (
-                    <button
-                      type="button"
-                      onClick={() => setPartnerFilter('')}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-zinc-500 hover:text-zinc-300"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
-              )}
-
-              <div className="flex items-center gap-1 bg-zinc-950/60 p-0.5 rounded-lg border border-white/[0.06] text-[11px]">
-                {(
-                  [
-                    { id: 'all', label: 'Todos' },
-                    { id: 'craftable', label: 'Craftáveis' },
-                    { id: 'zero_wc', label: '0 Coringas' },
-                  ] as const
-                ).map((b) => (
-                  <button
-                    key={b.id}
-                    type="button"
-                    onClick={() => setBudgetFilter(b.id)}
-                    className={`px-2 py-1 rounded-md font-medium transition-colors ${
-                      budgetFilter === b.id
-                        ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/35'
-                        : 'text-zinc-400 hover:text-zinc-200'
-                    }`}
-                  >
-                    {b.label}
-                  </button>
-                ))}
-              </div>
-
-              <span className="text-[11px] text-zinc-400">
-                <strong className="text-zinc-200">{visibleColItems.length}</strong> decks
-              </span>
-
-              {(selectedColors.length > 0 ||
-                mechanic ||
-                format !== 'brawl' ||
-                cmdSearch ||
-                cmdCmc ||
-                partnerFilter ||
-                playStyle !== 'all' ||
-                budgetFilter !== 'all' ||
-                sortBy !== 'score') && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFormat('brawl');
-                    setMechanic('');
-                    setSelectedColors([]);
-                    setCmdSearch('');
-                    setCmdCmc('');
-                    setPartnerFilter('');
-                    setPlayStyle('all');
-                    setBudgetFilter('all');
-                    setSortBy('score');
-                  }}
-                  className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-accent-300 hover:text-accent-200 text-[11px] font-semibold flex items-center gap-1 transition-colors"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  <span>Resetar</span>
-                </button>
-              )}
-            </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+            <ColorFilter value={selectedColors} onChange={setSelectedColors} withMulti />
+            {spec.hasCommander && (
+              <CostFilter
+                value={cmdCmc ? [cmdCmc] : []}
+                onChange={(v) => setCmdCmc(v[v.length - 1] || '')}
+              />
+            )}
           </div>
-        </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {spec.hasCommander && (
+              <SearchField
+                value={partnerFilter}
+                onChange={setPartnerFilter}
+                placeholder="Companion / Partner..."
+                icon={<Users className="w-3.5 h-3.5" />}
+                className="w-full sm:w-56"
+              />
+            )}
+            <SegmentedFilter value={budgetFilter} onChange={setBudgetFilter} options={BUDGET_OPTIONS} />
+          </div>
+        </FilterBar>
       ) : (
-        <div className="bg-surface border border-white/[0.06] rounded-2xl p-3 space-y-2.5">
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-            <div className="relative sm:col-span-5">
-              <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5 pointer-events-none" />
+        <>
+        <FilterBar
+          search={
+            <div className="relative">
+              <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-2 pointer-events-none" />
               <input
                 type="text"
                 value={cardQuery}
@@ -1027,138 +920,105 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
                 </div>
               )}
             </div>
-
-            <div className="sm:col-span-4">
-              <CustomSelect
-                value={format}
-                onChange={(val) => setFormat(val as RecommenderFormat)}
-                prefix="Partida"
-                options={formatOptions}
-                className="w-full"
-                title="Tipo de partida"
-              />
-            </div>
-
-            <div className="sm:col-span-3">
-              <CustomSelect
-                value={playStyle}
-                onChange={(val) => setPlayStyle(val as PlayStyle)}
-                prefix="Plano"
-                options={PLAY_STYLE_OPTIONS}
-                className="w-full"
-                title="Plano de jogo"
-              />
-            </div>
+          }
+          activeCount={
+            [format !== 'brawl', playStyle !== 'all', roleFilter !== 'all', budgetFilter !== 'all'].filter(
+              Boolean
+            ).length
+          }
+          onClear={() => {
+            setFormat('brawl');
+            setPlayStyle('all');
+            setBudgetFilter('all');
+            setRoleFilter('all');
+          }}
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <CustomSelect
+              value={format}
+              onChange={(val) => setFormat(val as RecommenderFormat)}
+              prefix="Formato"
+              options={formatOptions}
+              className="w-full"
+              title="Formato"
+            />
+            <CustomSelect
+              value={playStyle}
+              onChange={(val) => setPlayStyle(val as PlayStyle)}
+              prefix="Estratégia"
+              options={PLAY_STYLE_OPTIONS}
+              className="w-full"
+              title="Estratégia"
+            />
           </div>
-
-          {/* Card Search Sub-filters + Card Context */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2 text-[11px]">
-              {spec.hasCommander && (
-                <div className="flex items-center gap-1 bg-zinc-950/60 p-0.5 rounded-lg border border-white/[0.06]">
-                  {(
-                    [
-                      { id: 'all', label: 'Comandante + Nas 99' },
-                      { id: 'commander', label: 'Só Comandante' },
-                      { id: 'mainboard', label: 'Nas 99' },
-                    ] as const
-                  ).map((r) => (
-                    <button
-                      key={r.id}
-                      type="button"
-                      onClick={() => setRoleFilter(r.id)}
-                      className={`px-2 py-1 rounded-md font-medium transition-colors ${
-                        roleFilter === r.id
-                          ? 'bg-accent-500/25 text-accent-200 border border-accent-500/40'
-                          : 'text-zinc-400 hover:text-zinc-200'
-                      }`}
-                    >
-                      {r.label}
-                    </button>
-                  ))}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {spec.hasCommander && (
+              <SegmentedFilter
+                value={roleFilter}
+                onChange={setRoleFilter}
+                options={[
+                  { id: 'all', label: 'Comandante + Nas 99' },
+                  { id: 'commander', label: 'Só Comandante' },
+                  { id: 'mainboard', label: 'Nas 99' },
+                ]}
+              />
+            )}
+            <SegmentedFilter value={budgetFilter} onChange={setBudgetFilter} options={BUDGET_OPTIONS} />
+          </div>
+        </FilterBar>
+        {selectedCardName && cardContext?.isLegalInFormat && (
+          <button
+            type="button"
+            onClick={handleGenerateSynergyDeck}
+            disabled={isSearchingCardDecks}
+            className="px-3 py-1.5 rounded-xl bg-accent-500/15 hover:bg-accent-500/25 border border-accent-500/35 text-accent-200 text-[11px] font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50"
+          >
+            <Wand2 className="w-3.5 h-3.5 text-accent-400" />
+            <span>Gerar Deck Sinérgico p/ Coleção</span>
+          </button>
+        )}
+        {cardContext?.card && (
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-zinc-950/75 border border-white/[0.06] rounded-xl p-2.5 text-xs">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <CardImage
+                card={cardContext.card}
+                alt={cardContext.card.name}
+                version="small"
+                className="w-9 h-12 rounded-md object-cover shrink-0"
+              />
+              <div className="min-w-0">
+                <div className="font-bold text-white truncate">{cardContext.card.name}</div>
+                <div className="text-[11px] text-zinc-400 truncate">
+                  {cardContext.card.type_line}
                 </div>
-              )}
+              </div>
+            </div>
 
-              <div className="flex items-center gap-1 bg-zinc-950/60 p-0.5 rounded-lg border border-white/[0.06]">
-                {(
-                  [
-                    { id: 'all', label: 'Todos' },
-                    { id: 'craftable', label: 'Craftáveis' },
-                    { id: 'zero_wc', label: '0 Coringas' },
-                  ] as const
-                ).map((b) => (
+            {cardContext.isLegalInFormat ? (
+              <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-semibold">
+                Válida em {FORMAT_LABELS[format]}
+              </span>
+            ) : (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-red-500/15 border border-red-500/35 text-red-300 text-[11px] font-semibold">
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  <span>Ilegal em {FORMAT_LABELS[format]}</span>
+                </span>
+                {cardContext.legalFormats.slice(0, 4).map((validFmt) => (
                   <button
-                    key={b.id}
+                    key={validFmt}
                     type="button"
-                    onClick={() => setBudgetFilter(b.id)}
-                    className={`px-2 py-1 rounded-md font-medium transition-colors ${
-                      budgetFilter === b.id
-                        ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/35'
-                        : 'text-zinc-400 hover:text-zinc-200'
-                    }`}
+                    onClick={() => setFormat(validFmt)}
+                    className="px-2 py-1 rounded-lg bg-accent-500/20 hover:bg-accent-500/30 border border-accent-500/40 text-accent-200 text-[11px] font-semibold transition-colors"
                   >
-                    {b.label}
+                    Ir para {FORMAT_LABELS[validFmt]}
                   </button>
                 ))}
               </div>
-            </div>
-
-            {selectedCardName && cardContext?.isLegalInFormat && (
-              <button
-                type="button"
-                onClick={handleGenerateSynergyDeck}
-                disabled={isSearchingCardDecks}
-                className="px-3 py-1.5 rounded-xl bg-accent-500/15 hover:bg-accent-500/25 border border-accent-500/35 text-accent-200 text-[11px] font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50"
-              >
-                <Wand2 className="w-3.5 h-3.5 text-accent-400" />
-                <span>Gerar Deck Sinérgico p/ Coleção</span>
-              </button>
             )}
           </div>
-
-          {/* Searched Card Legality Banner */}
-          {cardContext?.card && (
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-zinc-950/75 border border-white/[0.06] rounded-xl p-2.5 text-xs">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <CardImage
-                  card={cardContext.card}
-                  alt={cardContext.card.name}
-                  version="small"
-                  className="w-9 h-12 rounded-md object-cover shrink-0"
-                />
-                <div className="min-w-0">
-                  <div className="font-bold text-white truncate">{cardContext.card.name}</div>
-                  <div className="text-[11px] text-zinc-400 truncate">
-                    {cardContext.card.type_line}
-                  </div>
-                </div>
-              </div>
-
-              {cardContext.isLegalInFormat ? (
-                <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-semibold">
-                  Válida em {FORMAT_LABELS[format]}
-                </span>
-              ) : (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-red-500/15 border border-red-500/35 text-red-300 text-[11px] font-semibold">
-                    <AlertTriangle className="w-3.5 h-3.5" />
-                    <span>Ilegal em {FORMAT_LABELS[format]}</span>
-                  </span>
-                  {cardContext.legalFormats.slice(0, 4).map((validFmt) => (
-                    <button
-                      key={validFmt}
-                      type="button"
-                      onClick={() => setFormat(validFmt)}
-                      className="px-2 py-1 rounded-lg bg-accent-500/20 hover:bg-accent-500/30 border border-accent-500/40 text-accent-200 text-[11px] font-semibold transition-colors"
-                    >
-                      Ir para {FORMAT_LABELS[validFmt]}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+        )}
+        </>
       )}
 
       {/* Results Grid */}
@@ -1213,7 +1073,7 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
             Pesquise uma carta para encontrar ou gerar decks coesos
           </p>
           <p className="text-xs text-zinc-400 max-w-md mx-auto">
-            Digite qualquer carta, escolha o formato da partida e veja listas reais (ou adaptadas automaticamente para economizar seus coringas).
+            Digite qualquer carta, escolha o formato da partida e veja listas reais (ou adaptadas automaticamente para economizar seus curingas).
           </p>
         </div>
       ) : isSearchingCardDecks ? (
@@ -1284,7 +1144,7 @@ export const BrawlRecommenderView: React.FC<BrawlRecommenderViewProps> = ({
                   % já está na sua coleção
                 </span>
                 <span>
-                  Coringas necessários:{' '}
+                  Curingas necessários:{' '}
                   <strong className="text-accent-300">
                     {exportModal.report.missingByRarity.mythic}M •{' '}
                     {exportModal.report.missingByRarity.rare}R •{' '}

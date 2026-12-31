@@ -148,7 +148,7 @@ export const DeckCardItem: React.FC<DeckCardItemProps> = ({
                     </span>
                     <span
                       className="hidden md:inline-flex items-center gap-1 text-[11px] text-zinc-300 font-medium"
-                      title="Coringas faltando para completar este deck"
+                      title="Curingas faltando para completar este deck"
                     >
                       {(['mythic', 'rare', 'uncommon', 'common'] as const).map(rar => {
                         const qty = craftingReport.missingByRarity[rar];
@@ -377,7 +377,7 @@ export const DeckCardItem: React.FC<DeckCardItemProps> = ({
                 ) : (
                   <span
                     className="inline-flex items-center gap-1.5 text-zinc-300 font-medium"
-                    title="Coringas faltando para completar este deck"
+                    title="Curingas faltando para completar este deck"
                   >
                     <span className="text-zinc-400">Faltam:</span>
                     {(['mythic', 'rare', 'uncommon', 'common'] as const).map(rar => {

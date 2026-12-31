@@ -2,48 +2,26 @@ import React from 'react';
 import type { Card } from '../types';
 import { CardImage } from './CardImage';
 import { CardDetailModal } from './CardDetailModal';
-import { ManaSymbols } from './ManaSymbols';
 import { isArenaPlayableCard, loadFavoriteCards } from '../services/favoritesStorage';
 import { CustomSelect, parseMulti, type SelectOption } from './CustomSelect';
 import { MTG_MECHANICS, fetchAllMtgMechanics, mechanicToScryfallQuery } from '../services/mtgMechanics';
 import { fetchScryfallSets } from '../services/scryfallSets';
 import { searchOfflineCards } from '../services/offlineDb';
-import { MtgaRarityIcon } from './MtgaCurrencyIcons';
-import { MTGA_CARD_TYPES } from './MtgaTypeIcons';
+import { ColorFilter, CostFilter, FilterBar, FilterChip, FilterGroup, RARITY_OPTIONS, SearchField, SyntaxGuideButton, TypeFilter } from './FilterBar';
 import { useDeckBuilder } from '../services/deckBuilderStore';
 
 const SCRYFALL_CACHE = new Map<string, { cards: Card[]; total: number; next: string | null }>();
-import { Search, Loader2, RotateCcw, Sparkles, Heart, HelpCircle, X, SlidersHorizontal, Plus } from 'lucide-react';
+import { Loader2, Heart, Plus } from 'lucide-react';
 import { scryfallFetch } from '../services/scryfallClient';
 import { translateNaturalQuery } from '../services/naturalSearch';
 import { APP_LOCALE } from '../i18n/lang';
 
 const SCRYFALL_SEARCH = 'https://api.scryfall.com/cards/search';
 
-const COLORS = [
-  { id: 'W', label: 'W', title: 'Branco', bg: 'bg-accent-100 text-accent-950 border-accent-300' },
-  { id: 'U', label: 'U', title: 'Azul', bg: 'bg-blue-600 text-white border-blue-400' },
-  { id: 'B', label: 'B', title: 'Preto', bg: 'bg-zinc-800 text-zinc-100 border-zinc-500' },
-  { id: 'R', label: 'R', title: 'Vermelho', bg: 'bg-red-600 text-white border-red-400' },
-  { id: 'G', label: 'G', title: 'Verde', bg: 'bg-emerald-600 text-white border-emerald-400' },
-  { id: 'C', label: 'C', title: 'Incolor', bg: 'bg-zinc-600 text-white border-zinc-400' },
-  { id: 'M', label: 'M', title: 'Multicolorido (Dourado)', bg: 'bg-gradient-to-br from-[#D4AF37] to-[#8B6508] text-accent-950 border-[#F5D061]' },
-];
-
-const RARITIES = [
-  { id: '', label: 'Todas' },
-  { id: 'common', label: 'Comum' },
-  { id: 'uncommon', label: 'Incomum' },
-  { id: 'rare', label: 'Rara' },
-  { id: 'mythic', label: 'Mítica' },
-];
-
-const TYPES = MTGA_CARD_TYPES;
-
 const SCRYFALL_ROLE_OTAGS = [
   { id: 'ramp', label: 'Ramp' },
   { id: 'removal', label: 'Remoção' },
-  { id: 'board-wipe', label: 'Board Wipe' },
+  { id: 'board-wipe', label: 'Remoção em massa' },
   { id: 'draw', label: 'Compra' },
   { id: 'tutor', label: 'Tutor' },
   { id: 'flicker', label: 'Blink / Flicker' },
@@ -148,22 +126,21 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
   const [isLoadingMore, setIsLoadingMore] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [selectedCard, setSelectedCard] = React.useState<Card | null>(null);
-  const [showFilters, setShowFilters] = React.useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
-  );
   const builder = useDeckBuilder();
 
-  const activeFilterCount =
-    selectedColors.length +
-    parseMulti(rarity).length +
-    selectedTypes.length +
-    parseMulti(cmc).length +
-    parseMulti(setCode).length +
-    parseMulti(mechanic).length +
-    (selectedOtag ? 1 : 0) +
-    (favoritesOnly ? 1 : 0) +
-    (partnerOnly ? 1 : 0) +
-    (companionOnly ? 1 : 0);
+  const activeFilterCount = [
+    selectedColors.length > 0,
+    Boolean(rarity),
+    selectedTypes.length > 0,
+    Boolean(cmc),
+    Boolean(setCode),
+    Boolean(mechanic),
+    Boolean(selectedOtag),
+    favoritesOnly,
+    partnerOnly || companionOnly,
+    mtgaOnly !== arenaOnly,
+    orderBy !== 'released',
+  ].filter(Boolean).length;
 
   const naturalQuery = React.useMemo(() => translateNaturalQuery(query), [query]);
 
@@ -180,12 +157,12 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
     }
     if (selectedColors.length > 0) {
       if (selectedColors.includes('C')) {
-        parts.push('c=c');
+        parts.push('id=c');
       } else if (selectedColors.includes('M')) {
         const specific = selectedColors.filter(c => c !== 'M').join('');
         parts.push(specific ? `c:m -is:hybrid c>=${specific}` : 'c:m -is:hybrid');
       } else {
-        parts.push(`c=${selectedColors.join('')}`);
+        parts.push(`id=${selectedColors.join('')}`);
       }
     }
     // Multisseleção: vários valores do mesmo filtro viram OR.
@@ -328,7 +305,17 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
   }, [selectedCard]);
 
   const hasFavoriteFilters = Boolean(
-    nameQuery.trim() || query.trim() || activeFilterCount > (favoritesOnly ? 1 : 0)
+    nameQuery.trim() ||
+      query.trim() ||
+      selectedColors.length ||
+      rarity ||
+      selectedTypes.length ||
+      cmc ||
+      setCode ||
+      mechanic ||
+      selectedOtag ||
+      partnerOnly ||
+      companionOnly
   );
 
   const fetchFavorites = React.useCallback(async () => {
@@ -382,15 +369,6 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
     }
   };
 
-  const toggleColor = (code: string) => {
-    setSelectedColors(prev => {
-      // Incolor não combina com cores.
-      if (code === 'C') return prev.includes('C') ? [] : ['C'];
-      const withoutC = prev.filter(c => c !== 'C');
-      return withoutC.includes(code) ? withoutC.filter(c => c !== code) : [...withoutC, code];
-    });
-  };
-
   const resetFilters = () => {
     setNameQuery('');
     setQuery('');
@@ -414,320 +392,130 @@ export const CardCatalogView: React.FC<CardCatalogViewProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Filter Panel */}
-      <div className="bg-surface border border-white/[0.08] rounded-2xl p-3.5 space-y-2.5">
-        {/* Row 1: Card Name Search + General/Syntax Search + Syntax Guide + MTGA Toggle */}
-        <div className="flex flex-col lg:flex-row lg:items-start gap-2">
-          <div className="relative min-w-0 lg:flex-[4]">
-            <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={nameQuery}
-              onChange={e => setNameQuery(e.target.value)}
-              placeholder="Nome exato/trecho da carta (ex: Tamiyo)..."
-              className="w-full pl-9 pr-8 py-2 bg-zinc-900/90 border border-white/[0.08] rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-accent-500/60"
-            />
-            {nameQuery && (
-              <button
-                type="button"
-                onClick={() => setNameQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-zinc-500 hover:text-zinc-300"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          <div className="relative min-w-0 lg:flex-[5]">
-            <Search className="w-4 h-4 text-sky-400/70 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder='Escreva em português ou sintaxe (ex: encantamentos verdes que compram cartas)'
-              className="w-full pl-9 pr-8 py-2 bg-zinc-900/90 border border-white/[0.08] rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-sky-500/60"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-zinc-500 hover:text-zinc-300"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-            {naturalQuery && (
-              <div className="mt-1 px-1 text-[10px] text-sky-300/80 truncate" title={naturalQuery.query}>
-                Consulta: <code>{naturalQuery.query}</code>
-                {naturalQuery.ignored.length > 0 && (
-                  <span className="text-zinc-500"> · ignorado: {naturalQuery.ignored.join(', ')}</span>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowFilters(prev => !prev)}
-              className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 border whitespace-nowrap transition-colors ${
-                showFilters || activeFilterCount > 0
-                  ? 'bg-accent-500/15 border-accent-500/40 text-accent-200'
-                  : 'bg-zinc-900 border-white/[0.08] text-zinc-300 hover:text-white'
-              }`}
-              title="Mostrar ou ocultar filtros avançados"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Filtros{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
-            </button>
-
-            {onOpenSyntaxGuide && (
-              <button
-                type="button"
-                onClick={onOpenSyntaxGuide}
-                className="px-3 py-2 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 text-sky-300 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors"
-                title="Abrir Guia de Pesquisa (Scryfall Syntax)"
-              >
-                <HelpCircle className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Sintaxe</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setMtgaOnly(prev => !prev)}
-              className={`flex-1 lg:flex-none px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border whitespace-nowrap transition-colors ${
-                mtgaOnly
-                  ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
-                  : 'bg-zinc-900 border-white/[0.08] text-zinc-400 hover:text-zinc-200'
-              }`}
-              title="Usa o filtro oficial game:arena do Scryfall (100% de precisão)"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>MTGA {mtgaOnly ? '(ON)' : '(OFF)'}</span>
-            </button>
-          </div>
-        </div>
-
-        {showFilters && (
-          <div className="space-y-3 pt-1">
-            {/* Row 2: Uniform Dropdowns Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-              <CustomSelect
-                multiple
-                value={rarity}
-                onChange={setRarity}
-                prefix="Raridade"
-                placeholder="Todas"
-                options={RARITIES.map(r => ({
-                  value: r.id,
-                  label: r.id ? r.label : 'Todas',
-                  iconNode: r.id ? <MtgaRarityIcon rarity={r.id} className="w-3.5 h-4" /> : undefined,
-                }))}
-                className="w-full"
+      <FilterBar
+        search={
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+            <SearchField value={nameQuery} onChange={setNameQuery} placeholder="Nome da carta (ex: Tamiyo)..." />
+            <div className="min-w-0">
+              <SearchField
+                value={query}
+                onChange={setQuery}
+                placeholder="Escreva em português ou sintaxe (ex: encantamentos verdes que compram cartas)"
               />
-
-              <CustomSelect
-                multiple
-                value={setCode}
-                onChange={setSetCode}
-                prefix="Coleção"
-                options={setOptions}
-                searchable
-                className="w-full"
-                title="Selecionar Coleção / Pack (Set)"
-              />
-
-              <CustomSelect
-                multiple
-                value={mechanic}
-                onChange={setMechanic}
-                prefix="Tema"
-                options={mechanicOptions}
-                searchable
-                className="w-full"
-                title="Tema"
-              />
-
-              <CustomSelect
-                value={partnerOnly && companionOnly ? 'both' : partnerOnly ? 'partner' : companionOnly ? 'companion' : ''}
-                onChange={val => {
-                  setPartnerOnly(val === 'partner' || val === 'both');
-                  setCompanionOnly(val === 'companion' || val === 'both');
-                }}
-                prefix="Parceria"
-                options={[
-                  { value: '', label: 'Todas' },
-                  { value: 'partner', label: 'Partner / Friends Forever' },
-                  { value: 'companion', label: 'Companion' },
-                  { value: 'both', label: 'Partner + Companion' },
-                ]}
-                className="w-full"
-                title="Filtrar por Partner ou Companion"
-              />
-
-              <CustomSelect
-                value={orderBy}
-                onChange={val => setOrderBy(val as 'cmc' | 'released' | 'name' | 'rarity')}
-                prefix="Ordenar"
-                options={[
-                  { value: 'released', label: 'Mais Recentes' },
-                  { value: 'cmc', label: 'Custo de Mana' },
-                  { value: 'name', label: 'Nome (A–Z)' },
-                  { value: 'rarity', label: 'Raridade' },
-                ]}
-                className="w-full col-span-2 sm:col-span-1"
-                title="Ordenar cartas"
-              />
-            </div>
-
-            {/* Row 3a: Card Types */}
-            <div className="space-y-1.5">
-              <span className="text-[11px] font-semibold text-zinc-500 block">Tipos:</span>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {TYPES.map(({ id, label, Icon }) => {
-                  const active = selectedTypes.includes(id);
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() =>
-                        setSelectedTypes(prev =>
-                          prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
-                        )
-                      }
-                      title={label}
-                      className={`px-2.5 py-1.5 rounded-xl text-xs font-medium border flex items-center gap-1.5 transition-all ${
-                        active
-                          ? 'bg-accent-600/25 border-accent-500/60 text-accent-200 shadow-xs'
-                          : 'bg-zinc-900 border-white/[0.08] text-zinc-400 hover:text-zinc-200 hover:border-white/20'
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5 shrink-0" />
-                      <span>{label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Row 3b: Functional Roles */}
-            <div className="space-y-1.5">
-              <span className="text-[11px] font-semibold text-zinc-500 block">Função:</span>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {SCRYFALL_ROLE_OTAGS.map(tag => {
-                  const active = selectedOtag === tag.id;
-                  return (
-                    <button
-                      key={tag.id}
-                      type="button"
-                      onClick={() => setSelectedOtag(prev => (prev === tag.id ? '' : tag.id))}
-                      title={`Filtro oficial Scryfall: otag:${tag.id}`}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
-                        active
-                          ? 'bg-emerald-500/20 border-emerald-500/45 text-emerald-200'
-                          : 'bg-zinc-900/70 border-white/[0.06] text-zinc-400 hover:text-zinc-200'
-                      }`}
-                    >
-                      {tag.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Row 4: Colors + MTGA Mana Cost Pills + Favorites + Reset */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-0.5">
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] font-medium text-zinc-400 mr-0.5">Cores:</span>
-                  {COLORS.map(c => {
-                    const active = selectedColors.includes(c.id);
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => toggleColor(c.id)}
-                        title={c.title}
-                        className={`w-7 h-7 rounded-full flex items-center justify-center border transition-all ${
-                          active
-                            ? 'border-accent-400 bg-accent-500/20 scale-110 shadow-sm'
-                            : 'bg-zinc-900 border-white/[0.08] opacity-60 hover:opacity-100'
-                        }`}
-                      >
-                        <ManaSymbols manaCost={`{${c.id}}`} size="sm" />
-                      </button>
-                    );
-                  })}
+              {naturalQuery && (
+                <div className="mt-1 px-1 text-[10px] text-accent-300/80 truncate" title={naturalQuery.query}>
+                  Consulta: <code>{naturalQuery.query}</code>
+                  {naturalQuery.ignored.length > 0 && (
+                    <span className="text-zinc-500"> · ignorado: {naturalQuery.ignored.join(', ')}</span>
+                  )}
                 </div>
-
-                {/* MTGA-style Circular Mana Cost Pills (0..7+ and X) */}
-                <div className="flex flex-wrap items-center gap-1">
-                  <span className="text-[11px] font-medium text-zinc-400 mr-1">Custo:</span>
-                  {['0', '1', '2', '3', '4', '5', '6', '7+', 'X'].map(cost => {
-                    const active = parseMulti(cmc).includes(cost);
-                    return (
-                      <button
-                        key={cost}
-                        type="button"
-                        onClick={() => {
-                          const cur = parseMulti(cmc);
-                          setCmc((active ? cur.filter((c) => c !== cost) : [...cur, cost]).join(','));
-                        }}
-                        className={`w-6 h-6 rounded-full text-[11px] font-bold border flex items-center justify-center transition-all ${
-                          active
-                            ? 'bg-accent-500 text-zinc-950 border-accent-300 scale-110 shadow'
-                            : 'bg-zinc-900 border-white/[0.12] text-zinc-300 hover:border-accent-400/50'
-                        }`}
-                        title={`Custo de Mana ${cost}`}
-                      >
-                        {cost}
-                      </button>
-                    );
-                  })}
-                </div>
+              )}
               </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setFavoritesOnly(prev => !prev)}
-                  className={`px-2.5 py-1.5 rounded-xl text-xs font-medium border flex items-center gap-1.5 transition-colors ${
-                    favoritesOnly
-                      ? 'bg-rose-500/20 border-rose-500/40 text-rose-300'
-                      : 'bg-zinc-900 border-white/[0.08] text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  <Heart className={`w-3.5 h-3.5 ${favoritesOnly ? 'fill-current' : ''}`} />
-                  <span>Apenas Favoritas</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="px-2.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] rounded-xl text-xs font-semibold text-accent-300 hover:text-accent-200 flex items-center gap-1 transition-colors"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  <span>Resetar Filtros</span>
-                </button>
-              </div>
-            </div>
           </div>
-        )}
+        }
+        actions={onOpenSyntaxGuide && <SyntaxGuideButton onClick={onOpenSyntaxGuide} />}
+        activeCount={activeFilterCount}
+        canClear={Boolean(nameQuery.trim() || query.trim())}
+        onClear={resetFilters}
+        summary={
+          isLoading
+            ? 'Buscando cartas...'
+            : `${totalCards.toLocaleString(APP_LOCALE)} ${totalCards === 1 ? 'carta encontrada' : 'cartas encontradas'}`
+        }
+      >
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+          <CustomSelect
+            multiple
+            value={rarity}
+            onChange={setRarity}
+            prefix="Raridade"
+            options={RARITY_OPTIONS}
+            className="w-full"
+            title="Raridade"
+          />
+          <CustomSelect
+            multiple
+            value={setCode}
+            onChange={setSetCode}
+            prefix="Edição"
+            options={setOptions}
+            searchable
+            className="w-full"
+            title="Edição"
+          />
 
-        <div className="text-[11px] text-zinc-500 flex items-center justify-between pt-1 border-t border-white/[0.05]">
-          <span>
-            {isLoading
-              ? 'Buscando cartas...'
-              : `${totalCards.toLocaleString(APP_LOCALE)} ${totalCards === 1 ? 'carta encontrada' : 'cartas encontradas'}`}
-          </span>
-          {mtgaOnly && (
-            <span className="text-emerald-400/90 font-medium">
-              Filtro ativo: game:arena (100% MTGA)
-            </span>
-          )}
+          <CustomSelect
+            multiple
+            value={mechanic}
+            onChange={setMechanic}
+            prefix="Tema"
+            options={mechanicOptions}
+            searchable
+            className="w-full"
+            title="Tema"
+          />
+
+          <CustomSelect
+            value={partnerOnly && companionOnly ? 'both' : partnerOnly ? 'partner' : companionOnly ? 'companion' : ''}
+            onChange={val => {
+              setPartnerOnly(val === 'partner' || val === 'both');
+              setCompanionOnly(val === 'companion' || val === 'both');
+            }}
+            prefix="Parceria"
+            options={[
+              { value: '', label: 'Todas' },
+              { value: 'partner', label: 'Partner / Friends Forever' },
+              { value: 'companion', label: 'Companion' },
+              { value: 'both', label: 'Partner + Companion' },
+            ]}
+            className="w-full"
+            title="Filtrar por Partner ou Companion"
+          />
+
+          <CustomSelect
+            value={orderBy}
+            onChange={val => setOrderBy(val as 'cmc' | 'released' | 'name' | 'rarity')}
+            prefix="Ordenar"
+            options={[
+              { value: 'released', label: 'Mais recentes' },
+              { value: 'cmc', label: 'Custo de mana' },
+              { value: 'name', label: 'Nome (A–Z)' },
+              { value: 'rarity', label: 'Raridade' },
+            ]}
+            className="w-full col-span-2 sm:col-span-1"
+            title="Ordenar"
+          />
         </div>
-      </div>
+        <TypeFilter value={selectedTypes} onChange={setSelectedTypes} />
+        <FilterGroup label="Função">
+          {SCRYFALL_ROLE_OTAGS.map(tag => (
+            <FilterChip
+              key={tag.id}
+              active={selectedOtag === tag.id}
+              onClick={() => setSelectedOtag(prev => (prev === tag.id ? '' : tag.id))}
+            >
+              {tag.label}
+            </FilterChip>
+          ))}
+        </FilterGroup>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+          <ColorFilter value={selectedColors} onChange={setSelectedColors} withMulti />
+          <CostFilter value={parseMulti(cmc)} onChange={v => setCmc(v.join(','))} />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <FilterChip
+            active={mtgaOnly}
+            onClick={() => setMtgaOnly(prev => !prev)}
+            title="Mostra só cartas que existem no Arena"
+          >
+            Só Arena
+          </FilterChip>
+          <FilterChip active={favoritesOnly} onClick={() => setFavoritesOnly(prev => !prev)}>
+            <Heart className={`w-3.5 h-3.5 ${favoritesOnly ? 'fill-current' : ''}`} />
+            Só favoritas
+          </FilterChip>
+        </div>
+      </FilterBar>
 
       {/* Results */}
       {isLoading ? (

@@ -234,6 +234,19 @@ export function matchesColorIdentity(
 }
 
 /**
+ * Filtro de cor das listas de cartas: a identidade é exatamente a das cores marcadas.
+ * Com 'M' (Multicolorido): ao menos duas cores no custo e todas as outras marcadas presentes.
+ */
+export function matchesCardColors(identity: string[], manaCost: string | undefined, selected: string[]): boolean {
+  if (selected.length === 0) return true;
+  if (!selected.includes('M')) return matchesColorIdentity(identity, selected, '=');
+  const costColors = new Set(
+    ((manaCost || '').match(/\{([WUBRG])\}/gi) || []).map((s) => s.replace(/[{}]/g, '').toUpperCase())
+  );
+  return costColors.size >= 2 && selected.every((c) => c === 'M' || identity.includes(c));
+}
+
+/**
  * Filters an array of decks using Scryfall criteria & collection status
  */
 export function filterDecksWithScryfallEngine(

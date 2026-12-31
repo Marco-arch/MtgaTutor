@@ -229,10 +229,10 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
         <div className="rounded-2xl border border-white/[0.08] bg-canvas/90 p-4 backdrop-blur-md flex flex-col justify-between space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-              Economia & Vault
+              Economia & Cofre
             </span>
             <span className="text-xs font-bold tabular-nums text-accent-300">
-              Vault {vaultPct.toFixed(1)}%
+              Cofre {vaultPct.toFixed(1)}%
             </span>
           </div>
 

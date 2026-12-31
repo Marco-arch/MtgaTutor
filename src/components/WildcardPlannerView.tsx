@@ -6,6 +6,8 @@ import {
 } from '../services/wildcardPlanner';
 import { CardImage } from './CardImage';
 import { CardDetailModal } from './CardDetailModal';
+import { CustomSelect, parseMulti } from './CustomSelect';
+import { FilterBar, FilterChip, RARITY_OPTIONS, SearchField } from './FilterBar';
 import { MtgaRarityIcon } from './MtgaCurrencyIcons';
 import { ManaSymbols } from './ManaSymbols';
 import {
@@ -13,10 +15,8 @@ import {
   Crown,
   Heart,
   Layers,
-  Search,
   Sparkles,
   TrendingUp,
-  X,
 } from 'lucide-react';
 
 const PAGE_SIZE = 60;
@@ -103,7 +103,7 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
           <div>
             <h2 className="text-base font-bold text-white flex items-center gap-2">
               <TrendingUp className="w-5 h-5 text-accent-400" />
-              <span>Planejador de Curingas (Wildcard ROI)</span>
+              <span>Planejador de Curingas</span>
             </h2>
             <p className="text-xs text-zinc-400 mt-0.5">
               Cruza seus <strong>{decks.length} decks salvos</strong>, cartas favoritas e listas Meta Tier 1 para apontar os crafts de maior retorno.
@@ -132,136 +132,72 @@ export const WildcardPlannerView: React.FC<WildcardPlannerViewProps> = ({
           </div>
         </div>
 
-        {/* Search & Filters */}
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-2 border-t border-white/[0.05]">
-          <div className="relative sm:col-span-5 flex items-center">
-            <Search className="w-4 h-4 text-zinc-500 absolute left-3 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar carta, tipo ou deck..."
-              className="w-full bg-elevated border border-white/[0.08] rounded-xl pl-9 pr-8 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-hidden focus:border-accent-500/60"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 p-1 text-zinc-500 hover:text-zinc-300"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          {/* Rarity Filter Pills */}
-          <div className="sm:col-span-7 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap sm:flex-wrap pb-0.5">
-            {(
-              [
-                { id: 'all', label: 'Todas Raridades' },
-                { id: 'rare', label: 'Raras' },
-                { id: 'mythic', label: 'Míticas' },
-                { id: 'uncommon', label: 'Incomuns' },
-                { id: 'common', label: 'Comuns' },
-              ] as const
-            ).map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() =>
-                  setRarityFilter((cur) =>
-                    r.id === 'all' ? [] : cur.includes(r.id) ? cur.filter((x) => x !== r.id) : [...cur, r.id]
-                  )
-                }
-                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition-colors ${
-                  (r.id === 'all' ? rarityFilter.length === 0 : rarityFilter.includes(r.id))
-                    ? 'bg-accent-500/20 border-accent-400/50 text-accent-200'
-                    : 'bg-zinc-900 border-white/[0.07] text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                {r.id !== 'all' && <MtgaRarityIcon rarity={r.id} className="w-3 h-3.5" />}
-                <span>{r.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Category & Smart Toggles */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div className="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap sm:flex-wrap max-w-full pb-0.5">
-            {(
-              [
-                { id: 'all', label: 'Todas Categorias' },
-                { id: 'mana_fixing', label: 'Terrenos Duais & Mana' },
-                { id: 'staple_role', label: 'Staples (Ramp / Compra / Remoção)' },
-                { id: 'synergy_core', label: 'Comandantes & Sinergia' },
-              ] as const
-            ).map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() =>
-                  setCategoryFilter((cur) =>
-                    cat.id === 'all' ? [] : cur.includes(cat.id) ? cur.filter((x) => x !== cat.id) : [...cur, cat.id]
-                  )
-                }
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
-                  (cat.id === 'all' ? categoryFilter.length === 0 : categoryFilter.includes(cat.id))
-                    ? 'bg-accent-600/25 border-accent-500/50 text-accent-200'
-                    : 'bg-zinc-900/70 border-white/[0.06] text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                {cat.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setOnlyCraftableNow((p) => !p)}
-              title="Só as cartas que cabem no seu saldo de curingas, gastando na ordem do ranking"
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
-                onlyCraftableNow
-                  ? 'bg-emerald-500/20 border-emerald-500/45 text-emerald-200'
-                  : 'bg-zinc-900 border-white/[0.07] text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              Tenho Curinga Agora
-            </button>
-            <button
-              type="button"
-              onClick={() => setOnlyUnlocksDeck((p) => !p)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
-                onlyUnlocksDeck
-                  ? 'bg-accent-500/20 border-accent-500/45 text-accent-200'
-                  : 'bg-zinc-900 border-white/[0.07] text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              Destrava Deck Meu
-            </button>
-            <button
-              type="button"
-              onClick={() => setIncludeMeta((p) => !p)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
-                includeMeta
-                  ? 'bg-accent-500/20 border-accent-500/40 text-accent-200'
-                  : 'bg-zinc-900 border-white/[0.07] text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              + Meta Tier 1
-            </button>
-          </div>
-        </div>
       </div>
 
-      {/* Results Count */}
-      <div className="flex items-center justify-between px-1 text-xs text-zinc-400">
-        <span>
-          Mostrando <strong className="text-white">{Math.min(visibleLimit, rankedItems.length)}</strong> de{' '}
-          <strong className="text-white">{rankedItems.length}</strong> cartas ranqueadas por retorno por curinga
-        </span>
-      </div>
+      <FilterBar
+        search={<SearchField value={searchQuery} onChange={setSearchQuery} placeholder="Buscar carta, tipo ou deck..." />}
+        activeCount={
+          [rarityFilter.length > 0, categoryFilter.length > 0, onlyCraftableNow, onlyUnlocksDeck, !includeMeta].filter(
+            Boolean
+          ).length
+        }
+        canClear={searchQuery.trim().length > 0}
+        onClear={() => {
+          setSearchQuery('');
+          setRarityFilter([]);
+          setCategoryFilter([]);
+          setOnlyCraftableNow(false);
+          setOnlyUnlocksDeck(false);
+          setIncludeMeta(true);
+        }}
+        summary={
+          <>
+            Mostrando <strong className="text-zinc-300">{Math.min(visibleLimit, rankedItems.length)}</strong> de{' '}
+            <strong className="text-zinc-300">{rankedItems.length}</strong> cartas ranqueadas por retorno por curinga
+          </>
+        }
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <CustomSelect
+            multiple
+            value={rarityFilter.join(',')}
+            onChange={(v) => setRarityFilter(parseMulti(v) as MTGARarity[])}
+            prefix="Raridade"
+            options={RARITY_OPTIONS}
+            className="w-full"
+            title="Raridade"
+          />
+          <CustomSelect
+            multiple
+            value={categoryFilter.join(',')}
+            onChange={(v) => setCategoryFilter(parseMulti(v) as WildcardCategory[])}
+            prefix="Categoria"
+            options={[
+              { value: '', label: 'Todas' },
+              { value: 'mana_fixing', label: 'Terrenos Duais & Mana' },
+              { value: 'staple_role', label: 'Staples (Ramp / Compra / Remoção)' },
+              { value: 'synergy_core', label: 'Comandantes & Sinergia' },
+            ]}
+            className="w-full"
+            title="Categoria"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <FilterChip
+            active={onlyCraftableNow}
+            onClick={() => setOnlyCraftableNow((p) => !p)}
+            title="Só as cartas que cabem no seu saldo de curingas, gastando na ordem do ranking"
+          >
+            Craftáveis agora
+          </FilterChip>
+          <FilterChip active={onlyUnlocksDeck} onClick={() => setOnlyUnlocksDeck((p) => !p)}>
+            Destrava um deck meu
+          </FilterChip>
+          <FilterChip active={includeMeta} onClick={() => setIncludeMeta((p) => !p)}>
+            Incluir decks do meta
+          </FilterChip>
+        </div>
+      </FilterBar>
 
       {/* Ranked Cards Grid */}
       {rankedItems.length === 0 ? (

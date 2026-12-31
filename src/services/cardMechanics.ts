@@ -44,7 +44,7 @@ export const MECHANICS: MechanicDef[] = [
   {
     id: 'board_wipe',
     label: 'Remoção em massa',
-    short: 'Wipe',
+    short: 'Remoção em massa',
     otags: ['sweeper'],
     subtypes: [
       { id: 'destroy', label: 'Destruir' },

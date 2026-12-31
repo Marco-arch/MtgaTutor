@@ -1,5 +1,13 @@
 # Changelog
 
+## 9.61 — 2026-12-31
+
+### Improved
+- **One filter bar everywhere**: Explore, Recommended, Commanders, Deck Guides, Card Search, My Decks, Collection, Favorites, and Wildcards now share the same filter bar, in the same order and with the same gold highlight. On phones the filters fold behind a **Filters** button that shows how many are active.
+- **Same color rule**: selecting colors now always means exactly those colors in every list (Deck Forge still filters within the commander's colors). Card Search and Favorites also share the Multicolor option.
+- **Consistent names**: "Clear filters", "Craftable now", "Arena only", "Set", and format names now read the same on every screen, and the Portuguese texts use a single word for wildcards and for the Vault.
+- **Clear filters** also restores the default sorting.
+
 ## 9.60 — 2026-12-31
 
 ### Fixed

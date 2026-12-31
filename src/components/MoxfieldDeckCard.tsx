@@ -17,7 +17,7 @@ const FORMAT_LABELS: Record<string, string> = {
   standard_brawl: 'Standard Brawl',
   timeless: 'Timeless',
   standard: 'Standard',
-  historic: 'Histórico',
+  historic: 'Historic',
   explorer: 'Explorer',
   alchemy: 'Alchemy',
 };
@@ -131,7 +131,7 @@ export const MoxfieldDeckCard: React.FC<MoxfieldDeckCardProps> = ({
                 craftingReport.missingWildcards.common > 0) && (
                 <span
                   className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-zinc-900/90 border border-white/[0.08] text-zinc-300 text-[11px] font-medium"
-                  title="Coringas faltando para completar este deck"
+                  title="Curingas faltando para completar este deck"
                 >
                   <span className="text-zinc-400">Faltam:</span>
                   {(['mythic', 'rare', 'uncommon', 'common'] as const).map(rar => {

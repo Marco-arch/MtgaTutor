@@ -375,7 +375,7 @@ export const ForgeLoadDeckModal: React.FC<ForgeLoadDeckModalProps> = ({
                   >
                     <option value="brawl">Brawl</option>
                     <option value="standard_brawl">Standard Brawl</option>
-                    <option value="historic">Histórico</option>
+                    <option value="historic">Historic</option>
                     <option value="standard">Standard</option>
                     <option value="explorer">Explorer</option>
                     <option value="timeless">Timeless</option>

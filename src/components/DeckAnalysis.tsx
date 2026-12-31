@@ -772,7 +772,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
               Comparar com sua Coleção MTGA
             </span>
             <p className="text-[11px] text-zinc-400 mt-0.5">
-              Sincronize seu acervo para calcular exatamente quantos coringas faltam e quais cartas você já possui.
+              Sincronize seu acervo para calcular exatamente quantos curingas faltam e quais cartas você já possui.
             </p>
           </div>
           {onOpenCollection && (

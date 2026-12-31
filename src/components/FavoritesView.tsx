@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { Heart, Search, Crown, Sparkles, X, RotateCcw } from 'lucide-react';
+import { Heart, Crown, Sparkles } from 'lucide-react';
 import type { Card } from '../types';
+import { ColorFilter, FilterBar, FilterChip, RARITY_OPTIONS, SearchField, TypeFilter } from './FilterBar';
+import { matchesCardColors } from '../services/scryfallQueryEngine';
 import { loadFavoriteCards, toggleFavoriteCard, isArenaPlayableCard } from '../services/favoritesStorage';
 import { CardImage } from './CardImage';
 import { CardDetailModal } from './CardDetailModal';
-import { ManaIcon, ManaSymbols } from './ManaSymbols';
+import { ManaSymbols } from './ManaSymbols';
 import { CustomSelect, parseMulti } from './CustomSelect';
-import { MTGA_CARD_TYPES } from './MtgaTypeIcons';
 import { MtgaRarityIcon } from './MtgaCurrencyIcons';
 
 interface FavoritesViewProps {
@@ -14,15 +15,6 @@ interface FavoritesViewProps {
   onSuggestDeckForCard?: (card: Card) => void;
 }
 
-const MANA_COLORS = [
-  { id: 'W', label: 'Branco' },
-  { id: 'U', label: 'Azul' },
-  { id: 'B', label: 'Preto' },
-  { id: 'R', label: 'Vermelho' },
-  { id: 'G', label: 'Verde' },
-  { id: 'C', label: 'Incolor' },
-  { id: 'M', label: 'Multicolorido (Dourado)' },
-];
 
 function isEligibleCommander(card: Card): boolean {
   const tl = (card.type_line || '').toLowerCase();
@@ -46,22 +38,6 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
   const [commandersOnly, setCommandersOnly] = useState(false);
   const [sortBy, setSortBy] = useState<'recent' | 'name' | 'cmc'>('recent');
   const [inspectedCard, setInspectedCard] = useState<Card | null>(null);
-
-  const toggleType = (id: string) => {
-    setSelectedTypes((prev) =>
-      prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]
-    );
-  };
-
-  const toggleColor = (c: string) => {
-    setSelectedColors((prev) => {
-      if (c === 'C') return prev.includes('C') ? [] : ['C'];
-      const withoutC = prev.filter((x) => x !== 'C');
-      return withoutC.includes(c)
-        ? withoutC.filter((x) => x !== c)
-        : [...withoutC, c];
-    });
-  };
 
   const handleUnfavorite = (e: React.MouseEvent, card: Card) => {
     e.stopPropagation();
@@ -96,23 +72,7 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
         return false;
       }
 
-      if (selectedColors.length > 0) {
-        const ci = card.color_identity || card.colors || [];
-        if (selectedColors.includes('C')) {
-          if (ci.length > 0) return false;
-        } else if (selectedColors.includes('M')) {
-          const mc = card.mana_cost || '';
-          const nonHybridColors = new Set(
-            (mc.match(/\{([WUBRG])\}/gi) || []).map((s) => s.replace(/[{}]/g, '').toUpperCase())
-          );
-          if (nonHybridColors.size < 2) return false;
-          const specific = selectedColors.filter((c) => c !== 'M');
-          if (specific.length > 0 && !specific.every((c) => ci.includes(c))) return false;
-        } else {
-          const matchesAll = selectedColors.every((c) => ci.includes(c));
-          if (!matchesAll) return false;
-        }
-      }
+      if (!matchesCardColors(card.color_identity || card.colors || [], card.mana_cost, selectedColors)) return false;
 
       return true;
     });
@@ -126,155 +86,67 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
     return list;
   }, [favorites, arenaOnly, search, commandersOnly, selectedTypes, rarity, selectedColors, sortBy]);
 
-  const hasFilters =
-    search.trim().length > 0 ||
-    selectedTypes.length > 0 ||
-    selectedColors.length > 0 ||
-    Boolean(rarity) ||
-    commandersOnly;
+  const activeFilterCount = [
+    selectedTypes.length > 0,
+    selectedColors.length > 0,
+    Boolean(rarity),
+    commandersOnly,
+    sortBy !== 'recent',
+  ].filter(Boolean).length;
 
   return (
     <div className="space-y-4">
-      {/* Filter Bar */}
-      <div className="bg-surface border border-white/[0.06] rounded-2xl p-3 space-y-2.5">
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-          <div className="relative sm:col-span-5 flex items-center">
-            <Search className="w-4 h-4 text-zinc-500 absolute left-3 pointer-events-none" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar nas cartas favoritas..."
-              className="w-full bg-elevated border border-white/[0.08] rounded-xl pl-9 pr-8 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-hidden focus:border-rose-500/50 transition-colors"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                className="absolute right-2.5 p-1 text-zinc-500 hover:text-zinc-300"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          <div className="sm:col-span-3">
-            <CustomSelect
-              multiple
-              value={rarity}
-              onChange={setRarity}
-              prefix="Raridade"
-              options={[
-                { value: '', label: 'Todas' },
-                { value: 'common', label: 'Comum', iconNode: <MtgaRarityIcon rarity="common" className="w-3.5 h-3.5" /> },
-                { value: 'uncommon', label: 'Incomum', iconNode: <MtgaRarityIcon rarity="uncommon" className="w-3.5 h-3.5" /> },
-                { value: 'rare', label: 'Rara', iconNode: <MtgaRarityIcon rarity="rare" className="w-3.5 h-3.5" /> },
-                { value: 'mythic', label: 'Mítica', iconNode: <MtgaRarityIcon rarity="mythic" className="w-3.5 h-3.5" /> },
-              ]}
-              className="w-full"
-            />
-          </div>
-
-          <div className="sm:col-span-4">
-            <CustomSelect
-              value={sortBy}
-              onChange={(val) => setSortBy(val as 'recent' | 'name' | 'cmc')}
-              prefix="Ordenar"
-              options={[
-                { value: 'recent', label: 'Mais recentes' },
-                { value: 'name', label: 'Nome (A–Z)' },
-                { value: 'cmc', label: 'Custo de Mana' },
-              ]}
-              className="w-full"
-            />
-          </div>
-        </div>
-
-        {/* Card Types (MTGA Icons) */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {MTGA_CARD_TYPES.map(({ id, label, Icon }) => {
-            const active = selectedTypes.includes(id);
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => toggleType(id)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors ${
-                  active
-                    ? 'bg-rose-500/20 border-rose-500/40 text-rose-200'
-                    : 'bg-zinc-900/70 border-white/[0.06] text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Colors + Commander Toggle */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-medium text-zinc-400">Cores:</span>
-            <div className="flex items-center gap-1.5">
-              {MANA_COLORS.map((c) => {
-                const isSelected = selectedColors.includes(c.id);
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => toggleColor(c.id)}
-                    className={`rounded-full p-0.5 transition-all ${
-                      isSelected
-                        ? 'ring-2 ring-rose-400 scale-110 opacity-100 shadow-md'
-                        : 'opacity-45 hover:opacity-90'
-                    }`}
-                    title={c.label}
-                  >
-                    <ManaIcon color={c.id} size="md" />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setCommandersOnly((prev) => !prev)}
-            className={`px-2.5 py-1 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors ${
-              commandersOnly
-                ? 'bg-accent-500/20 border-accent-500/40 text-accent-200'
-                : 'bg-zinc-900/70 border-white/[0.06] text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            <Crown className="w-3.5 h-3.5 text-accent-400" />
-            <span>Apenas Comandantes</span>
-          </button>
-        </div>
-
-        <div className="flex items-center justify-between text-[11px] text-zinc-500 pt-1 border-t border-white/[0.05]">
-          <span>
+      <FilterBar
+        search={<SearchField value={search} onChange={setSearch} placeholder="Buscar nas cartas favoritas..." />}
+        activeCount={activeFilterCount}
+        canClear={search.trim().length > 0}
+        onClear={() => {
+          setSearch('');
+          setSelectedTypes([]);
+          setSelectedColors([]);
+          setRarity('');
+          setCommandersOnly(false);
+          setSortBy('recent');
+        }}
+        summary={
+          <>
             <strong className="text-zinc-300">{filtered.length}</strong> carta
             {filtered.length === 1 ? '' : 's'} favorita{filtered.length === 1 ? '' : 's'}
-          </span>
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearch('');
-                setSelectedTypes([]);
-                setSelectedColors([]);
-                setRarity('');
-                setCommandersOnly(false);
-              }}
-              className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-rose-300 hover:text-rose-200 font-semibold flex items-center gap-1 transition-colors"
-            >
-              <RotateCcw className="w-3 h-3" />
-              <span>Resetar Filtros</span>
-            </button>
-          )}
+          </>
+        }
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <CustomSelect
+            multiple
+            value={rarity}
+            onChange={setRarity}
+            prefix="Raridade"
+            options={RARITY_OPTIONS}
+            className="w-full"
+            title="Raridade"
+          />
+          <CustomSelect
+            value={sortBy}
+            onChange={(val) => setSortBy(val as 'recent' | 'name' | 'cmc')}
+            prefix="Ordenar"
+            options={[
+              { value: 'recent', label: 'Mais recentes' },
+              { value: 'name', label: 'Nome (A–Z)' },
+              { value: 'cmc', label: 'Custo de mana' },
+            ]}
+            className="w-full"
+            title="Ordenar"
+          />
         </div>
-      </div>
+        <TypeFilter value={selectedTypes} onChange={setSelectedTypes} />
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <ColorFilter value={selectedColors} onChange={setSelectedColors} withMulti />
+          <FilterChip active={commandersOnly} onClick={() => setCommandersOnly((prev) => !prev)}>
+            <Crown className="w-3.5 h-3.5" />
+            Só comandantes
+          </FilterChip>
+        </div>
+      </FilterBar>
 
       {/* Results */}
       {favorites.length === 0 ? (
