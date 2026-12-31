@@ -8,7 +8,7 @@ import {
 } from '../services/matchHistoryStorage';
 import { ManaIcon } from './ManaSymbols';
 import { Check, Plus, Swords, Trash2, Trophy } from 'lucide-react';
-import { APP_LOCALE } from '../i18n/lang';
+import { APP_LOCALE, RESULT_LETTERS } from '../i18n/lang';
 
 interface DeckMatchHistoryPanelProps {
   deck: Deck;
@@ -106,7 +106,7 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
               {stats.winratePct !== null ? `${stats.winratePct}%` : '—'}
             </span>
             <span className="text-xs text-zinc-400">
-              ({stats.wins}V - {stats.losses}D{stats.draws > 0 ? ` - ${stats.draws}E` : ''})
+              ({stats.wins}{RESULT_LETTERS.win} - {stats.losses}{RESULT_LETTERS.loss}{stats.draws > 0 ? ` - ${stats.draws}${RESULT_LETTERS.draw}` : ''})
             </span>
           </div>
         </div>
@@ -184,7 +184,7 @@ export const DeckMatchHistoryPanel: React.FC<DeckMatchHistoryPanelProps> = ({ de
                       {st.winratePct}%
                     </div>
                     <div className="text-[11px] text-zinc-500">
-                      {st.wins}V-{st.losses}D
+                      {st.wins}{RESULT_LETTERS.win}-{st.losses}{RESULT_LETTERS.loss}
                     </div>
                   </div>
                 </div>

@@ -16,6 +16,10 @@ export const APP_LANG: AppLang = detect();
 /** Locale para números e datas (toLocaleString / toLocaleDateString). */
 export const APP_LOCALE = APP_LANG === 'pt' ? 'pt-BR' : 'en-US';
 
+/** Letras do placar: V/D/E em português, W/L/D em inglês. */
+export const RESULT_LETTERS =
+  APP_LANG === 'pt' ? { win: 'V', loss: 'D', draw: 'E' } : { win: 'W', loss: 'L', draw: 'D' };
+
 /** Troca o idioma e recarrega: a tradução é aplicada desde a primeira renderização. */
 export function setAppLang(lang: AppLang): void {
   try {

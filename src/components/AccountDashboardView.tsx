@@ -1,10 +1,11 @@
 import React from 'react';
 import type { Deck, PlayerCollection } from '../types';
-import { computeAccountDashboard } from '../services/accountDashboard';
+import { computeAccountDashboard, listOwnedCards } from '../services/accountDashboard';
+import { resolveCardImagesBatch, whenCardCacheReady } from '../services/scryfallImageCache';
 import { MtgaGemIcon, MtgaGoldIcon, MtgaRarityIcon } from './MtgaCurrencyIcons';
 import { ManaIcon } from './ManaSymbols';
 import { ArrowUpRight } from 'lucide-react';
-import { APP_LOCALE } from '../i18n/lang';
+import { APP_LOCALE, RESULT_LETTERS } from '../i18n/lang';
 
 interface AccountDashboardViewProps {
   collection: PlayerCollection | null;
@@ -41,10 +42,33 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
   onSelectDeck,
   onOpenSync,
 }) => {
+  // Cor e raridade dependem dos dados das cartas: busca aqui o que faltar, sem exigir abrir a Coleção.
+  const [cardDataTick, setCardDataTick] = React.useState(0);
+  React.useEffect(() => {
+    const owned = listOwnedCards(collection);
+    if (owned.length === 0) return;
+    let cancelled = false;
+    const refresh = () => {
+      if (!cancelled) setCardDataTick((t) => t + 1);
+    };
+    whenCardCacheReady()
+      .then(() => {
+        refresh();
+        return cancelled ? false : resolveCardImagesBatch(owned, refresh);
+      })
+      .catch(() => false)
+      .finally(refresh);
+    return () => {
+      cancelled = true;
+    };
+  }, [collection]);
+
   const summary = React.useMemo(
     () => computeAccountDashboard(collection, decks),
-    [collection, decks]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [collection, decks, cardDataTick]
   );
+  const catalogPending = summary.analyzedCardsCount < summary.ownedCardsCount;
 
   const colorOrder = ['W', 'U', 'B', 'R', 'G', 'C'] as const;
   const totalColorHits = Math.max(
@@ -169,7 +193,7 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
             </div>
             <div className="text-sm font-bold tabular-nums text-white">
               {summary.overallMatches.total > 0
-                ? `${summary.overallMatches.wins}V – ${summary.overallMatches.losses}D`
+                ? `${summary.overallMatches.wins}${RESULT_LETTERS.win} – ${summary.overallMatches.losses}${RESULT_LETTERS.loss}`
                 : 'Sem partidas'}
             </div>
             <div className="text-[11px] text-zinc-400">
@@ -180,7 +204,7 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
                 </span>
               )}
               {summary.overallMatches.source === 'season' && (
-                <span className="text-sky-300/90">Baseado no Rank da Temporada</span>
+                <span className="text-sky-300/90">Partidas ranqueadas da temporada</span>
               )}
               {summary.overallMatches.source === 'events' && (
                 <span className="text-sky-300/90">Baseado em Eventos ativos</span>
@@ -306,7 +330,8 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
               Coleção por Cor
             </h3>
             <span className="text-[11px] text-zinc-500 tabular-nums">
-              {summary.analyzedCardsCount.toLocaleString(APP_LOCALE)} cartas catalogadas
+              {summary.analyzedCardsCount.toLocaleString(APP_LOCALE)}
+              {catalogPending && <> de {summary.ownedCardsCount.toLocaleString(APP_LOCALE)}</>} cartas catalogadas
             </span>
           </div>
 
@@ -413,7 +438,7 @@ export const AccountDashboardView: React.FC<AccountDashboardViewProps> = ({
                     <div className="min-w-0">
                       <div className="truncate text-xs font-bold text-white">{entry.deck.name}</div>
                       <div className="text-[11px] text-zinc-400">
-                        {entry.deck.format.toUpperCase()} • {entry.wins}V–{entry.losses}D
+                        {entry.deck.format.toUpperCase()} • {entry.wins}{RESULT_LETTERS.win}–{entry.losses}{RESULT_LETTERS.loss}
                       </div>
                     </div>
                   </div>

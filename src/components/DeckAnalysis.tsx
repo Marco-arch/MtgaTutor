@@ -17,7 +17,7 @@ import { auditDeckLegality } from '../services/legalityAuditor';
 import { appendDeckChangelog, getDeckNotes, saveDeckNotesText, type DeckNotesRecord } from '../services/deckNotesStorage';
 import { MtgaRarityIcon } from './MtgaCurrencyIcons';
 import { CheckCircle2, AlertCircle, Sparkles, Package, Zap, Loader2, Plus, ShieldCheck, TrendingUp, Droplets, Swords, GitCompare, Cpu, Dice6, StickyNote } from 'lucide-react';
-import { APP_LOCALE } from '../i18n/lang';
+import { APP_LOCALE, RESULT_LETTERS } from '../i18n/lang';
 
 interface DeckAnalysisProps {
   deck: Deck;
@@ -570,8 +570,11 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
 
           <div className="p-4 rounded-2xl bg-surface border border-white/[0.06] space-y-3">
             <h3 className="text-xs font-bold text-white uppercase tracking-wider">
-              Probabilidade Hipergeométrica por Cor (Karsten Math)
+              Chance de Ter a Cor na Curva (Karsten)
             </h3>
+            <p className="text-[11px] text-zinc-400">
+              Supõe que os terrenos vieram e mede só as cores. A quantidade de terrenos é avaliada acima.
+            </p>
             <div className="space-y-2">
               {manaReport.colors.map((c) => {
                 const badge = COLOR_NAMES[c.color];
@@ -664,7 +667,7 @@ export const DeckAnalysis: React.FC<DeckAnalysisProps> = ({
                 <strong className="text-rose-300">Alerta do seu Histórico (Player.log):</strong>{' '}
                 Você tem <strong>{matchupGuide.weakestRealMatchup.winratePct}%</strong> de winrate contra{' '}
                 <strong>{matchupGuide.weakestRealMatchup.colorIdentity || 'Oponentes'}</strong>{' '}
-                ({matchupGuide.weakestRealMatchup.wins}V–{matchupGuide.weakestRealMatchup.losses}D).
+                ({matchupGuide.weakestRealMatchup.wins}{RESULT_LETTERS.win}–{matchupGuide.weakestRealMatchup.losses}{RESULT_LETTERS.loss}).
               </div>
             </div>
           )}

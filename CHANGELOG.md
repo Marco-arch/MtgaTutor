@@ -1,5 +1,13 @@
 # Changelog
 
+## 9.62 — 2026-12-31
+
+### Fixed
+- **Mana Base**: color odds now follow Frank Karsten's method (they assume you drew your lands and measure only the colors), so the percentages and the ideal number of sources are realistic. Cards are rated only after every land is counted, which removes the false 0% results. Hybrid and Phyrexian costs, X spells, and lands that fetch any basic are now handled correctly.
+- **Account Dashboard winrate**: uses the same ranked season record as My Decks instead of a handful of individually logged matches.
+- **Account Dashboard colors and rarities**: missing card data is now loaded by the dashboard itself, with progress shown, instead of only after opening the Collection.
+- Win and loss letters now follow the app language (W/L in English, V/D in Portuguese).
+
 ## 9.61 — 2026-12-31
 
 ### Improved

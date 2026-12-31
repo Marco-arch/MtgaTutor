@@ -115,6 +115,14 @@ async function hydrateFromIdb() {
   }
 }
 
+let idbHydration: Promise<void> = Promise.resolve();
+
+/** Resolve quando o cache gravado no aparelho já está na memória (evita rebaixar tudo na abertura). */
+export function whenCardCacheReady(): Promise<void> {
+  ensureLoaded();
+  return idbHydration;
+}
+
 function ensureLoaded() {
   if (cacheLoaded) return;
   cacheLoaded = true;
@@ -149,7 +157,7 @@ function ensureLoaded() {
     // ignore
   }
   if (migrated) schedulePersist();
-  void hydrateFromIdb();
+  idbHydration = hydrateFromIdb();
 
   try {
     const rawPrintings = localStorage.getItem(ARENA_PRINTINGS_KEY);

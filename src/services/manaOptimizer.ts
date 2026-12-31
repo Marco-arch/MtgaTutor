@@ -60,6 +60,35 @@ export function hypergeomAtLeast(N: number, K: number, n: number, k: number): nu
   return Math.min(1, Math.max(0, prob));
 }
 
+/**
+ * Chance de ter `pips` fontes da cor no turno `turn`, no critério de Frank Karsten: supõe que os
+ * terrenos já vieram (ao menos um por turno) e mede só se as CORES estão certas. A falta de
+ * terrenos é avaliada à parte, pela quantidade total recomendada.
+ */
+export function castOnCurveProbability(
+  totalCards: number,
+  totalLands: number,
+  colorSources: number,
+  turn: number,
+  pips: number
+): number {
+  if (pips <= 0) return 1;
+  const seen = 6 + turn; // no play: 7 da mão + 1 por turno a partir do 2º
+  const k = Math.min(Math.floor(colorSources), totalLands);
+  const maxLands = Math.min(seen, totalLands);
+  const minLands = Math.max(turn, pips);
+  const denom = comb(totalCards, seen);
+  if (denom === 0 || maxLands < minLands) return 0;
+  let enoughLands = 0;
+  let castable = 0;
+  for (let lands = minLands; lands <= maxLands; lands++) {
+    const p = (comb(totalLands, lands) * comb(totalCards - totalLands, seen - lands)) / denom;
+    enoughLands += p;
+    castable += p * hypergeomAtLeast(totalLands, k, lands, pips);
+  }
+  return enoughLands > 0 ? Math.min(1, castable / enoughLands) : 0;
+}
+
 function isAlwaysOrMostlyTappedLand(card: Card): boolean {
   const txt = `${card.oracle_text || ''} ${(card.card_faces || []).map((f) => f.oracle_text || '').join(' ')}`.toLowerCase();
   if (!txt.includes('enters') || !txt.includes('tapped')) return false;
@@ -78,6 +107,30 @@ function countPipsInManaCost(manaCost: string): Record<ManaColor, number> {
     }
   }
   return counts;
+}
+
+/**
+ * Símbolos que exigem mesmo a cor. Híbrido (W/B) só exige quando o deck faz apenas uma das duas;
+ * {2/W} e phyrexiano podem ser pagos de outro jeito.
+ */
+function countStrictPips(manaCost: string, deckColors: Set<string>): Record<ManaColor, number> {
+  const counts: Record<ManaColor, number> = { W: 0, U: 0, B: 0, R: 0, G: 0 };
+  for (const raw of manaCost.match(/\{([^}]+)\}/g) || []) {
+    const parts = raw.replace(/[{}]/g, '').toUpperCase().split('/');
+    if (!parts.every((p) => p in counts)) continue;
+    const usable = parts.filter((p) => deckColors.has(p));
+    if (parts.length === 1) counts[parts[0] as ManaColor] += 1;
+    else if (usable.length === 1) counts[usable[0] as ManaColor] += 1;
+  }
+  return counts;
+}
+
+/** Cores que um terreno fornece ao deck, incluindo os que buscam qualquer terreno básico. */
+function landSources(card: Card, deckColors: Set<string>): string[] {
+  // Carta ainda sem texto (deck sincronizado, sem rede): a identidade de cor é a melhor pista.
+  const produced = getLandProducedColors(card, card.oracle_text ? [] : card.color_identity || []);
+  if (produced.length > 0) return produced;
+  return /search your library for (a|up to \w+) basic land/i.test(card.oracle_text || '') ? [...deckColors] : [];
 }
 
 /**
@@ -102,6 +155,12 @@ export function analyzeManaBase(deck: Deck): ManaOptimizationReport {
     G: null,
   };
 
+  const deckColors = new Set<string>(
+    deck.commander?.color_identity?.length
+      ? deck.commander.color_identity.map((c) => c.toUpperCase())
+      : active.flatMap((e) => (e.card.color_identity || []).map((c) => c.toUpperCase()))
+  );
+
   for (const entry of active) {
     const card = entry.card;
     const frontType = (card.type_line || '').split('//')[0].toLowerCase();
@@ -112,8 +171,7 @@ export function analyzeManaBase(deck: Deck): ManaOptimizationReport {
       if (isAlwaysOrMostlyTappedLand(card)) {
         tappedLands += entry.count;
       }
-      const produced = getLandProducedColors(card);
-      for (const col of produced) {
+      for (const col of landSources(card, deckColors)) {
         if (col in sources) {
           sources[col as ManaColor] += entry.count;
         }
@@ -133,42 +191,26 @@ export function analyzeManaBase(deck: Deck): ManaOptimizationReport {
       }
 
       const pips = countPipsInManaCost((card.mana_cost || '').split('//')[0]);
-      const turnTarget = Math.max(1, Math.min(6, Math.round(card.cmc || 1)));
-      const cardsSeen = 6 + turnTarget; // On the play
-
       for (const col of ['W', 'U', 'B', 'R', 'G'] as ManaColor[]) {
-        const needed = pips[col];
-        if (needed <= 0) continue;
-        totalPips[col] += needed * entry.count;
-        const prob = hypergeomAtLeast(totalCards, Math.floor(sources[col]), cardsSeen, needed);
-        const cur = strictest[col];
-        // Pick the card with the lowest hit probability (hardest to cast on curve)
-        if (!cur || prob * 100 < cur.probabilityPct) {
-          strictest[col] = {
-            cardName: card.name,
-            cmc: card.cmc || turnTarget,
-            pipsNeeded: needed,
-            turnTarget,
-            probabilityPct: Math.round(prob * 100),
-          };
-        }
+        totalPips[col] += pips[col] * entry.count;
       }
     }
   }
 
-  // Recompute strictest probabilities after all sources are summed!
+  // Só depois de somar todas as fontes: qual carta de cada cor é a mais difícil de conjurar na curva.
   for (const entry of active) {
     const card = entry.card;
     const frontType = (card.type_line || '').split('//')[0].toLowerCase();
     if (frontType.includes('land')) continue;
-    const pips = countPipsInManaCost((card.mana_cost || '').split('//')[0]);
-    const turnTarget = Math.max(1, Math.min(6, Math.round(card.cmc || 1)));
-    const cardsSeen = 6 + turnTarget;
+    const pips = countStrictPips((card.mana_cost || '').split('//')[0], deckColors);
+    // Custo com X: conta X = 1, ninguém conjura com X = 0 na curva.
+    const xCount = (card.mana_cost || '').split('//')[0].match(/\{X\}/gi)?.length || 0;
+    const turnTarget = Math.max(1, Math.min(6, Math.round(card.cmc || 1) + xCount));
     for (const col of ['W', 'U', 'B', 'R', 'G'] as ManaColor[]) {
       const needed = pips[col];
       if (needed <= 0) continue;
       const probPct = Math.round(
-        hypergeomAtLeast(totalCards, Math.floor(sources[col]), cardsSeen, needed) * 100
+        castOnCurveProbability(totalCards, totalLands, sources[col], turnTarget, needed) * 100
       );
       const cur = strictest[col];
       if (!cur || probPct < cur.probabilityPct) {
@@ -184,7 +226,7 @@ export function analyzeManaBase(deck: Deck): ManaOptimizationReport {
   }
 
   const colors: ColorManaReport[] = (['W', 'U', 'B', 'R', 'G'] as ManaColor[])
-    .filter((col) => totalPips[col] > 0 || sources[col] >= 1)
+    .filter((col) => totalPips[col] > 0)
     .map((col) => {
       const req = strictest[col];
       let recSources = Math.ceil(totalLands * 0.45);
@@ -192,8 +234,8 @@ export function analyzeManaBase(deck: Deck): ManaOptimizationReport {
         // Estimate sources needed for ~90% on-curve probability
         let testK = 1;
         while (
-          testK < totalCards &&
-          hypergeomAtLeast(totalCards, testK, 6 + req.turnTarget, req.pipsNeeded) < 0.9
+          testK < totalLands &&
+          castOnCurveProbability(totalCards, totalLands, testK, req.turnTarget, req.pipsNeeded) < 0.9
         ) {
           testK++;
         }

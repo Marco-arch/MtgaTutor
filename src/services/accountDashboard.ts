@@ -1,5 +1,5 @@
 import type { Deck, PlayerCollection, SeasonRankSummary } from '../types';
-import { getDeckMatchStats, loadMatchHistoryStore } from './matchHistoryStorage';
+import { getDeckMatchStats, getSeasonConstructedWinrate, loadMatchHistoryStore } from './matchHistoryStorage';
 import { getCachedCardMeta } from './scryfallImageCache';
 
 export interface DeckRankEntry {
@@ -15,6 +15,8 @@ export interface AccountDashboardSummary {
   totalCopies: number;
   decksCount: number;
   analyzedCardsCount: number;
+  /** Total de cartas a catalogar (as sem dados ainda estão sendo buscadas). */
+  ownedCardsCount: number;
   seasonRank: SeasonRankSummary | null;
   overallMatches: {
     wins: number;
@@ -31,6 +33,32 @@ export interface AccountDashboardSummary {
   rarityDistribution: Record<'mythic' | 'rare' | 'uncommon' | 'common', number>;
   colorDistribution: Record<'W' | 'U' | 'B' | 'R' | 'G' | 'C', number>;
   deckColorCounts: Record<'W' | 'U' | 'B' | 'R' | 'G', number>;
+}
+
+/** Cartas possuídas, uma entrada por impressão (mesma contagem da tela Coleção). */
+export function listOwnedCards(collection: PlayerCollection | null): { name: string; grpId?: string }[] {
+  if (!collection) return [];
+  let arenaNameMap: Record<string, string> = {};
+  try {
+    const raw = localStorage.getItem('mtgatutor_arena_id_names_v1');
+    if (raw) arenaNameMap = JSON.parse(raw);
+  } catch { /* ignore */ }
+
+  const front = (name: string) => name.toLowerCase().split(' // ')[0].trim();
+  const seen = new Set<string>();
+  const list: { name: string; grpId?: string }[] = [];
+  for (const [grpId, qty] of Object.entries(collection.cards || {})) {
+    const name = arenaNameMap[grpId];
+    if (qty <= 0 || !name) continue;
+    seen.add(front(name));
+    list.push({ name, grpId });
+  }
+  for (const [name, qty] of Object.entries(collection.cardNames || {})) {
+    if (qty <= 0 || seen.has(front(name))) continue;
+    seen.add(front(name));
+    list.push({ name });
+  }
+  return list;
 }
 
 /**
@@ -64,14 +92,22 @@ export function computeAccountDashboard(
   let source: AccountDashboardSummary['overallMatches']['source'] =
     wins + losses > 0 ? 'matches' : 'none';
 
-  // Fallback to Season Rank match totals from Player.log if per-match log is empty
-  if (wins + losses === 0 && store.seasonRank) {
-    const sr = store.seasonRank;
-    const sWins = (sr.constructedMatchesWon || 0) + (sr.limitedMatchesWon || 0);
-    const sLosses = (sr.constructedMatchesLost || 0) + (sr.limitedMatchesLost || 0);
-    if (sWins + sLosses > 0) {
-      wins = sWins;
-      losses = sLosses;
+  // O total da temporada (Player.log) vale mais que poucas partidas registradas uma a uma.
+  // Mesma conta de Meus Decks: só Construído; Limited entra apenas se não houver Construído.
+  let winratePct: number | null = null;
+  const sr = store.seasonRank;
+  const constructed = getSeasonConstructedWinrate(sr);
+  if (sr && constructed && constructed.total > wins + losses) {
+    wins = sr.constructedMatchesWon || 0;
+    losses = sr.constructedMatchesLost || 0;
+    winratePct = constructed.winratePct;
+    source = 'season';
+  } else if (sr && wins + losses === 0) {
+    const lWins = sr.limitedMatchesWon || 0;
+    const lLosses = sr.limitedMatchesLost || 0;
+    if (lWins + lLosses > 0) {
+      wins = lWins;
+      losses = lLosses;
       source = 'season';
     }
   }
@@ -92,6 +128,7 @@ export function computeAccountDashboard(
   }
 
   const totalMatches = wins + losses;
+  if (winratePct === null && totalMatches > 0) winratePct = Math.round((wins / totalMatches) * 1000) / 10;
   const deckRankings: DeckRankEntry[] = decks
     .map((deck) => {
       const st = getDeckMatchStats(deck, store);
@@ -115,50 +152,18 @@ export function computeAccountDashboard(
   const colorDistribution = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
   let analyzedCardsCount = 0;
 
-  if (collection) {
-    let arenaNameMap: Record<string, string> = {};
-    try {
-      const raw = localStorage.getItem('mtgatutor_arena_id_names_v1');
-      if (raw) arenaNameMap = JSON.parse(raw);
-    } catch { /* ignore */ }
-
-    const seen = new Set<string>();
-    const tallyMeta = (meta: { rarity?: string; color_identity?: string[]; colors?: string[] }) => {
-      analyzedCardsCount++;
-      const rar = (meta.rarity || 'common') as keyof typeof rarityDistribution;
-      if (rarityDistribution[rar] !== undefined) rarityDistribution[rar]++;
-      const ci = meta.color_identity || meta.colors || [];
-      if (ci.length === 0) colorDistribution.C++;
-      else {
-        for (const c of ci) {
-          const k = c.toUpperCase() as keyof typeof colorDistribution;
-          if (colorDistribution[k] !== undefined) colorDistribution[k]++;
-        }
-      }
-    };
-
-    for (const [grpId, qty] of Object.entries(collection.cards || {})) {
-      if (qty <= 0) continue;
-      const name = arenaNameMap[grpId] || '';
-      const meta = getCachedCardMeta(name, grpId, true);
-      if (!meta) continue;
-      if (name) {
-        seen.add(name.toLowerCase());
-        seen.add(name.toLowerCase().split(' // ')[0].trim());
-      }
-      tallyMeta(meta);
-    }
-
-    for (const [name, qty] of Object.entries(collection.cardNames || {})) {
-      if (qty <= 0) continue;
-      const lower = name.toLowerCase().trim();
-      const front = lower.split(' // ')[0].trim();
-      if (seen.has(lower) || seen.has(front)) continue;
-      const meta = getCachedCardMeta(name);
-      if (!meta) continue;
-      seen.add(lower);
-      seen.add(front);
-      tallyMeta(meta);
+  const ownedCards = listOwnedCards(collection);
+  for (const { name, grpId } of ownedCards) {
+    const meta = getCachedCardMeta(name, grpId);
+    if (!meta) continue;
+    analyzedCardsCount++;
+    const rar = (meta.rarity || 'common') as keyof typeof rarityDistribution;
+    if (rarityDistribution[rar] !== undefined) rarityDistribution[rar]++;
+    const ci = meta.color_identity || meta.colors || [];
+    if (ci.length === 0) colorDistribution.C++;
+    for (const c of ci) {
+      const k = c.toUpperCase() as keyof typeof colorDistribution;
+      if (colorDistribution[k] !== undefined) colorDistribution[k]++;
     }
   }
 
@@ -184,12 +189,13 @@ export function computeAccountDashboard(
     totalCopies: collection?.totalCards || 0,
     decksCount: decks.length,
     analyzedCardsCount,
+    ownedCardsCount: ownedCards.length,
     seasonRank: store.seasonRank,
     overallMatches: {
       wins,
       losses,
       total: totalMatches,
-      winratePct: totalMatches > 0 ? Math.round((wins / totalMatches) * 100) : null,
+      winratePct,
       onPlayPct: playTotal > 0 ? Math.round((playWins / playTotal) * 100) : null,
       onDrawPct: drawTotal > 0 ? Math.round((drawWins / drawTotal) * 100) : null,
       source,

@@ -8,7 +8,7 @@ import { getDeckMatchStats } from '../services/matchHistoryStorage';
 import { Check, Trophy } from 'lucide-react';
 import { CardImage } from './CardImage';
 import { MtgaRarityIcon } from './MtgaCurrencyIcons';
-import { APP_LOCALE } from '../i18n/lang';
+import { APP_LOCALE, RESULT_LETTERS } from '../i18n/lang';
 
 export type MyDecksViewMode = 'list' | 'compact' | 'cards';
 
@@ -304,7 +304,7 @@ export const DeckCardItem: React.FC<DeckCardItemProps> = ({
               >
                 <Trophy className="w-3 h-3" />
                 <span>
-                  {matchStats.winratePct}% ({matchStats.wins}V-{matchStats.losses}D)
+                  {matchStats.winratePct}% ({matchStats.wins}{RESULT_LETTERS.win}-{matchStats.losses}{RESULT_LETTERS.loss})
                 </span>
               </span>
             )}

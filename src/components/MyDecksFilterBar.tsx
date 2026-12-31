@@ -1,3 +1,4 @@
+import { RESULT_LETTERS } from '../i18n/lang';
 import React from 'react';
 import { Trophy, List, LayoutGrid, CreditCard } from 'lucide-react';
 import type { MatchHistoryStoreData, MTGAFormat } from '../types';
@@ -63,9 +64,9 @@ export const MyDecksFilterBar: React.FC<MyDecksFilterBarProps> = ({
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <span className="text-zinc-200 font-semibold">
               Construído:{' '}
-              <span className="text-emerald-400">{seasonRank.constructedMatchesWon}V</span> -{' '}
-              <span className="text-rose-400">{seasonRank.constructedMatchesLost}D</span>
-              {seasonRank.constructedMatchesDrawn > 0 ? ` - ${seasonRank.constructedMatchesDrawn}E` : ''}
+              <span className="text-emerald-400">{seasonRank.constructedMatchesWon}{RESULT_LETTERS.win}</span> -{' '}
+              <span className="text-rose-400">{seasonRank.constructedMatchesLost}{RESULT_LETTERS.loss}</span>
+              {seasonRank.constructedMatchesDrawn > 0 ? ` - ${seasonRank.constructedMatchesDrawn}${RESULT_LETTERS.draw}` : ''}
               {seasonWr && (
                 <span className="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold text-[11px]">
                   {seasonWr.winratePct}% WR
@@ -74,7 +75,7 @@ export const MyDecksFilterBar: React.FC<MyDecksFilterBarProps> = ({
             </span>
             {(seasonRank.limitedMatchesWon > 0 || seasonRank.limitedMatchesLost > 0) && (
               <span className="text-zinc-400 text-[11px]">
-                Limited: {seasonRank.limitedMatchesWon}V - {seasonRank.limitedMatchesLost}D
+                Limited: {seasonRank.limitedMatchesWon}{RESULT_LETTERS.win} - {seasonRank.limitedMatchesLost}{RESULT_LETTERS.loss}
               </span>
             )}
           </div>
