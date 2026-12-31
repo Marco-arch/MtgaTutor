@@ -1,5 +1,7 @@
 import { scryfallJson } from './scryfallClient';
 import { getOfflineApiCache, setOfflineApiCache } from './offlineDb';
+import { LORE_QUOTE_REFS, type LoreQuoteRef } from '../data/loreQuotes';
+import { APP_LANG } from '../i18n/lang';
 import { LORE_ERAS, LORE_PLANES, LORE_PLANESWALKERS, type LoreEra, type LorePlane, type LorePlaneswalker } from '../data/loreData';
 
 const SCRYFALL = 'https://api.scryfall.com';
@@ -478,4 +480,44 @@ export async function findWikiLore(card: LoreCard, planeId?: string): Promise<Wi
     }
   }
   return null;
+}
+
+export interface CharacterQuote {
+  text: string;
+  /** Nome da carta no idioma do texto. */
+  cardName: string;
+  ref: LoreQuoteRef;
+}
+
+/** Separa a fala da assinatura ("—Jace Beleren") e das aspas do texto de ambientação. */
+function parseSignedFlavor(flavor: string): string {
+  const lines = flavor.trim().split('\n');
+  if (lines.length > 1 && /^\s*[—–-]/.test(lines[lines.length - 1])) lines.pop();
+  return lines
+    .join(' ')
+    // Algumas impressões trazem a assinatura na mesma linha, logo depois das aspas.
+    .replace(/(["”»])\s*[—–-][^"“”«»]*$/, '$1')
+    .replace(/^[\s"“”«]+|[\s"“”»]+$/g, '');
+}
+
+/** Citação real do personagem, lida do texto de ambientação da carta. Sem carta ou sem rede: null. */
+export async function fetchCharacterQuote(characterId: string): Promise<CharacterQuote | null> {
+  const ref = LORE_QUOTE_REFS[characterId];
+  if (!ref) return null;
+  const lang = APP_LANG === 'pt' && !ref.enOnly ? 'pt' : 'en';
+  const key = `lore_quote_${ref.set}_${ref.number}_${lang}`;
+  const cached = await getOfflineApiCache<CharacterQuote>(key).catch(() => null);
+  if (cached?.text) return cached;
+
+  const url = `${SCRYFALL}/cards/${ref.set}/${ref.number}`;
+  const load = (u: string) => scryfallJson<LoreCard & { printed_name?: string }>(u);
+  try {
+    const card = lang === 'pt' ? await load(`${url}/pt`).catch(() => load(url)) : await load(url);
+    if (!card.flavor_text) return null;
+    const quote = { text: parseSignedFlavor(card.flavor_text), cardName: card.printed_name || card.name, ref };
+    void setOfflineApiCache(key, quote).catch(() => undefined);
+    return quote;
+  } catch {
+    return null;
+  }
 }

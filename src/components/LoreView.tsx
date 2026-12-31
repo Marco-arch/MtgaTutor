@@ -38,6 +38,7 @@ import {
 } from 'lucide-react';
 import { scryfallFetch } from '../services/scryfallClient';
 import { CardLoreView } from './CardLoreView';
+import { LoreCharacterQuote } from './LoreCharacterQuote';
 
 const VERIFICATION_LABEL: Record<LoreVerification, string> = {
   verificado: 'Verificado em fontes',
@@ -1073,11 +1074,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                       </div>
                     )}
 
-                    {spotlightPw.quote && (
-                      <p className="text-xs italic text-zinc-300 border-l-2 border-accent-400/60 pl-3">
-                        “{spotlightPw.quote}”
-                      </p>
-                    )}
+                    <LoreCharacterQuote characterId={spotlightPw.id} />
 
                     <div className="pt-1 flex flex-wrap items-center gap-2.5">
                       <button
@@ -1443,18 +1440,7 @@ export const LoreView: React.FC<LoreViewProps> = ({
                       </div>
                     )}
 
-                    {selectedPw.quote && (
-                      <blockquote className="border-l-2 border-accent-400/70 pl-3.5 py-0.5">
-                        <p className="text-xs sm:text-sm italic text-accent-100/95">
-                          “{selectedPw.quote}”
-                        </p>
-                        {selectedPw.quoteSource && (
-                          <footer className="text-[11px] text-zinc-400 mt-0.5 not-italic">
-                            — {selectedPw.quoteSource}
-                          </footer>
-                        )}
-                      </blockquote>
-                    )}
+                    <LoreCharacterQuote characterId={selectedPw.id} />
                   </div>
                 </div>
               </div>

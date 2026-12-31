@@ -73,8 +73,6 @@ export interface LorePlaneswalker {
     | 'Desconhecido';
   personality?: string;
   currentDilemma?: string;
-  quote?: string;
-  quoteSource?: string;
   bio: string;
   deeds: LoreDeed[];
   allies: LoreRelation[];
@@ -94,7 +92,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     title: 'Criação do Multiverso, Guerra dos Dragões Anciãos & Império Thran',
     periodLabel: 'Era Primordial (~ -20.000 – -5.000 AR)',
     epigraph: 'A carne é fraca, passageira e cheia de dor. Apenas a perfeição do metal é eterna.',
-    epigraphAuthor: 'Yawgmoth, Pai das Máquinas',
+    epigraphAuthor: 'Epígrafe do app, na voz de Yawgmoth (não oficial)',
     summary:
       'Das Eternidades Cegas nascem os primeiros planos e o Ur-Dragão, cujas asas geram os Dragões Anciãos em Dominária. Milênios depois, o avançado Império Thran floresce até que o médico Yawgmoth descobre Phyrexia e provoca o colapso da civilização.',
     storyChronicle: [
@@ -125,7 +123,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     title: 'A Guerra dos Irmãos (Urza vs. Mishra)',
     periodLabel: '0 – 64 AR',
     epigraph: 'Dois irmãos dividiram uma pedra ao meio — e o mundo inteiro pagou o preço de sua ambição.',
-    epigraphAuthor: 'Crônicas de Terisiare',
+    epigraphAuthor: 'Epígrafe do app (não oficial)',
     summary:
       'Os irmãos artífices Urza e Mishra encontram as metades da pedra Thran em Koilos. A ambição os separa em uma guerra continental de máquinas que destrói Argoth, desperta a centelha de Urza e mergulha Dominária na Era Glacial.',
     storyChronicle: [
@@ -156,7 +154,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     title: 'Impérios Caídos (Fallen Empires) & Terras Natais (Homelands)',
     periodLabel: 'Era Clássica (~200 – 450 AR)',
     epigraph: 'Quando o céu esfriou e as colheitas morreram, os impérios descobriram que seus próprios servos eram sua ruína.',
-    epigraphAuthor: 'Lamentos de Sarpadia',
+    epigraphAuthor: 'Epígrafe do app (não oficial)',
     summary:
       'Enquanto Dominária esfria após o Sylex, o continente de Sarpadia entra em colapso ecológico e social. Paralelamente, no plano isolado de Ulgrotha, o vampiro Barão Sengir domina terras sombrias enquanto a Igreja de Serra e os anões de Ironroot resistem.',
     storyChronicle: [
@@ -185,7 +183,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     title: 'A Era Glacial, Alianças, Coldsnap & Academia Tolariana',
     periodLabel: '450 – 3300 AR',
     epigraph: 'O tempo não é um rio manso; quando quebrado, ele afoga até os próprios deuses.',
-    epigraphAuthor: 'Barrin de Tolaria',
+    epigraphAuthor: 'Epígrafe do app, na voz de Barrin (não oficial)',
     summary:
       'A explosão do Sylex mergulha Dominária em milênios de inverno e isola o plano com a Fragmentação dos Doze Mundos. Freyalise encerra o gelo, Jodah e Heidar enfrentam o degelo (Coldsnap), e Urza funda a Academia Tolariana, criando Karn e treinando Teferi.',
     storyChronicle: [
@@ -218,7 +216,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     title: 'Saga do Bons Ventos, Rath & Invasão Phyrexiana',
     periodLabel: '4204 – 4205 AR',
     epigraph: 'Não lutamos porque esperamos vencer. Lutamos porque este mundo ainda merece existir.',
-    epigraphAuthor: 'Gerrard Capashen, a bordo do Bons Ventos',
+    epigraphAuthor: 'Epígrafe do app, na voz de Gerrard Capashen (não oficial)',
     summary:
       'Yawgmoth constrói o plano artificial de Rath para sobrepor Dominária e lançar a invasão total. Urza reúne os Nove Titãs e a tripulação do navio Bons Ventos (Weatherlight) para ativar a Arma do Legado.',
     storyChronicle: [
@@ -250,7 +248,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     title: 'Odisseia, Investida, Mirrodin Original & Kamigawa Antiga',
     periodLabel: '4305 – 4400 AR',
     epigraph: 'Todo mundo perfeito esconde uma rachadura. Em Mirrodin, a rachadura brilhava em óleo negro.',
-    epigraphAuthor: 'Crônicas de Argentum',
+    epigraphAuthor: 'Epígrafe do app (não oficial)',
     summary:
       'Em Dominária, a esfera Mirari desencadeia guerras que culminam em Karona. Paralelamente, Karn cria o plano metálico de Argentum, sem saber que uma gota de óleo phyrexiano corromperá Memnarch e transformará o mundo em Mirrodin.',
     storyChronicle: [
@@ -280,7 +278,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     title: 'Ravnica Original & A Grande Aurora de Lorwyn',
     periodLabel: '4450 – 4500 AR',
     epigraph: 'Em Ravnica, a lei é escrita em pedra; em Lorwyn, a memória é apagada a cada aurora.',
-    epigraphAuthor: 'Agrus Kos, Inspetor Boros',
+    epigraphAuthor: 'Epígrafe do app, na voz de Agrus Kos (não oficial)',
     summary:
       'Em Ravnica, o antigo Pacto das Guildas que manteve a paz por dez mil anos é quebrado. Em Lorwyn, a rainha feérica Oona manipula a Grande Aurora para alternar o plano entre o dia eterno (Lorwyn) e a noite sombria (Shadowmoor).',
     storyChronicle: [
@@ -309,7 +307,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     title: 'Espiral Temporal & A Emenda (The Mending)',
     periodLabel: '4500 AR',
     epigraph: 'Antes éramos deuses. Hoje sangramos como mortais — e pela primeira vez, entendemos o peso do mundo.',
-    epigraphAuthor: 'Teferi Akosa',
+    epigraphAuthor: 'Epígrafe do app, na voz de Teferi Akosa (não oficial)',
     summary:
       'Fendas temporais abertas por séculos de guerras ameaçam destruir todo o Multiverso. Planeswalkers antigos sacrificam seus poderes para selar as fendas, alterando para sempre a natureza da centelha.',
     storyChronicle: [
@@ -339,7 +337,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     title: 'Confluência de Alara & Despertar dos Eldrazi em Zendikar',
     periodLabel: '4555 – 4557 AR',
     epigraph: 'Eles não são demônios nem deuses. São a fome pura entre os mundos.',
-    epigraphAuthor: 'Ugin, o Dragão Espírito',
+    epigraphAuthor: 'Epígrafe do app, na voz de Ugin (não oficial)',
     summary:
       'Nicol Bolas força a fusão dos cinco estilhaços de Alara para absorver seu mana, sendo impedido por Ajani. Pouco depois, Bolas manipula Chandra, Jace e Sarkhan para libertar os titãs Eldrazi em Zendikar.',
     storyChronicle: [
@@ -369,7 +367,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     title: 'Cicatrizes de Mirrodin & Ascensão de Nova Phyrexia',
     periodLabel: '4558 AR',
     epigraph: 'O metal de Mirrodin não resistiu ao próprio sangue; o que era refúgio tornou-se catedral do horror.',
-    epigraphAuthor: 'Koth do Martelo',
+    epigraphAuthor: 'Epígrafe do app, na voz de Koth (não oficial)',
     summary:
       'O óleo phyrexiano toma conta do núcleo de Mirrodin, dando origem aos cinco Pretores liderados por Elesh Norn. Venser sacrifica sua centelha para curar Karn, mas o plano cai e torna-se Nova Phyrexia.',
     storyChronicle: [
@@ -398,7 +396,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     title: 'Innistrad, Labirinto Implícito de Ravnica & Theros',
     periodLabel: '4558 – 4559 AR',
     epigraph: 'Deuses nascem da fé e anjos caem em desespero, mas é o peso da escolha que define os mortais.',
-    epigraphAuthor: 'Elspeth Tirel',
+    epigraphAuthor: 'Epígrafe do app, na voz de Elspeth Tirel (não oficial)',
     summary:
       'Liliana conquista o Véu Metálico em Innistrad e amaldiçoa Garruk; Jace torna-se o Pacto das Guildas Vivo em Ravnica; Elspeth derrota Xenagos em Theros, mas é traída e morta por Heliod.',
     storyChronicle: [
@@ -428,7 +426,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     title: 'Khans de Tarkir & A Formação da Sentinela (Gatewatch)',
     periodLabel: '4560 AR',
     epigraph: 'Se jamais desistirmos de lutar juntos, nenhum mundo precisará cair sozinho.',
-    epigraphAuthor: 'Gideon Jura, no Juramento da Sentinela',
+    epigraphAuthor: 'Epígrafe do app, na voz de Gideon Jura (não oficial)',
     summary:
       'Sarkhan Vol altera o passado de Tarkir para salvar Ugin da morte causada por Bolas. Em Zendikar, Gideon, Jace, Chandra e Nissa derrotam Ulamog e Kozilek e fundam a Sentinela.',
     storyChronicle: [
@@ -457,7 +455,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     title: 'Sombras em Innistrad, Kaladesh & Amonkhet',
     periodLabel: '4560 AR',
     epigraph: 'Vocês achavam que eram heróis. Eu apenas deixei que acreditassem nisso até a hora exata.',
-    epigraphAuthor: 'Nicol Bolas, em Amonkhet',
+    epigraphAuthor: 'Epígrafe do app, na voz de Nicol Bolas (não oficial)',
     summary:
       'Nahiri atrai Emrakul para Innistrad para se vingar de Sorin; em Kaladesh, a Sentinela descobre a Ponte Planar; em Amonkhet, Nicol Bolas derrota a Sentinela facilmente e revela seu exército de Eternos.',
     storyChronicle: [
@@ -487,7 +485,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     title: 'Ixalan, Dominária & A Guerra da Centelha (War of the Spark)',
     periodLabel: '4560 – 4561 AR',
     epigraph: 'Não sou a heroína que vocês queriam. Mas hoje, por ele, eu pago minha dívida.',
-    epigraphAuthor: 'Liliana Vess, na Guerra da Centelha',
+    epigraphAuthor: 'Epígrafe do app, na voz de Liliana Vess (não oficial)',
     summary:
       'Jace recupera a memória em Ixalan ao lado de Vraska. Em Ravnica, Nicol Bolas atrai dezenas de Planeswalkers para colher suas centelhas com o Feitiço dos Anciões, mas é derrotado pelo sacrifício de Gideon e pela traição de Liliana.',
     storyChronicle: [
@@ -518,7 +516,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     title: 'Forsaken — O Epílogo da Guerra da Centelha',
     periodLabel: '4561 AR',
     epigraph: 'Vencemos a guerra, mas cada um de nós voltou para casa carregando um fantasma diferente.',
-    epigraphAuthor: 'Chandra Nalaar',
+    epigraphAuthor: 'Epígrafe do app, na voz de Chandra Nalaar (não oficial)',
     summary:
       'Após a prisão de Nicol Bolas, Niv-Mizzet assume como o novo Pacto das Guildas Vivo de Ravnica e ordena a caça aos conspiradores. Kaya recebe a missão de capturar Liliana, Vraska persegue Dovin Baan, e a Sentinela se fragmenta pelo luto de Gideon.',
     storyChronicle: [
@@ -547,7 +545,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     title: 'Eldraine, Theros Além da Morte, Ikoria, Kaldheim & Strixhaven',
     periodLabel: '4561 – 4562 AR',
     epigraph: 'O primeiro aviso não veio com exércitos, mas com uma gota de óleo em um mundo que não deveria ser tocado.',
-    epigraphAuthor: 'Kaya Cassir, sobre Kaldheim',
+    epigraphAuthor: 'Epígrafe do app, na voz de Kaya Cassir (não oficial)',
     summary:
       'Oko agita Eldraine enquanto Garruk é curado; Elspeth escapa do Submundo de Theros; Vorinclex aparece em Kaldheim revelando que Phyrexia está invadindo outros planos; Liliana leciona em Strixhaven como Professora Ônix.',
     storyChronicle: [
@@ -579,7 +577,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     title: 'Innistrad: Caçada da Meia-Noite & Voto Carmesim',
     periodLabel: '4561 – 4562 AR',
     epigraph: 'A noite em Innistrad sempre teve dentes. Desta vez, ameaçava nunca mais soltar o sol.',
-    epigraphAuthor: 'Arlinn Kord',
+    epigraphAuthor: 'Epígrafe do app, na voz de Arlinn Kord (não oficial)',
     summary:
       'Com a lua de prata desequilibrada, a noite ameaça engolir Innistrad para sempre. Arlinn Kord, Teferi, Wrenn, Chandra e Kaya buscam a Chave de Prata Lunar para restaurar o ciclo dia-noite, mesmo enquanto Olivia Voldaren tenta usurpar o poder vampírico.',
     storyChronicle: [
@@ -608,7 +606,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     title: 'Kamigawa, Nova Capenna, Dominária Unida & Guerra dos Irmãos (Âncora)',
     periodLabel: '4562 AR',
     epigraph: 'Para salvar o futuro, tive que olhar nos olhos da tragédia que criou tudo o que somos.',
-    epigraphAuthor: 'Teferi Akosa, diante do Sylex original',
+    epigraphAuthor: 'Epígrafe do app, na voz de Teferi Akosa (não oficial)',
     summary:
       'Jin-Gitaxias completa Tamiyo em Kamigawa; Elspeth descobre o Halo em Nova Capenna; Ajani trai Dominária; e Teferi viaja ao passado na Âncora Temporal para aprender a ativar o Sylex contra Nova Phyrexia.',
     storyChronicle: [
@@ -639,7 +637,7 @@ const RAW_LORE_ERAS: LoreEra[] = [
     title: 'Phyrexia: Tudo Será Um & Marcha das Máquinas',
     periodLabel: '4562 – 4563 AR',
     epigraph: 'Todos os mundos sangraram sob a mesma árvore. E ainda assim, nenhum deles se ajoelhou.',
-    epigraphAuthor: 'Arcanja Elspeth Tirel',
+    epigraphAuthor: 'Epígrafe do app, na voz de Elspeth Tirel (não oficial)',
     summary:
       'Elesh Norn completa Jace, Nissa, Vraska e Nahiri e usa o Quebra-Reinos para invadir todos os planos. Elspeth ascende como Arcanja e derrota Norn; Wrenn conecta Zhalfir com Teferi, isolando Nova Phyrexia fora do tempo.',
     storyChronicle: [
@@ -2257,8 +2255,6 @@ export const LORE_PLANESWALKERS: LorePlaneswalker[] = [...BASE_LORE_PLANESWALKER
       characterType: pw.characterType ?? 'Planeswalker',
       personality: pw.personality ?? soul.personality,
       currentDilemma: pw.currentDilemma ?? soul.currentDilemma,
-      quote: pw.quote ?? soul.quote,
-      quoteSource: pw.quoteSource ?? soul.quoteSource,
       bio: soul.richBio || pw.bio,
     };
   }

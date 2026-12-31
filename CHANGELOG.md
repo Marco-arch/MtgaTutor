@@ -1,5 +1,11 @@
 # Changelog
 
+## 9.63 — 2026-12-31
+
+### Fixed
+- **Lore quotes are now real**: character quotes come straight from the flavor text of a card signed by that character, with the card and set shown, in Portuguese when that printing exists. The previous quotes were not from the cards they named. Characters without a signed card no longer show a quote.
+- **Chapter epigraphs** written for the app are now labeled as unofficial instead of being credited to characters.
+
 ## 9.62 — 2026-12-31
 
 ### Fixed
